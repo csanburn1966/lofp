@@ -1,5 +1,69 @@
 # Changelog
 
+## v15.16.0 — 2026-11-28
+
+Fayd has law again: high-ranking Lawkeepers can issue warrants, lawkeepers and enforcers take wanted players alive, and the guilty serve their time in the Lockup or pay their way out. Seventeen spells that were on the lists but did nothing now work, monsters' webs, fears and other non-damage spells finally have their effects, and the Turn Undead spells now drive off and destroy the undead instead of just doing damage. Reading a scroll now takes Spellcraft, and once read, a scroll is named for its spell.
+
+### New: Fayd's Law
+- High-ranking Lawkeepers can WARRANT a player for a crime from the codex of Fayd, class I (petty theft) to IX (treason). WARRANT <name> 0 lifts it
+- Lawkeepers can ARREST a wanted player, who may SUBMIT and come along quietly. Lawkeeper and enforcer NPCs also arrest wanted players they recognize within the city walls, and a wanted player they defeat is taken alive rather than slain. Hiding, a disguise or another form keeps them from recognizing you
+- The arrested are taken to the Lockup behind the Lawkeeper HQ for 40 seconds per class of crime. The sentence only runs while you are in the Realms
+- PAY your fine (10 gold crowns for petty theft, up to 810 for treason) to get out early, or PAY <name> at the HQ to pay someone else's
+- The lawkeeper badge's call for reinforcements works
+
+### New: Spells That Now Work
+- Wight Animation (336) raises a greater wight from wight dust, and Summon Spectral Warrior accepts ghoul dust however you came by it
+- Disjunction ends every spell in the room, on friend and foe alike, and is the only way besides time out of an Imprisonment bubble
+- Unstun, Dispel Invisibility and Analyze Ore (an ore's purity, no Mining needed)
+- True Aim adds 20 ranks of missile skill for 10 seconds
+- Tree Door steps you into a tree here and out at a marked place that has trees
+- Ride the Lightning makes you immune to electricity and turns it into mana, even past your maximum. Outdoors in a storm, lightning strikes you once a minute
+- Claws of the Elder Wolf lets your claws strike creatures only magic weapons can hurt
+- Free Action keeps you from being snared or webbed
+- Form Lock locks its target into their current form, and Wolf Form turns you into a wolf until you TRANSFORM back
+- Energy Maelstrom knocks everyone in the room over and rages for half a minute, damaging hostile creatures
+- Creeping Death holds a creature in place and hurts it every few seconds
+- Wall of Thorns surrounds its target: they can't leave or advance, and every melee attack they make tears them on the thorns
+- Tindarath's Chaotic Summons calls up a guard, and what comes depends on the component
+- Wither Limb withers an arm or a leg for good, until Regeneration restores it. It never takes both arms or both legs. A withered arm can't hold a shield or second weapon, and a withered leg slows every move
+- Plant Snare now works on monsters
+- Players can resist Wither Limb and Wall of Thorns, as they can Truename. Someone who has SUBMITted barely resists
+
+### Changed: Turn Undead
+- Turn Undead I, II and III no longer do damage. The undead are now split into three tiers, from skeletons and ghouls up to liches and skeletal lords
+- Turn Undead I makes tier 1 and 2 undead flee in fear
+- Turn Undead II has a 50% chance to destroy tier 1 undead outright, and otherwise takes half their remaining body points. Tier 2 and 3 undead flee
+- Turn Undead III destroys tier 1 undead, has a 50% chance to destroy tier 2 (otherwise taking half their remaining body points), and makes tier 3 flee
+- Frightened undead flee for 30 seconds, or cower without attacking if they can't get away. Destroyed undead give experience as a normal kill
+
+### Changed: Scrolls
+- Only characters with at least one rank of Spellcraft can read a scroll. Others are told they don't understand what is written on it, whether they EXAMINE it or try to LEARN from it
+- Once someone with Spellcraft examines a scroll, it is named for its spell, e.g. "an old scroll of Summon Water Elemental"
+
+### Changed: Monsters' Spells and Psionics
+- Monsters' non-damage spells now have their real effects instead of a 1-point bolt of energy: a giant spider's Web, a werewolf's Fear and Disjunction, Slow, Slumber, Plant Snare and their own protective spells
+- Scripts and items that cast these spells, the cures, Mist, Slime and Phantom Form, Mindlink and Claw Growth now work on players too
+- Monsters use the psionic disciplines their scripts actually name
+
+### Changed: Psionics
+- Psionic numbers now follow the player manual (psi 6 is Capacitance)
+- Capacitance drains all of an item's charges at once, 5 psi each and more for stronger spells, and can take you past your maximum psi
+
+### Changed: Doors and Guards
+- The automatic steel door opens when you walk through it
+- Mist and slime forms and Ephemerals slip under shut doors and past guards, leaving the rest of their group behind
+- Anyone or anything being carried is left behind at a shut door
+- Guarding someone ends when you leave the room
+- Climbing a guarded gate takes getting past the guard
+
+### Changed: Accounts
+- Each address is limited to three new accounts an hour across the web, telnet and SSH, not just the web
+- Resending a verification email is limited to three times an hour
+- If the verification email can't be sent, you're told so and can resend it later, instead of being told to check your email
+
+### Fixed
+- GM @snd now reaches the room while the GM is hidden or invisible, and @exclude (echo to the room except one player) works at all
+
 ## v15.15.0 — 2026-11-23
 
 Drakin finally look like drakin: new drakin choose the color and pattern of their scales instead of skin and hair. Combat is back to the original rules: your level no longer pads your attack and defense, and Combat Maneuvering now speeds up readying a shield or second weapon rather than your attacks. Jewelry treasure now comes in metals from tin to alzyron, and Sergeant Aldren hands a dagger to newcomers who arrive unarmed.

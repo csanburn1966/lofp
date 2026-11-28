@@ -9,6 +9,101 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.16.0 &mdash; November 28, 2026</h2>
+            <p className="text-gray-400 mb-3">Fayd has law again: high-ranking Lawkeepers can issue warrants, lawkeepers and enforcers take wanted players alive, and the guilty serve their time in the Lockup or pay their way out. Seventeen spells that were on the lists but did nothing now work, monsters&rsquo; webs, fears and other non-damage spells finally have their effects, and the Turn Undead spells now drive off and destroy the undead instead of just doing damage. Reading a scroll now takes Spellcraft, and once read, a scroll is named for its spell.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Fayd&rsquo;s Law</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>High-ranking Lawkeepers can WARRANT a player for a crime from the codex of Fayd, class I (petty theft) to IX (treason). WARRANT &lt;name&gt; 0 lifts it</li>
+                  <li>Lawkeepers can ARREST a wanted player, who may SUBMIT and come along quietly. Lawkeeper and enforcer NPCs also arrest wanted players they recognize within the city walls, and a wanted player they defeat is taken alive rather than slain. Hiding, a disguise or another form keeps them from recognizing you</li>
+                  <li>The arrested are taken to the Lockup behind the Lawkeeper HQ for 40 seconds per class of crime. The sentence only runs while you are in the Realms</li>
+                  <li>PAY your fine (10 gold crowns for petty theft, up to 810 for treason) to get out early, or PAY &lt;name&gt; at the HQ to pay someone else&rsquo;s</li>
+                  <li>The lawkeeper badge&rsquo;s call for reinforcements works</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Spells That Now Work</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Wight Animation (336) raises a greater wight from wight dust, and Summon Spectral Warrior accepts ghoul dust however you came by it</li>
+                  <li>Disjunction ends every spell in the room, on friend and foe alike, and is the only way besides time out of an Imprisonment bubble</li>
+                  <li>Unstun, Dispel Invisibility and Analyze Ore (an ore&rsquo;s purity, no Mining needed)</li>
+                  <li>True Aim adds 20 ranks of missile skill for 10 seconds</li>
+                  <li>Tree Door steps you into a tree here and out at a marked place that has trees</li>
+                  <li>Ride the Lightning makes you immune to electricity and turns it into mana, even past your maximum. Outdoors in a storm, lightning strikes you once a minute</li>
+                  <li>Claws of the Elder Wolf lets your claws strike creatures only magic weapons can hurt</li>
+                  <li>Free Action keeps you from being snared or webbed</li>
+                  <li>Form Lock locks its target into their current form, and Wolf Form turns you into a wolf until you TRANSFORM back</li>
+                  <li>Energy Maelstrom knocks everyone in the room over and rages for half a minute, damaging hostile creatures</li>
+                  <li>Creeping Death holds a creature in place and hurts it every few seconds</li>
+                  <li>Wall of Thorns surrounds its target: they can&rsquo;t leave or advance, and every melee attack they make tears them on the thorns</li>
+                  <li>Tindarath&rsquo;s Chaotic Summons calls up a guard, and what comes depends on the component</li>
+                  <li>Wither Limb withers an arm or a leg for good, until Regeneration restores it. It never takes both arms or both legs. A withered arm can&rsquo;t hold a shield or second weapon, and a withered leg slows every move</li>
+                  <li>Plant Snare now works on monsters</li>
+                  <li>Players can resist Wither Limb and Wall of Thorns, as they can Truename. Someone who has SUBMITted barely resists</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Turn Undead</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Turn Undead I, II and III no longer do damage. The undead are now split into three tiers, from skeletons and ghouls up to liches and skeletal lords</li>
+                  <li>Turn Undead I makes tier 1 and 2 undead flee in fear</li>
+                  <li>Turn Undead II has a 50% chance to destroy tier 1 undead outright, and otherwise takes half their remaining body points. Tier 2 and 3 undead flee</li>
+                  <li>Turn Undead III destroys tier 1 undead, has a 50% chance to destroy tier 2 (otherwise taking half their remaining body points), and makes tier 3 flee</li>
+                  <li>Frightened undead flee for 30 seconds, or cower without attacking if they can&rsquo;t get away. Destroyed undead give experience as a normal kill</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Scrolls</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Only characters with at least one rank of Spellcraft can read a scroll. Others are told they don&rsquo;t understand what is written on it, whether they EXAMINE it or try to LEARN from it</li>
+                  <li>Once someone with Spellcraft examines a scroll, it is named for its spell, e.g. &ldquo;an old scroll of Summon Water Elemental&rdquo;</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Monsters&rsquo; Spells and Psionics</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Monsters&rsquo; non-damage spells now have their real effects instead of a 1-point bolt of energy: a giant spider&rsquo;s Web, a werewolf&rsquo;s Fear and Disjunction, Slow, Slumber, Plant Snare and their own protective spells</li>
+                  <li>Scripts and items that cast these spells, the cures, Mist, Slime and Phantom Form, Mindlink and Claw Growth now work on players too</li>
+                  <li>Monsters use the psionic disciplines their scripts actually name</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Psionics</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Psionic numbers now follow the player manual (psi 6 is Capacitance)</li>
+                  <li>Capacitance drains all of an item&rsquo;s charges at once, 5 psi each and more for stronger spells, and can take you past your maximum psi</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Doors and Guards</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>The automatic steel door opens when you walk through it</li>
+                  <li>Mist and slime forms and Ephemerals slip under shut doors and past guards, leaving the rest of their group behind</li>
+                  <li>Anyone or anything being carried is left behind at a shut door</li>
+                  <li>Guarding someone ends when you leave the room</li>
+                  <li>Climbing a guarded gate takes getting past the guard</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Accounts</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Each address is limited to three new accounts an hour across the web, telnet and SSH, not just the web</li>
+                  <li>Resending a verification email is limited to three times an hour</li>
+                  <li>If the verification email can&rsquo;t be sent, you&rsquo;re told so and can resend it later, instead of being told to check your email</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>GM <code className="text-amber-300">@snd</code> now reaches the room while the GM is hidden or invisible, and <code className="text-amber-300">@exclude</code> (echo to the room except one player) works at all</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.15.0 &mdash; November 23, 2026</h2>
             <p className="text-gray-400 mb-3">Drakin finally look like drakin: new drakin choose the color and pattern of their scales instead of skin and hair. Combat is back to the original rules: your level no longer pads your attack and defense, and Combat Maneuvering now speeds up readying a shield or second weapon rather than your attacks. Jewelry treasure now comes in metals from tin to alzyron, and Sergeant Aldren hands a dagger to newcomers who arrive unarmed.</p>
 
