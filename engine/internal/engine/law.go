@@ -89,17 +89,71 @@ func (e *GameEngine) isLawMonsterName(name string) bool {
 	return false
 }
 
-// takenAlive is resolveDirectHitOutcome for a wanted player the law has felled: they're
-// knocked out instead of killed, and hauled off to the Lockup by the next lawkeeper to
-// act (lawMonsterAct).
-func (e *GameEngine) takenAlive(p *Player, killerName string) bool {
-	if !wanted(p) || !lawReaches(p.RoomNumber) || !e.isLawMonsterName(killerName) {
+const (
+	crimeAssault = 6
+	crimeMurder  = 8
+)
+
+// subdueByLaw is resolveDirectHitOutcome for a player a lawkeeper or enforcer has
+// brought to 0 body or below inside Fayd: the law takes them alive. They're left with
+// 1 body point and no fatigue or mana, helpless, and haulToJustice takes them to the
+// Lockup once the blow has been told (monsterCombatTick). It reports whether it did.
+func (e *GameEngine) subdueByLaw(p *Player, killerName string) bool {
+	if p.IsGM || p.Jailed || !lawReaches(p.RoomNumber) || !e.isLawMonsterName(killerName) {
 		return false
 	}
-	p.BodyPoints = 0
+	p.BodyPoints = 1
+	p.Fatigue = 0
+	p.Mana = 0
 	p.Unconscious = true
 	p.Position = 2
+	p.LawHaul = true
 	return true
+}
+
+// lawWitnesses marks a player attacking a townsperson in front of a lawkeeper or
+// enforcer as guilty of Assault (cryForLaw). Called with monsterMgr.mu held.
+func (e *GameEngine) lawWitnesses(attacker *Player, target *MonsterInstance) {
+	if !lawReaches(attacker.RoomNumber) || attacker.IsGM {
+		return
+	}
+	for i := range e.monsterMgr.instances {
+		m := &e.monsterMgr.instances[i]
+		if m.Alive && m.ID != target.ID && m.RoomNumber == attacker.RoomNumber && lawMonsters[m.DefNumber] && !m.IsSummoned {
+			attacker.LawCrime = max(attacker.LawCrime, crimeAssault)
+			return
+		}
+	}
+}
+
+// lawWitnessesKill makes a witnessed assault murder when the townsperson dies
+// (handleMonsterDeath). Killing an animal that cries for help (a kitten, a mutt)
+// stays assault: murder is for humanoid victims.
+func lawWitnessesKill(killer *Player, def *gameworld.MonsterDef) {
+	if killer.LawCrime > 0 && lawReaches(killer.RoomNumber) && criesForLaw(def) && def.BodyType == "HUMAN" {
+		killer.LawCrime = max(killer.LawCrime, crimeMurder)
+	}
+}
+
+// criesForLaw reports whether a monster calls the guards when attacked (strategy 1-25
+// or 101-125).
+func criesForLaw(def *gameworld.MonsterDef) bool {
+	return (def.Strategy >= 1 && def.Strategy <= 25) || (def.Strategy >= 101 && def.Strategy <= 125)
+}
+
+// haulToJustice takes a player the law has subdued (subdueByLaw) to the Lockup, for
+// their warrant or the crime the law saw, whichever is worse; Assault if neither.
+// Must be called without monsterMgr.mu held.
+func (e *GameEngine) haulToJustice(p *Player) {
+	if !p.LawHaul {
+		return
+	}
+	p.Warrant = max(p.Warrant, p.LawCrime)
+	if p.Warrant == 0 {
+		p.Warrant = crimeAssault
+	}
+	p.Unconscious = false // jailPlayer would otherwise heal them to a tenth of their body
+	e.jailPlayer(context.Background(), p, nil)
 }
 
 // doWarrant handles WARRANT [<player> <class> | <player> 0].
@@ -241,6 +295,8 @@ func (e *GameEngine) jailPlayer(ctx context.Context, p *Player, by *Player) {
 	from := p.RoomNumber
 	name := p.DisplayNameCap()
 	level := max(p.Warrant, 1)
+	hauled := p.LawHaul
+	p.LawHaul, p.LawCrime = false, 0
 
 	e.breakAllMeleeEngagements(p)
 	e.breakCarryAsCarried(ctx, p, "")
@@ -276,10 +332,17 @@ func (e *GameEngine) jailPlayer(ctx context.Context, p *Player, by *Player) {
 			e.localRoomBroadcastExclude(from, by.FirstName, []string{fmt.Sprintf("%s leads %s away to jail.", by.DisplayNameCap(), p.DisplayName())})
 		}
 	} else if e.localRoomBroadcast != nil {
-		e.localRoomBroadcast(from, []string{fmt.Sprintf("%s is hauled off to jail.", name)})
+		msg := fmt.Sprintf("%s is hauled off to jail.", name)
+		if hauled {
+			msg = fmt.Sprintf("A group of lawkeepers haul %s away in chains to face justice.", p.DisplayName())
+		}
+		e.localRoomBroadcast(from, []string{msg})
 	}
 
 	result := &CommandResult{Messages: []string{"The lawkeeps search you for weapons and haul you off to jail."}}
+	if hauled {
+		result.Messages = []string{"Beaten and bound in chains, you are hauled off by a group of lawkeepers to face justice."}
+	}
 	look := e.doLook(p)
 	result.Messages = append(result.Messages, look.Messages...)
 	if room := e.rooms[lockupRoom]; room != nil {
@@ -384,6 +447,13 @@ func (e *GameEngine) keepInJail(ctx context.Context, p *Player) bool {
 // has submitted, or lies helpless, is hauled off to the Lockup. Called from
 // monsterCombatTick with monsterMgr.mu held; reports whether it took its turn.
 func (e *GameEngine) lawMonsterAct(inst *MonsterInstance, target *Player) bool {
+	if lawMonsters[inst.DefNumber] && target.LawHaul {
+		inst.Target = ""
+		e.monsterMgr.mu.Unlock()
+		e.haulToJustice(target)
+		e.monsterMgr.mu.Lock()
+		return true
+	}
 	if !lawMonsters[inst.DefNumber] || !wanted(target) || !lawReaches(target.RoomNumber) {
 		return false
 	}

@@ -1479,7 +1479,7 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 	e.monsterMgr.mu.Unlock()
 
 	// Cry for law (strategy 1-25 or 101-125)
-	if (def.Strategy >= 1 && def.Strategy <= 25) || (def.Strategy >= 101 && def.Strategy <= 125) {
+	if criesForLaw(def) {
 		e.cryForLaw(player, inst, def)
 	}
 
@@ -3234,7 +3234,10 @@ func (e *GameEngine) resolveMonsterPsi(inst *MonsterInstance, def *gameworld.Mon
 // 0 themselves before/around this call; this only sets Unconscious+Position or defers
 // to handlePlayerDeath. Returns messages to append for the player, and whether they died.
 func (e *GameEngine) resolveDirectHitOutcome(player *Player, rawBP int, killerName string) (msgs []string, died bool) {
-	if rawBP == 0 || e.takenAlive(player, killerName) { // the law takes a wanted player alive (law.go)
+	if e.subdueByLaw(player, killerName) { // the law takes them alive (law.go)
+		return []string{fmt.Sprintf(" %s is beaten to the ground and subdued.", player.FirstName)}, false
+	}
+	if rawBP == 0 {
 		player.BodyPoints = 0
 		player.Unconscious = true
 		player.Position = 2
@@ -3260,6 +3263,7 @@ func wakeFromUnconscious(p *Player) string {
 func (e *GameEngine) handlePlayerDeath(player *Player, killerName string) []string {
 	player.Unconscious = false
 	player.Dead = true
+	player.LawCrime, player.LawHaul = 0, false
 	player.CombatTarget = nil
 	player.Joined = false
 	player.Position = 2 // laying down
@@ -3680,6 +3684,7 @@ func (e *GameEngine) handleMonsterDeath(recipients []*Player, inst *MonsterInsta
 		return
 	}
 	killer := recipients[0]
+	lawWitnessesKill(killer, def)
 
 	// Take everyone who was fighting this monster out of combat, not just the killer —
 	// see clearCombatForMonster for why a group can share the same CombatTarget.MonsterID.
@@ -4221,6 +4226,7 @@ func (e *GameEngine) cryForLaw(attacker *Player, target *MonsterInstance, target
 	// Alert guards in the same room
 	e.monsterMgr.mu.Lock()
 	defer e.monsterMgr.mu.Unlock()
+	e.lawWitnesses(attacker, target)
 	for i := range e.monsterMgr.instances {
 		inst := &e.monsterMgr.instances[i]
 		if inst.RoomNumber != attacker.RoomNumber || !inst.Alive || inst.Target != "" || inst.ID == target.ID {
@@ -4622,6 +4628,14 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 	e.broadcastCombatRoom(inst.RoomNumber, defender, roomMsgs)
 	if e.sendToPlayer != nil && len(playerMsgs) > 0 && defender != nil {
 		e.sendToPlayer(defender.FirstName, playerMsgs)
+	}
+
+	// The law has subdued them: haul them off now the blow has been told (law.go).
+	if defender != nil && defender.LawHaul {
+		inst.Target = ""
+		e.monsterMgr.mu.Unlock()
+		e.haulToJustice(defender)
+		e.monsterMgr.mu.Lock()
 	}
 
 	// Save player state after monster combat (persists HP loss, death, poison, etc.)

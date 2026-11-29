@@ -308,3 +308,56 @@ func TestMonsterPsionics(t *testing.T) {
 		}
 	}
 }
+
+// TestLawSubduesAttacker: a player who attacks a townsperson in front of a lawkeeper
+// and is beaten down by it is subdued and hauled off in chains: Assault for a
+// wounded townsperson, Murder for a dead one.
+func TestLawSubduesAttacker(t *testing.T) {
+	b := newBatchEnv(t)
+	def := b.e.monsters[13]
+	lawName := FormatMonsterName(def, b.e.monAdjs)
+	for _, c := range []struct {
+		name   string
+		killed bool
+		class  int
+	}{{"Brawler", false, crimeAssault}, {"Killer", true, crimeMurder}} {
+		b.e.monsterMgr.instances = nil
+		b.room = map[int]string{}
+		p := b.player(c.name)
+		p.RoomNumber = mainStreet
+		p.Fatigue, p.Mana = 50, 50
+		law := b.monster(13, mainStreet)
+		lawID := law.ID
+		town := b.monster(12, mainStreet) // commoner
+		townDef := b.e.monsters[12]
+		b.e.cryForLaw(p, town, townDef)
+		if p.LawCrime != crimeAssault {
+			t.Fatalf("%s: crime %d after the attack", c.name, p.LawCrime)
+		}
+		if c.killed {
+			lawWitnessesKill(p, townDef)
+		}
+		if _, died := b.e.resolveDirectHitOutcome(p, -40, lawName); died {
+			t.Fatalf("%s: killed by the law", c.name)
+		}
+		if p.BodyPoints != 1 || p.Fatigue != 0 || p.Mana != 0 {
+			t.Errorf("%s: subdued bp %d fatigue %d mana %d", c.name, p.BodyPoints, p.Fatigue, p.Mana)
+		}
+		inst := &b.e.monsterMgr.instances[b.e.monsterMgr.indexOfID(lawID)]
+		inst.Target = p.FirstName
+		b.e.monsterMgr.mu.Lock()
+		b.e.monsterCombatTick(inst, def)
+		b.e.monsterMgr.mu.Unlock()
+		if !p.Jailed || p.RoomNumber != lockupRoom || p.BodyPoints != 1 || p.JailFine != warrantFine(c.class) {
+			t.Errorf("%s: jailed %v room %d bp %d fine %d, want class %d", c.name, p.Jailed, p.RoomNumber, p.BodyPoints, p.JailFine, c.class)
+		}
+		b.want(b.room[mainStreet], "A group of lawkeepers haul "+p.DisplayName()+" away in chains to face justice.")
+	}
+
+	// Outside Fayd, the law kills like anyone else.
+	out := b.player("Outlaw")
+	out.RoomNumber = 1
+	if _, died := b.e.resolveDirectHitOutcome(out, -40, lawName); !died {
+		t.Error("subdued outside the walls")
+	}
+}

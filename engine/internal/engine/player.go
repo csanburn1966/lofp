@@ -564,6 +564,11 @@ type Player struct {
 	JailFine         int       `bson:"jailFine,omitempty" json:"jailFine,omitempty"`
 	JailUntil        time.Time `bson:"jailUntil,omitempty" json:"jailUntil,omitempty"` // the sentence's end
 	ArrestGraceUntil time.Time `bson:"-" json:"-"`
+	// LawCrime is the class of crime a lawkeeper or enforcer has seen the player
+	// commit in Fayd: Assault (6) for attacking a townsperson, Murder (8) for killing
+	// one. LawHaul: the law has just subdued them and will haul them off (law.go).
+	LawCrime int  `bson:"-" json:"-"`
+	LawHaul  bool `bson:"-" json:"-"`
 	BuildPoints  int `bson:"buildPoints,omitempty" json:"buildPoints,omitempty"`
 
 	// Skills
