@@ -52,3 +52,27 @@ func TestIdentifyNamesItem(t *testing.T) {
 		t.Errorf("existing tail replaced: %q", p.Inventory[0].Tail)
 	}
 }
+
+// TestControlUndeadByClass: Control Undead goes by undead class, not body points
+// (MAGIC.TXT): I for lesser undead, II up to greater, III any, spectral lords included.
+func TestControlUndeadByClass(t *testing.T) {
+	b := newBatchEnv(t)
+	p := b.player("Necro")
+	const skeleton, mummy, shadowGnomen, spectralLord = 1, 17, 136, 185
+	for _, c := range []struct {
+		spell, mon int
+		ok         bool
+	}{
+		{308, skeleton, true}, {308, mummy, false},
+		{309, shadowGnomen, true}, {309, spectralLord, false},
+		{310, spectralLord, true}, {310, skeleton, true},
+	} {
+		b.e.monsterMgr.instances = nil
+		p.SummonedCreatureID = 0
+		b.monster(c.mon, p.RoomNumber)
+		o := out(b.cast(p, c.spell, b.e.monsters[c.mon].Name))
+		if got := b.e.monsterMgr.instances[0].IsSummoned; got != c.ok {
+			t.Errorf("spell %d on %d (%s): controlled=%v, want %v\n%s", c.spell, c.mon, b.e.monsters[c.mon].Name, got, c.ok, o)
+		}
+	}
+}

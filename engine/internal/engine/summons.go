@@ -6,6 +6,8 @@ import (
 	"math/rand"
 	"strings"
 	"time"
+
+	"github.com/jonradoff/lofp/internal/gameworld"
 )
 
 // --- Summoning spell implementations ---
@@ -216,8 +218,10 @@ func (e *GameEngine) castWightAnimation(player *Player) *CommandResult {
 // castControlUndead handles Control Undead I (308), II (309) and III (310). Rather than summoning
 // a new creature, it dominates an existing undead creature in the room for 40 minutes,
 // after which control lapses and the creature turns hostile again (see monsterTick).
-// Control I only works on undead with <=100 body points; Control II raises the cap to <=200,
-// Control III to <=400.
+// Which undead each one can take goes by the script's undead class (GMSCRIPT.DOC immunity
+// 8: 3 lesser, 2 greater, 1 most powerful), not body points — MAGIC.TXT: "Control Undead
+// is NOT based on body points", with I for skeletons, II for gnomen, III for spectral
+// lords. Control I takes class 3, Control II classes 3 and 2, Control III any undead.
 func (e *GameEngine) castControlUndead(player *Player, spell *SpellDef, args []string) *CommandResult {
 	if player.SummonedCreatureID != 0 {
 		return &CommandResult{Messages: []string{"You already have a summoned or controlled creature. Use COMMAND BEGONE to dismiss it first."}}
@@ -236,14 +240,7 @@ func (e *GameEngine) castControlUndead(player *Player, spell *SpellDef, args []s
 	if inst.IsSummoned {
 		return &CommandResult{Messages: []string{"That undead is already under someone's control."}}
 	}
-	bodyCap := 100
-	switch spell.ID {
-	case 309:
-		bodyCap = 200
-	case 310:
-		bodyCap = 400
-	}
-	if def.Body > bodyCap {
+	if undeadControlClass(def) < controlUndeadMinClass(spell.ID) {
 		return &CommandResult{Messages: []string{"This undead's malevolent will is too strong for you to dominate."}}
 	}
 
@@ -273,6 +270,27 @@ func (e *GameEngine) castControlUndead(player *Player, spell *SpellDef, args []s
 		},
 		RoomBroadcast: []string{fmt.Sprintf("%s fixes %s gaze on %s%s, who suddenly goes still and obedient.", player.DisplayName(), player.Possessive(), carticle, cname)},
 	}
+}
+
+// undeadControlClass is an undead's class for Control Undead: its undead affecting
+// immunity (3 lesser, 2 greater, 1 most powerful), or 2 when the script leaves it unset.
+func undeadControlClass(def *gameworld.MonsterDef) int {
+	if c := def.Immunities[8]; c >= 1 && c <= 3 {
+		return c
+	}
+	return 2
+}
+
+// controlUndeadMinClass is the most powerful class (lowest number) a Control Undead
+// spell can take.
+func controlUndeadMinClass(spellID int) int {
+	switch spellID {
+	case 310:
+		return 1
+	case 309:
+		return 2
+	}
+	return 3
 }
 
 // castCommandSpell handles Command (205), Domination I (206), and Domination II (214).
