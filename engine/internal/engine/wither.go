@@ -18,6 +18,9 @@ import (
 //
 // A monster loses some of its attack with a withered arm, and can't wander off or flee
 // on a withered leg. Nothing documents what it did to them.
+//
+// The undead have no living flesh to wither: undead players (Player.IsUndead) and
+// undead monsters (undeadTier, the same test Turn Undead uses) are unaffected.
 
 const (
 	witheredLegRoundTime     = 2
@@ -62,6 +65,9 @@ func (e *GameEngine) witherPlayer(p *Player) (limb, dropped string) {
 
 // witherMessages withers one of the player's limbs and describes it.
 func (e *GameEngine) witherMessages(p *Player) (selfMsgs []string, roomMsg string) {
+	if p.IsUndead() {
+		return []string{"You feel a chill, but the spell finds no living flesh to wither."}, fmt.Sprintf("Nothing happens to %s.", p.DisplayName())
+	}
 	limb, dropped := e.witherPlayer(p)
 	if limb == "" {
 		return []string{"You feel a chill, but nothing more."}, fmt.Sprintf("Nothing happens to %s.", p.DisplayName())
@@ -184,7 +190,7 @@ func (e *GameEngine) castWitherLimb(player *Player, spell *SpellDef, args []stri
 	if !inst.WitheredLeg && monsterHasLegs(def) {
 		can = append(can, "leg")
 	}
-	if def.Discorporate || len(can) == 0 {
+	if def.Discorporate || undeadTier(def) > 0 || len(can) == 0 {
 		line := fmt.Sprintf("%s%s seems unaffected.", capArticle(article), name)
 		return &CommandResult{Messages: []string{gestureSelf, line}, RoomBroadcast: []string{gestureRoom, line}}
 	}

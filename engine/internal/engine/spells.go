@@ -6653,6 +6653,14 @@ func (e *GameEngine) castCharmSpell(player *Player, spell *SpellDef, args []stri
 // back, so it passes includeRoom=false to guarantee a real pointer into the player's
 // own Inventory/Worn/Wielded/OffHand. Returns (nil, nil) if nothing matches.
 func (e *GameEngine) findMagicItemTarget(player *Player, targetRaw string, includeRoom bool) (*InventoryItem, *gameworld.ItemDef) {
+	ii, _, def := e.findMagicItemTargetRoom(player, targetRaw, includeRoom)
+	return ii, def
+}
+
+// findMagicItemTargetRoom is findMagicItemTarget that also returns, for a room item,
+// the real room item behind the throwaway copy (nil for a carried item), so a caller
+// can change it and notifyRoomChange.
+func (e *GameEngine) findMagicItemTargetRoom(player *Player, targetRaw string, includeRoom bool) (*InventoryItem, *gameworld.RoomItem, *gameworld.ItemDef) {
 	target := strings.ToLower(targetRaw)
 	target, ordSkip := parseOrdinal(target)
 	skip := ordSkip
@@ -6669,14 +6677,14 @@ func (e *GameEngine) findMagicItemTarget(player *Player, targetRaw string, inclu
 		if skip > 0 {
 			skip--
 		} else {
-			return player.Wielded, e.items[player.Wielded.Archetype]
+			return player.Wielded, nil, e.items[player.Wielded.Archetype]
 		}
 	}
 	if player.OffHand != nil && matches(player.OffHand) {
 		if skip > 0 {
 			skip--
 		} else {
-			return player.OffHand, e.items[player.OffHand.Archetype]
+			return player.OffHand, nil, e.items[player.OffHand.Archetype]
 		}
 	}
 	for i := range player.Worn {
@@ -6687,7 +6695,7 @@ func (e *GameEngine) findMagicItemTarget(player *Player, targetRaw string, inclu
 			skip--
 			continue
 		}
-		return &player.Worn[i], e.items[player.Worn[i].Archetype]
+		return &player.Worn[i], nil, e.items[player.Worn[i].Archetype]
 	}
 	for i := range player.Inventory {
 		if !matches(&player.Inventory[i]) {
@@ -6697,14 +6705,15 @@ func (e *GameEngine) findMagicItemTarget(player *Player, targetRaw string, inclu
 			skip--
 			continue
 		}
-		return &player.Inventory[i], e.items[player.Inventory[i].Archetype]
+		return &player.Inventory[i], nil, e.items[player.Inventory[i].Archetype]
 	}
 	if !includeRoom {
-		return nil, nil
+		return nil, nil, nil
 	}
 	room := e.rooms[player.RoomNumber]
 	if room != nil {
-		for _, ri := range room.Items {
+		for i := range room.Items {
+			ri := &room.Items[i]
 			def := e.items[ri.Archetype]
 			if def == nil {
 				continue
@@ -6720,12 +6729,12 @@ func (e *GameEngine) findMagicItemTarget(player *Player, targetRaw string, inclu
 				Archetype: ri.Archetype,
 				Adj1: ri.Adj1, Adj2: ri.Adj2, Adj3: ri.Adj3,
 				Val2: ri.Val2, Val3: ri.Val3, Val4: ri.Val4,
-				ItemBits: ri.ItemBits,
+				ItemBits: ri.ItemBits, Tail: ri.Extend,
 			}
-			return &tmp, def
+			return &tmp, ri, def
 		}
 	}
-	return nil, nil
+	return nil, nil, nil
 }
 
 // findMutableItemTarget resolves an item name to a real, mutable location — a pointer
@@ -7276,7 +7285,7 @@ func (e *GameEngine) castIdentifySpell(player *Player, args []string) *CommandRe
 	if len(args) == 0 {
 		return &CommandResult{Messages: []string{"Identify what? Specify an item."}, TargetNotFound: true}
 	}
-	item, def := e.findMagicItemTarget(player, strings.Join(args, " "), true)
+	item, roomItem, def := e.findMagicItemTargetRoom(player, strings.Join(args, " "), true)
 	if item == nil {
 		return &CommandResult{Messages: []string{"You don't see that here."}, TargetNotFound: true}
 	}
@@ -7302,6 +7311,7 @@ func (e *GameEngine) castIdentifySpell(player *Player, args []string) *CommandRe
 	spellName := "an unknown spell"
 	if storedSpell != nil {
 		spellName = storedSpell.Name
+		e.nameItemForSpell(player, item, roomItem, storedSpell)
 	}
 
 	if item.Val2 == itemBoundVal2 {
@@ -7324,6 +7334,31 @@ func (e *GameEngine) castIdentifySpell(player *Player, args []string) *CommandRe
 	return &CommandResult{
 		Messages:      []string{gestureMsg, fmt.Sprintf("%s contains %s (%d %s remaining).", itemName, spellName, item.Val2, chargeWord)},
 		RoomBroadcast: []string{roomMsg},
+	}
+}
+
+// nameItemForSpell gives an item Identify has read the tail "of <spell>", as a scroll
+// gets when someone with Spellcraft examines it (examineScroll), unless it already has
+// a tail of its own. roomItem is the real item when it lies in the room (item is then
+// a copy).
+func (e *GameEngine) nameItemForSpell(player *Player, item *InventoryItem, roomItem *gameworld.RoomItem, spell *SpellDef) {
+	tail := "of " + spell.Name
+	if roomItem != nil {
+		// A PUT item can't be synced through item_update (ApplyRoomChange skips it).
+		if roomItem.Extend != "" || roomItem.IsPut {
+			return
+		}
+		roomItem.Extend = tail
+		itemCopy := *roomItem
+		e.notifyRoomChange(RoomChange{RoomNumber: player.RoomNumber, Type: "item_update", ItemRef: roomItem.Ref, Item: &itemCopy})
+		return
+	}
+	if item.Tail != "" {
+		return
+	}
+	item.Tail = tail
+	if e.db != nil {
+		go e.SavePlayer(context.Background(), player)
 	}
 }
 
