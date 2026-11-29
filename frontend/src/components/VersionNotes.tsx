@@ -9,6 +9,41 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.16.1 &mdash; November 29, 2026</h2>
+            <p className="text-gray-400 mb-3">Fayd&rsquo;s lawkeepers now take anyone who attacks a townsperson alive and haul them off in chains to the Lockup, instead of killing them. Control Undead goes by the kind of undead, as the old spell lists describe, so Control Undead III can bind a spectral lord again. Wither Limb no longer works on the undead, and Identify names an item for the spell it holds.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Fayd&rsquo;s Law</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Attack a townsperson in front of a lawkeeper or enforcer and you&rsquo;re guilty of Assault (class VI). Kill a townsperson (not an animal) and it&rsquo;s Murder (class VIII)</li>
+                  <li>A lawkeeper or enforcer that beats you down inside the city walls no longer kills you. You&rsquo;re subdued with 1 body point and no fatigue or mana, the room sees a group of lawkeepers haul you away in chains to face justice, and you&rsquo;re taken to the Lockup for your crime or your warrant, whichever is worse</li>
+                  <li>Wanted players beaten by the law are hauled off the same way, at once</li>
+                  <li>Outside the city walls, the law still fights to the death</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Control Undead</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Control Undead no longer goes by body points. Control Undead I binds lesser undead (skeletons, zombies, ghouls, lesser wights), II also binds greater undead (mummies, shadow gnomen, greater wights), and III binds any undead, spectral lords included</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Wither Limb</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Wither Limb has no effect on undead players or undead monsters: there is no living flesh to wither</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Identify</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Identify names an item for the spell it holds, e.g. &ldquo;a wand of Fire Bolt&rdquo;, whether you carry it or it lies in the room. An item that already has a name of its own keeps it</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.16.0 &mdash; November 28, 2026</h2>
             <p className="text-gray-400 mb-3">Fayd has law again: high-ranking Lawkeepers can issue warrants, lawkeepers and enforcers take wanted players alive, and the guilty serve their time in the Lockup or pay their way out. Seventeen spells that were on the lists but did nothing now work, monsters&rsquo; webs, fears and other non-damage spells finally have their effects, and the Turn Undead spells now drive off and destroy the undead instead of just doing damage. Reading a scroll now takes Spellcraft, and once read, a scroll is named for its spell.</p>
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## v15.16.1 — 2026-11-29
+
+Fayd's lawkeepers now take anyone who attacks a townsperson alive and haul them off in chains to the Lockup, instead of killing them. Control Undead goes by the kind of undead, as the old spell lists describe, so Control Undead III can bind a spectral lord again. Wither Limb no longer works on the undead, and Identify names an item for the spell it holds.
+
+### Changed: Fayd's Law
+- Attack a townsperson in front of a lawkeeper or enforcer and you're guilty of Assault (class VI). Kill a townsperson (not an animal) and it's Murder (class VIII)
+- A lawkeeper or enforcer that beats you down inside the city walls no longer kills you. You're subdued with 1 body point and no fatigue or mana, the room sees a group of lawkeepers haul you away in chains to face justice, and you're taken to the Lockup for your crime or your warrant, whichever is worse
+- Wanted players beaten by the law are hauled off the same way, at once
+- Outside the city walls, the law still fights to the death
+
+### Changed: Control Undead
+- Control Undead no longer goes by body points. Control Undead I binds lesser undead (skeletons, zombies, ghouls, lesser wights), II also binds greater undead (mummies, shadow gnomen, greater wights), and III binds any undead, spectral lords included
+
+### Changed: Wither Limb
+- Wither Limb has no effect on undead players or undead monsters: there is no living flesh to wither
+
+### Changed: Identify
+- Identify names an item for the spell it holds, e.g. "a wand of Fire Bolt", whether you carry it or it lies in the room. An item that already has a name of its own keeps it
+
 ## v15.16.0 — 2026-11-28
 
 Fayd has law again: high-ranking Lawkeepers can issue warrants, lawkeepers and enforcers take wanted players alive, and the guilty serve their time in the Lockup or pay their way out. Seventeen spells that were on the lists but did nothing now work, monsters' webs, fears and other non-damage spells finally have their effects, and the Turn Undead spells now drive off and destroy the undead instead of just doing damage. Reading a scroll now takes Spellcraft, and once read, a scroll is named for its spell.
