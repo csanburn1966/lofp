@@ -400,9 +400,13 @@ func (e *GameEngine) doContact(player *Player, args []string, rawInput string) *
 	if len(args) < 2 {
 		return &CommandResult{Messages: []string{"Contact whom with what message?"}}
 	}
-	// CONTACT requires psionic ability (Psionics skill 26 or any psionic school skill)
-	if player.Skills[26] < 1 && player.Skills[27] < 1 && player.Skills[28] < 1 && player.Skills[29] < 1 {
-		return &CommandResult{Messages: []string{"You do not possess psionic abilities."}}
+	// CONTACT is the verb of the Mind over Mind discipline Contact (LEGENDS.DOC #20),
+	// a maintained discipline that must be active. Using it costs no psi.
+	if !player.ActivePsi[psiContactID] {
+		if knowsPsiID(player, psiContactID) {
+			return &CommandResult{Messages: []string{"You must enable Contact first (PSI CONTACT)."}}
+		}
+		return &CommandResult{Messages: []string{"You don't know the Contact discipline."}}
 	}
 	targetName := strings.ToLower(args[0])
 	// Find the target among all online players (not just same room)
@@ -1232,7 +1236,13 @@ func (e *GameEngine) doThink(player *Player, rawInput string) *CommandResult {
 	if text == "" {
 		return &CommandResult{Messages: []string{"Think what?"}}
 	}
-	if !player.TelepathyActive {
+	if !CanTelepath(player) {
+		switch {
+		case knowsPsiID(player, psiContactID):
+			return &CommandResult{Messages: []string{"You must enable Telepathy or Contact first (PSI TELEPATHY or PSI CONTACT)."}}
+		case knowsPsiID(player, psiTelepathyID):
+			return &CommandResult{Messages: []string{"You must enable Telepathy first (PSI TELEPATHY)."}}
+		}
 		return &CommandResult{Messages: []string{"You don't have telepathic ability right now."}}
 	}
 	return &CommandResult{

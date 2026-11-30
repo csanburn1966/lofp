@@ -121,6 +121,15 @@ func (e *GameEngine) regenTick() {
 			changed = true
 		}
 
+		// Maintained psionic disciplines draw psi every minute.
+		if m, rm := e.chargePsiUpkeep(p); m != nil || len(p.ActivePsi) > 0 {
+			changed = true
+			if len(m) > 0 && e.sendToPlayer != nil {
+				e.sendToPlayer(p.FirstName, m)
+			}
+			e.broadcastCombatRoom(p.RoomNumber, p, rm)
+		}
+
 		// Body point regen (slow natural healing)
 		if p.BodyPoints < p.MaxBodyPoints {
 			base := p.Constitution / 50

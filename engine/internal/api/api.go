@@ -1110,7 +1110,7 @@ func (s *Server) dispatchCommandResult(session *Session, result *engine.CommandR
 			if sess.Player == nil || sess.Player.FirstName == result.TelepathySender {
 				continue
 			}
-			if sess.Player.TelepathyActive {
+			if engine.CanTelepath(sess.Player) {
 				s.sendBroadcast(sess, telepathyLines)
 			}
 		}

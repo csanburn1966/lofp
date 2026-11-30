@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -56,8 +57,8 @@ func init() {
 		{16, "Transform Steel", "Mind over Matter", 15, 15, 5, "utility", 0, 0, "", 0, 0, 0},
 	}
 	moo := []PsiDiscipline{
-		{50, "Telepathy", "Mind over Mind", 1, 2, 5, "utility", 0, 0, "", 0, 0, 0},
-		{51, "Contact", "Mind over Mind", 2, 3, 5, "utility", 0, 0, "", 0, 0, 0},
+		{50, "Telepathy", "Mind over Mind", 1, 2, 5, "buff", 0, 0, "", 0, 0, 0},
+		{51, "Contact", "Mind over Mind", 2, 3, 5, "buff", 0, 0, "", 0, 0, 0},
 		{52, "Psychic Probe", "Mind over Mind", 3, 5, 5, "utility", 0, 0, "", 0, 0, 0},
 		{53, "Psychic Blast", "Mind over Mind", 4, 8, 5, "damage", 5, 20, "", 0, 0, 0},
 		{54, "Psychic Screen", "Mind over Mind", 5, 6, 5, "defense", 0, 0, "", 15, 0, 0},
@@ -283,6 +284,10 @@ func (e *GameEngine) doPreparePsi(player *Player, args []string) (res *CommandRe
 			msg = "Your body becomes translucent as you shift into the ethereal plane."
 			player.Hidden = true
 			player.EtherealActive = true
+		case psiTelepathyID:
+			msg = "You open your mind to the telepathic ether."
+		case psiContactID:
+			msg = "You open your mind to telepathic contact."
 		case 54: // Psychic Screen
 			msg = "A psychic screen forms around your mind."
 		case 57: // Psychic Shield
@@ -337,6 +342,63 @@ func psiKnown(player *Player, disc *PsiDiscipline) bool {
 		return player.Skills[28] >= disc.Level
 	}
 	return player.Skills[27] >= disc.Level
+}
+
+// The Mind over Mind disciplines Telepathy (LEGENDS.DOC #19) and Contact (#20)
+// are maintained (PSI TELEPATHY / PSI CONTACT toggles them). Either one, while
+// active, lets the psionicist THINK and hear THINKs; Contact also allows CONTACT.
+const (
+	psiTelepathyID = 50
+	psiContactID   = 51
+)
+
+// knowsPsiID reports whether p has the ranks for the discipline with this ID.
+func knowsPsiID(p *Player, id int) bool {
+	d := FindPsiByID(id)
+	return d != nil && psiKnown(p, d)
+}
+
+// CanTelepath reports whether p can send and receive THINKs: telepathy from
+// race, implant or Mindlink (TelepathyActive), or an active Telepathy or Contact discipline.
+func CanTelepath(p *Player) bool {
+	return p.TelepathyActive || p.ActivePsi[psiTelepathyID] || p.ActivePsi[psiContactID]
+}
+
+// psiUpkeep is a maintained discipline's draw per minute: one psi per five
+// levels of the discipline, rounded up, minimum one (LEGENDS.DOC, GM Pages/psionics.html).
+func psiUpkeep(disc *PsiDiscipline) int {
+	return max(1, ceilDiv(disc.Level, 5))
+}
+
+// chargePsiUpkeep takes this minute's draw for p's maintained disciplines. When p
+// can't pay for them all, the costliest are dropped until the rest are affordable.
+// It returns the messages for p and for p's room.
+func (e *GameEngine) chargePsiUpkeep(p *Player) (msgs, roomMsgs []string) {
+	var active []*PsiDiscipline
+	total := 0
+	for i := range psiRegistry {
+		if d := &psiRegistry[i]; p.ActivePsi[d.ID] {
+			active = append(active, d)
+			total += psiUpkeep(d)
+		}
+	}
+	if len(active) == 0 {
+		return nil, nil
+	}
+	if p.Psi < total {
+		sort.SliceStable(active, func(i, j int) bool { return psiUpkeep(active[i]) > psiUpkeep(active[j]) })
+		for len(active) > 0 && p.Psi < total {
+			d := active[0]
+			active = active[1:]
+			total -= psiUpkeep(d)
+			r := e.releasePsi(p, d)
+			msgs = append(msgs, fmt.Sprintf("You lack the psychic energy to maintain %s.", d.Name))
+			msgs = append(msgs, r.Messages...)
+			roomMsgs = append(roomMsgs, r.RoomBroadcast...)
+		}
+	}
+	p.Psi -= total
+	return msgs, roomMsgs
 }
 
 // releasePsi stops maintaining an active discipline and undoes its effects.

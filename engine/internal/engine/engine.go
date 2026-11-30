@@ -1858,6 +1858,12 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 			return &CommandResult{Messages: []string{"You close your mind to telepathic communication."}, PlayerState: player}
 		}
 		if !player.TelepathyActive {
+			if player.ActivePsi[psiTelepathyID] || player.ActivePsi[psiContactID] {
+				return &CommandResult{Messages: []string{"Your psionics hold your mind open. Use PSI TELEPATHY or PSI CONTACT to close it."}}
+			}
+			if knowsPsiID(player, psiTelepathyID) {
+				return &CommandResult{Messages: []string{"Use PSI TELEPATHY to open your mind to telepathic communication."}}
+			}
 			return &CommandResult{Messages: []string{"You don't have telepathic ability right now."}}
 		}
 		player.TelepathyActive = false
