@@ -22,6 +22,11 @@ const (
 	disarmFumbleRoll    = 90 // a failed disarm rolling above this springs the trap
 	disarmBaseChance    = 20
 	disarmChancePerRank = 10
+	// disarmXPPerComplexity: a successful disarm earns experience the way picking
+	// a lock does (50 XP per point of lock difficulty, skills.go). Each complexity
+	// step is worth a 5-point lock, so 250 XP for the simplest trap up to 1000 for
+	// glyphs and lethal needles, on the scale of treasure chest locks (treasure.go).
+	disarmXPPerComplexity = 250
 )
 
 // trapCodeOf returns the trap armed on an item, or 0. Only things with a lid or
@@ -251,6 +256,7 @@ func (e *GameEngine) doDisarm(ctx context.Context, player *Player, args []string
 			room.Items[roomIdx].Val4, room.Items[roomIdx].TrapFound = 0, false
 			notifyRoom()
 		}
+		player.Experience += disarmXPPerComplexity * trapComplexity(code)
 		e.SavePlayer(ctx, player)
 		return &CommandResult{
 			Messages:      []string{fmt.Sprintf("[Success: %d%%, Roll: %d] Success!", chance, roll), fmt.Sprintf("You disarm %s.", name), rtMsg},
