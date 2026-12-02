@@ -9,6 +9,37 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.17.0 &mdash; December 2, 2026</h2>
+            <p className="text-gray-400 mb-3">Telepathy and Contact are now psionic disciplines you switch on and off with PSI, and while one is active you can THINK and hear the thoughts of others; Contact also opens private CONTACT sendings. Every maintained psionic discipline now draws psi each minute it stays up, as the old manuals describe. Disarming a trap now earns experience, as picking a lock does.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Telepathy and Contact</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>PSI TELEPATHY and PSI CONTACT turn the Mind over Mind disciplines Telepathy (#19) and Contact (#20) on and off. Each costs its psi once to raise and is listed as [ACTIVE] while up</li>
+                  <li>While either is active you can THINK to everyone open to telepathy and you hear their THINKs. Contact also lets you CONTACT one person privately; Telepathy alone does not</li>
+                  <li>THINK and CONTACT themselves cost no psi. With the discipline off, THINK and CONTACT tell you which one to enable</li>
+                  <li>Ephemerals and Telepathor implants still open and close their minds with TELEPATHY, as before</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Maintained psionic disciplines</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Maintained disciplines (Levitate, Flight, Speed, Wall of Force, Force Field, the psychic screens and shields, Telepathy, Contact and the rest) now draw psi every minute while active: one psi per five levels of the discipline, rounded up, minimum one. Contact costs 1 a minute, Speed 3, Force Field 4</li>
+                  <li>If you can&rsquo;t pay for everything you are maintaining, the costliest disciplines drop first until the rest are affordable, and you are told which ones you lack the energy to hold</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Disarming traps</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Successfully disarming a trap earns experience, the way picking a lock does: 250 XP for a simple needle or gas trap, 500 for acid, blade and moderate needle traps, 750 for major needle, explosive and nerve gas traps, and 1000 for lethal needles, glyphs and runes</li>
+                  <li>Finding the trap, failing, or setting it off earns nothing</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.16.1 &mdash; November 29, 2026</h2>
             <p className="text-gray-400 mb-3">Fayd&rsquo;s lawkeepers now take anyone who attacks a townsperson alive and haul them off in chains to the Lockup, instead of killing them. Control Undead goes by the kind of undead, as the old spell lists describe, so Control Undead III can bind a spectral lord again. Wither Limb no longer works on the undead, and Identify names an item for the spell it holds.</p>
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## v15.17.0 — 2026-12-02
+
+Telepathy and Contact are now psionic disciplines you switch on and off with PSI, and while one is active you can THINK and hear the thoughts of others; Contact also opens private CONTACT sendings. Every maintained psionic discipline now draws psi each minute it stays up, as the old manuals describe. Disarming a trap now earns experience, as picking a lock does.
+
+### Changed: Telepathy and Contact
+- PSI TELEPATHY and PSI CONTACT turn the Mind over Mind disciplines Telepathy (#19) and Contact (#20) on and off. Each costs its psi once to raise and is listed as [ACTIVE] while up
+- While either is active you can THINK to everyone open to telepathy and you hear their THINKs. Contact also lets you CONTACT one person privately; Telepathy alone does not
+- THINK and CONTACT themselves cost no psi. With the discipline off, THINK and CONTACT tell you which one to enable
+- Ephemerals and Telepathor implants still open and close their minds with TELEPATHY, as before
+
+### Changed: Maintained psionic disciplines
+- Maintained disciplines (Levitate, Flight, Speed, Wall of Force, Force Field, the psychic screens and shields, Telepathy, Contact and the rest) now draw psi every minute while active: one psi per five levels of the discipline, rounded up, minimum one. Contact costs 1 a minute, Speed 3, Force Field 4
+- If you can't pay for everything you are maintaining, the costliest disciplines drop first until the rest are affordable, and you are told which ones you lack the energy to hold
+
+### Changed: Disarming traps
+- Successfully disarming a trap earns experience, the way picking a lock does: 250 XP for a simple needle or gas trap, 500 for acid, blade and moderate needle traps, 750 for major needle, explosive and nerve gas traps, and 1000 for lethal needles, glyphs and runes
+- Finding the trap, failing, or setting it off earns nothing
+
 ## v15.16.1 — 2026-11-29
 
 Fayd's lawkeepers now take anyone who attacks a townsperson alive and haul them off in chains to the Lockup, instead of killing them. Control Undead goes by the kind of undead, as the old spell lists describe, so Control Undead III can bind a spectral lord again. Wither Limb no longer works on the undead, and Identify names an item for the spell it holds.
