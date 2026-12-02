@@ -22,12 +22,18 @@ const (
 	disarmFumbleRoll    = 90 // a failed disarm rolling above this springs the trap
 	disarmBaseChance    = 20
 	disarmChancePerRank = 10
-	// disarmXPPerComplexity: a successful disarm earns experience the way picking
-	// a lock does (50 XP per point of lock difficulty, skills.go). Each complexity
-	// step is worth a 5-point lock, so 250 XP for the simplest trap up to 1000 for
-	// glyphs and lethal needles, on the scale of treasure chest locks (treasure.go).
-	disarmXPPerComplexity = 250
+	// A successful disarm earns experience the way picking a lock does
+	// (skills.go): disarmXPPerLevel per level of the trap, whatever its kind.
+	// Levels above disarmXPMaxLevel (a few monsters have TREASURE in the hundreds
+	// or thousands) are paid as that level.
+	disarmXPPerLevel = 25
+	disarmXPMaxLevel = 50
 )
+
+// disarmXP is the experience for disarming a trap of the given level (0 = 1).
+func disarmXP(level int) int {
+	return disarmXPPerLevel * max(1, min(level, disarmXPMaxLevel))
+}
 
 // trapCodeOf returns the trap armed on an item, or 0. Only things with a lid or
 // door can hold a trap; LIQCONTAINERs use VAL4 for their potion's appearance
@@ -207,19 +213,19 @@ func (e *GameEngine) doDisarm(ctx context.Context, player *Player, args []string
 
 	var def *gameworld.ItemDef
 	var name string
-	var val4, val5 int
+	var val4, val5, trapLevel int
 	var found *bool
 	switch {
 	case items != nil:
 		ii := &(*items)[idx]
 		def = e.items[ii.Archetype]
 		name = e.formatItemName(def, ii.Adj1, ii.Adj2, ii.Adj3, ii.Tail)
-		val4, val5, found = ii.Val4, ii.Val5, &ii.TrapFound
+		val4, val5, trapLevel, found = ii.Val4, ii.Val5, ii.TrapLevel, &ii.TrapFound
 	case roomIdx >= 0:
 		ri := &room.Items[roomIdx]
 		def = e.items[ri.Archetype]
 		name = e.formatItemName(def, ri.Adj1, ri.Adj2, ri.Adj3, ri.Extend)
-		val4, val5, found = ri.Val4, ri.Val5, &ri.TrapFound
+		val4, val5, trapLevel, found = ri.Val4, ri.Val5, ri.TrapLevel, &ri.TrapFound
 	default:
 		return &CommandResult{Messages: []string{"You don't see that here."}}
 	}
@@ -251,12 +257,12 @@ func (e *GameEngine) doDisarm(ctx context.Context, player *Player, args []string
 
 	if roll <= chance {
 		if items != nil {
-			(*items)[idx].Val4, (*items)[idx].TrapFound = 0, false
+			(*items)[idx].Val4, (*items)[idx].TrapFound, (*items)[idx].TrapLevel = 0, false, 0
 		} else {
-			room.Items[roomIdx].Val4, room.Items[roomIdx].TrapFound = 0, false
+			room.Items[roomIdx].Val4, room.Items[roomIdx].TrapFound, room.Items[roomIdx].TrapLevel = 0, false, 0
 			notifyRoom()
 		}
-		player.Experience += disarmXPPerComplexity * trapComplexity(code)
+		player.Experience += disarmXP(trapLevel)
 		e.SavePlayer(ctx, player)
 		return &CommandResult{
 			Messages:      []string{fmt.Sprintf("[Success: %d%%, Roll: %d] Success!", chance, roll), fmt.Sprintf("You disarm %s.", name), rtMsg},

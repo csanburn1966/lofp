@@ -71,6 +71,8 @@ type RoomItem struct {
 	SigilCaster string `bson:"sigilCaster,omitempty" json:"sigilCaster,omitempty"`
 	// TrapFound mirrors engine.InventoryItem.TrapFound — see its doc comment.
 	TrapFound bool `bson:"trapFound,omitempty" json:"trapFound,omitempty"`
+	// TrapLevel mirrors engine.InventoryItem.TrapLevel — see its doc comment.
+	TrapLevel int `bson:"trapLevel,omitempty" json:"trapLevel,omitempty"`
 	// BladeSpell* mirror the same fields on engine.InventoryItem (a timed Storm/
 	// Inferno/Winter Blade imbue). Carried here so a weapon set on the floor keeps
 	// its expiry — without them the spell's Val3/Val5 stuck permanently once the

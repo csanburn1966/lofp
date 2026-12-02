@@ -15,7 +15,7 @@ Telepathy and Contact are now psionic disciplines you switch on and off with PSI
 - If you can't pay for everything you are maintaining, the costliest disciplines drop first until the rest are affordable, and you are told which ones you lack the energy to hold
 
 ### Changed: Disarming traps
-- Successfully disarming a trap earns experience, the way picking a lock does: 250 XP for a simple needle or gas trap, 500 for acid, blade and moderate needle traps, 750 for major needle, explosive and nerve gas traps, and 1000 for lethal needles, glyphs and runes
+- Successfully disarming a trap earns experience, the way picking a lock does: 25 XP per level of the trap, whatever kind of trap it is. A trapped chest's level is the level of the monster that dropped it, so a level 1 trap is worth 25 XP, level 10 is worth 250 and level 20 is worth 500, up to 1250 at level 50 and above. Traps set in place in the world count as level 1
 - Finding the trap, failing, or setting it off earns nothing
 
 ## v15.16.1 — 2026-11-29

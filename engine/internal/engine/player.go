@@ -156,6 +156,10 @@ type InventoryItem struct {
     // TrapFound is set once DISARM has located the VAL4 trap on this item, so the
     // next DISARM tries to remove it (see doDisarm in traps.go). Cleared with the trap.
     TrapFound bool `bson:"trapFound,omitempty" json:"trapFound,omitempty"`
+    // TrapLevel is the level of the VAL4 trap: the TREASURE level of the monster
+    // whose chest it came on (randomChestDrop). 0 (script- or GM-placed) counts as 1.
+    // DISARM's experience award goes by it (traps.go).
+    TrapLevel int `bson:"trapLevel,omitempty" json:"trapLevel,omitempty"`
 }
 
 // TimedDefenseBuff tracks one active defense spell with a bonus and expiry.

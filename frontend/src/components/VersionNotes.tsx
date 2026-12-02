@@ -32,7 +32,7 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
               <div>
                 <h3 className="text-green-400 font-bold mb-1">Changed: Disarming traps</h3>
                 <ul className="text-gray-300 space-y-1 ml-4 list-disc">
-                  <li>Successfully disarming a trap earns experience, the way picking a lock does: 250 XP for a simple needle or gas trap, 500 for acid, blade and moderate needle traps, 750 for major needle, explosive and nerve gas traps, and 1000 for lethal needles, glyphs and runes</li>
+                  <li>Successfully disarming a trap earns experience, the way picking a lock does: 25 XP per level of the trap, whatever kind of trap it is. A trapped chest&rsquo;s level is the level of the monster that dropped it, so a level 1 trap is worth 25 XP, level 10 is worth 250 and level 20 is worth 500, up to 1250 at level 50 and above. Traps set in place in the world count as level 1</li>
                   <li>Finding the trap, failing, or setting it off earns nothing</li>
                 </ul>
               </div>

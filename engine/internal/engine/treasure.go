@@ -486,6 +486,7 @@ func (e *GameEngine) randomChestDrop(treasureLevel int) *gameworld.RoomItem {
 			trapTypes = append(trapTypes, 13, 1001, 3001, 5001) // lethal needle, glyphs
 		}
 		item.Val4 = trapTypes[rand.Intn(len(trapTypes))]
+		item.TrapLevel = treasureLevel
 	}
 
         FixChestInitialState(item, treasureLevel)
