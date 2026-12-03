@@ -158,12 +158,12 @@ func (e *GameEngine) doAdvance(ctx context.Context, player *Player, args []strin
 		// Advancing is going on the offense — draws an Ephemeral onto the
 		// physical plane (ephemeral.go), as do the other two advances below.
 		if blockedMsg != "" {
-			return ephemeralGoOnOffense(player, &CommandResult{
+			return e.goOnOffense(player, &CommandResult{
 				Messages:      []string{blockedMsg, fmt.Sprintf("You advance towards %s%s instead.", article, name)},
 				RoomBroadcast: []string{blockedBroadcast, fmt.Sprintf("%s advances towards %s%s instead.", player.DisplayNameCap(), article, name)},
 			})
 		}
-		return ephemeralGoOnOffense(player, &CommandResult{
+		return e.goOnOffense(player, &CommandResult{
 			Messages:      []string{fmt.Sprintf("You advance towards %s%s.", article, name)},
 			RoomBroadcast: []string{fmt.Sprintf("%s advances towards %s%s.", player.DisplayNameCap(), article, name)},
 		})
@@ -183,7 +183,7 @@ func (e *GameEngine) doAdvance(ctx context.Context, player *Player, args []strin
 		}
 		player.AdvancedOnPlayers = append(player.AdvancedOnPlayers, found.FirstName)
 		found.AdvancedByPlayers = append(found.AdvancedByPlayers, player.FirstName)
-		return ephemeralGoOnOffense(player, &CommandResult{
+		return e.goOnOffense(player, &CommandResult{
 			Messages:      []string{fmt.Sprintf("You advance towards %s.", found.DisplayName())},
 			RoomBroadcast: []string{fmt.Sprintf("%s advances towards %s.", player.DisplayNameCap(), found.DisplayName())},
 		})

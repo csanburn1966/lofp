@@ -20,7 +20,7 @@ import (
 
 // GameVersion is the release version reported by the VERSION command and the
 // telnet GMCP Core.Hello. Keep in sync with MainMenu.tsx / VersionNotes.tsx.
-const GameVersion = "15.17.0"
+const GameVersion = "15.18.0"
 
 var validNamePattern = regexp.MustCompile(`^[a-zA-Z][a-zA-Z'-]{2,19}$`) // min 3 chars total
 
@@ -762,6 +762,14 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 			return &CommandResult{Messages: []string{"You are stunned and cannot do that until the stun wears off!"}}
 		}
 	}
+	// Warp Mind (psi_mental.go): "unable to attack, cast spells, use psionics or
+	// perform other useful actions for the duration" — the same allowlist as a stun.
+	if playerWarped(player) && !alwaysAllowed && !isQuoteSpeech && !isSayVerb && !strings.HasPrefix(input, "@") {
+		verb := resolveVerb(strings.ToUpper(strings.Fields(input)[0]))
+		if !stunAllowedVerbs[verb] {
+			return &CommandResult{Messages: []string{"Your thoughts are too twisted to manage that!"}}
+		}
+	}
 
 	// Handle speech: '<msg>, "<msg>, or SAY <msg>
 	if isQuoteSpeech || isSayVerb {
@@ -1166,7 +1174,15 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 		}
 		player.Position = 0
 		player.KnockedDown = false // "a -50 penalty ... until you stand up again" — LEGENDS.DOC
-		return e.doPositionWithScripts(ctx, player, verb, "You stand up.", fmt.Sprintf("%s stands up.", player.DisplayNameCap()))
+		// A heavy load makes it a struggle (encumbrance.go).
+		selfMsg, roomMsg, strainRT := e.standUpMessages(player)
+		res := e.doPositionWithScripts(ctx, player, verb, selfMsg, roomMsg)
+		if strainRT > 0 && res != nil {
+			rt := applyRoundTime(player, strainRT)
+			player.RoundTimeExpiry = time.Now().Add(time.Duration(rt) * time.Second)
+			res.Messages = append(res.Messages, fmt.Sprintf(" [Round: %d sec]", rt))
+		}
+		return res
 	case "KNEEL":
 		if player.Position == 4 {
 			return &CommandResult{Messages: []string{"You are flying and have nothing to kneel on! Type LAND first."}}

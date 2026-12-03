@@ -131,6 +131,13 @@ type MonsterInstance struct {
 	PsiCastDiscID int       `json:"-"`
 	PsiCastTarget string    `json:"-"` // player FirstName chosen as the discipline's target when casting began
 	PsiCastExpiry time.Time `json:"-"`
+	// Mind over Mind state (psi_mental.go).
+	PsiProbedBy          string    `json:"-"` // player whose Psychic Probe has this creature
+	PsiScreenBrokenTier  int       `json:"-"` // highest psychic defense tier a screen-breaker crumpled
+	PsiScreenBrokenUntil time.Time `json:"-"` // when the creature raises its psychic defenses again
+	PsiDisruptedUntil    time.Time `json:"-"` // Disruption: maintained disciplines down until then
+	ConfusedNext         bool      `json:"-"` // Confuse: -40 on its next attack roll
+	WarpedUntil          time.Time `json:"-"` // Warp Mind: no attacks, spells or psionics until then
 
 	// Summoned creature fields (transient)
 	SummonerName    string    `json:"-"` // name of the player who summoned this creature
@@ -298,6 +305,17 @@ func monsterPsiDefenseBonus(disciplines []int) int {
 	return bonus
 }
 
+// monsterHasForceField reports whether a creature's DISCIPLINE lines include
+// Force Field (always active on monsters, see monsterPsiDefenseBonus).
+func monsterHasForceField(def *gameworld.MonsterDef) bool {
+	for _, n := range def.Disciplines {
+		if d := FindPsiByNumber(n); d != nil && d.ID == psiForceFieldID {
+			return true
+		}
+	}
+	return false
+}
+
 // monsterEffectiveAttack returns a monster's Attack1 rating plus any active Strength
 // buff bonus. The bonus is divided by 5 to match the player equivalent's scaling
 // (playerAttackRating adds player.Strength/5), so a Strength I/II/III cast on a
@@ -314,6 +332,11 @@ func monsterEffectiveAttack(def *gameworld.MonsterDef, inst *MonsterInstance) in
 	if inst.WitheredArm {
 		atk -= witheredArmAttackPenalty
 	}
+	// Force Field: "+75 bonus to defense but also a -75 penalty to offense",
+	// for a creature as for a player, while it stands (Disruption drops it).
+	if monsterHasForceField(def) && !monsterDisrupted(inst) {
+		atk -= forceFieldOffensePenalty
+	}
 	return atk
 }
 
@@ -326,6 +349,9 @@ func monsterEffectiveAttack(def *gameworld.MonsterDef, inst *MonsterInstance) in
 // they do on a player.
 func monsterEffectiveDefense(def *gameworld.MonsterDef, inst *MonsterInstance) int {
 	d := def.Defense + inst.DefenseBonus
+	if monsterDisrupted(inst) { // Disruption drops its maintained psi defenses
+		d -= inst.DefenseBonus
+	}
 	now := time.Now()
 	if inst.AgilityBuffBonus > 0 && !inst.AgilityBuffExpiry.IsZero() && now.Before(inst.AgilityBuffExpiry) {
 		d += inst.AgilityBuffBonus / 5
@@ -476,6 +502,17 @@ func (mm *monsterManager) SpawnOne(defNum, roomNum, hp, mana, psi int) {
 	mm.instances = append(mm.instances, inst)
 	mm.monstersByRoom[roomNum] = append(mm.monstersByRoom[roomNum], idx)
 	mm.nextID++
+}
+
+// spawnMonster spawns one creature outside the natural MLIST spawns (GM @gen,
+// script NEWMONSTER, summons) with the same always-active psi defense bonus a
+// natural spawn gets (monsterPsiDefenseBonus).
+func (e *GameEngine) spawnMonster(def *gameworld.MonsterDef, roomNum, hp int) {
+	mm := e.monsterMgr
+	mm.SpawnOne(def.Number, roomNum, hp, def.Mana, def.Psi)
+	mm.mu.Lock()
+	mm.instances[len(mm.instances)-1].DefenseBonus = monsterPsiDefenseBonus(def.Disciplines)
+	mm.mu.Unlock()
 }
 
 // lastSpawnedID returns the ID of the most recently spawned monster.

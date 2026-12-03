@@ -1057,7 +1057,7 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 			res.Messages = append([]string{masteryNote}, res.Messages...)
 		}
 		if committed && res != nil && !res.TargetNotFound {
-			res = ephemeralGoOnOffense(player, res)
+			res = e.goOnOffense(player, res)
 		}
 	}()
 
@@ -1212,7 +1212,7 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 	// Roll > 98 = fumble. Roll <= 2 = spectacular success (double effect).
 	// Moonstone (optional PREPARE reagent, see PreparedMoonstoneBonus): +25%.
 	spellcraftSkill := player.Skills[23]
-	castChance := 50 + player.Empathy/10 + spellcraftSkill*5
+	castChance := 50 + player.Empathy/10 + spellcraftSkill*5 + takeNextSkillMod(player)
 	if usedMoonstone {
 		castChance += 25
 	}
@@ -2999,7 +2999,7 @@ func (e *GameEngine) castCallThePack(room *gameworld.Room) int {
 		if wolfDef.ExtraBody > 0 {
 			hp += rand.Intn(wolfDef.ExtraBody/2+1) + wolfDef.ExtraBody/2
 		}
-		e.monsterMgr.SpawnOne(wolfPackDefNum, room.Number, hp, wolfDef.Mana, wolfDef.Psi)
+		e.spawnMonster(wolfDef, room.Number, hp)
 		genText := wolfDef.TextOverrides["TEXG"]
 		if genText == "" {
 			genText = fmt.Sprintf("A %s appears!", FormatMonsterName(wolfDef, e.monAdjs))
@@ -7151,6 +7151,14 @@ func (e *GameEngine) castTruenameSpell(ctx context.Context, player *Player, spel
 
 	castMsg := fmt.Sprintf("You gesture and cast %s at %s.", spell.Name, found.DisplayName())
 	roomMsg := fmt.Sprintf("%s gestures and casts %s at %s.", player.DisplayName(), spell.Name, found.DisplayName())
+	if found.ActivePsi[psiCloakAuraID] { // Cloak Aura (psi_mental.go)
+		return &CommandResult{
+			Messages:      []string{castMsg, "Their aura is veiled; you can learn nothing."},
+			RoomBroadcast: []string{roomMsg},
+			TargetName:    found.FirstName,
+			TargetMsg:     []string{fmt.Sprintf("You feel %s's magic slide off the veil over your aura.", player.FirstName)},
+		}
+	}
 	if playerMagicResistRoll(player, found) {
 		return &CommandResult{
 			Messages:      []string{castMsg, "Their mind resists your intrusion!"},
@@ -7263,6 +7271,12 @@ func (e *GameEngine) castAuraSense(player *Player, args []string) *CommandResult
 		}
 	}
 
+	if target != player && target.ActivePsi[psiCloakAuraID] { // Cloak Aura (psi_mental.go)
+		return &CommandResult{
+			Messages:      []string{fmt.Sprintf("You try to envision an aura around %s, but it is veiled from you.", targetName)},
+			RoomBroadcast: []string{fmt.Sprintf("%s gestures at %s.", player.DisplayName(), targetName)},
+		}
+	}
 	color := strings.ToLower(alignmentColorBand(target.Alignment))
 
 	if target == player {

@@ -7,7 +7,7 @@ import (
 )
 
 // Falling out of the sky. A player whose flight ends (Fly spell expiring —
-// including while logged out — psionic Flight/Levitate released, or Fly
+// including while logged out — psionic Flight released, or Fly
 // dispelled) while in an AERIAL room has nothing to stand on: before this, the
 // flight-ending code just set Position 0, leaving them "standing" in the sky,
 // unable to DESCEND (which requires Position 4) and with no exit down they

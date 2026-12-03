@@ -1628,12 +1628,12 @@ gaze  glare  scowl  furrow (brow)  sing  recite  pace  comfort`}</pre>
 #32 Focus Skill               Lev 14  +25 to your next skill roll
 #33 Terror                    Lev 15  Stun 6-21s + -25 defense
 #34 Psychic Barrier           Lev 16  Immune to Invasion and Pen.
-#35 Psychic Insinuation       Lev 17  Crumple any psi defense
+#35 Psychic Insinuation       Lev 17  Crumple barrier, shield, screen
 #36 Domination                Lev 18  Control weak-minded creature
 #37 Disruption                Lev 19  Cancel maintained disciplines
 #38 Psychic Fortress          Lev 20  Greatest psi defense
 #39 Warp Mind                 Lev 22  Disable attack/cast/psionics
-#41 Pain                      Lev 21  20 dmg + stun + kneel
+#41 Pain                      Lev 21  5-20 dmg, 8-21s stun, kneel
 #40 Psychic Siege             Lev 25  Destroy any psi defense`}</pre>
             </div>
 

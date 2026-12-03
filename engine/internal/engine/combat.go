@@ -681,6 +681,9 @@ func (e *GameEngine) playerAttackRating(player *Player, weaponDef *gameworld.Ite
 			rating += strengthenSteelBonus
 		}
 	}
+	if player.ActivePsi[psiForceFieldID] {
+		rating -= forceFieldOffensePenalty
+	}
 	return rating
 }
 
@@ -813,6 +816,9 @@ func playerDefenseRating(player *Player) int {
 		rating += 5
 	}
 	rating += player.DefenseBonus
+	if time.Now().Before(player.TerrorUntil) {
+		rating -= terrorDefensePenalty
+	}
 	switch player.Position {
 	case 1:
 		rating -= 15
@@ -1305,7 +1311,7 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 	committed := false
 	defer func() {
 		if committed {
-			res = ephemeralGoOnOffense(player, res)
+			res = e.goOnOffense(player, res)
 		}
 	}()
 
@@ -1551,7 +1557,7 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 
 	// Resolve to-hit
 	groupBonus := e.groupFightingBonus(player)
-	attackRating := e.playerAttackRating(player, weaponDef) + wMod - fatPenalty + groupBonus
+	attackRating := e.playerAttackRating(player, weaponDef) + wMod - fatPenalty + groupBonus + takeNextSkillMod(player)
 	if inst.Stunned {
 		attackRating += 20 // bonus for attacking a stunned target (LEGENDS.DOC: -20 defense while stunned)
 	}
@@ -2404,7 +2410,12 @@ func (e *GameEngine) monsterAttackPlayer(inst *MonsterInstance, def *gameworld.M
 			defRating -= (attackerCount - 1) * 5 / 2
 		}
 	}
-	toHit := calcToHit(monsterEffectiveAttack(def, inst)+wMod, defRating)
+	atk := monsterEffectiveAttack(def, inst) + wMod
+	if inst.ConfusedNext { // Confuse: -40 on its next roll
+		atk -= confusePenalty
+		e.updateMonster(inst.ID, func(m *MonsterInstance) { m.ConfusedNext = false })
+	}
+	toHit := calcToHit(atk, defRating)
 	roll := rand.Intn(100) + 1
 
 	if roll >= toHit {
@@ -3097,15 +3108,7 @@ func (e *GameEngine) monsterTryStartPsi(inst *MonsterInstance, def *gameworld.Mo
 	if rand.Intn(100) >= def.PsiUse {
 		return false
 	}
-	var affordable []int
-	// A monster's DISCIPLINE lines use the original discipline numbers (FindPsiByNumber),
-	// as players do; PsiCastDiscID holds the internal ID.
-	for _, n := range def.Disciplines {
-		if disc := FindPsiByNumber(n); disc != nil && disc.Effect == "damage" && disc.PsiCost <= inst.CurrentPsi {
-			affordable = append(affordable, disc.ID)
-		}
-	}
-	if len(affordable) == 0 {
+	if time.Now().Before(inst.WarpedUntil) {
 		return false
 	}
 	targets := e.monsterAttackTargetPool(inst)
@@ -3113,6 +3116,35 @@ func (e *GameEngine) monsterTryStartPsi(inst *MonsterInstance, def *gameworld.Mo
 		return false
 	}
 	target := targets[rand.Intn(len(targets))]
+	var affordable []int
+	// A monster's DISCIPLINE lines use the original discipline numbers (FindPsiByNumber),
+	// as players do; PsiCastDiscID holds the internal ID. Physical and mental attacks
+	// are eligible (not Domination, which takes creatures only), a Probe only if this
+	// creature doesn't already hold one on the target, and a screen-breaker only
+	// against a psychic defense it can crumple.
+	for _, n := range def.Disciplines {
+		disc := FindPsiByNumber(n)
+		if disc == nil || disc.PsiCost > inst.CurrentPsi {
+			continue
+		}
+		switch {
+		case disc.Effect == "damage":
+		case disc.Effect == "mental" && disc.ID != psiDominationID:
+			if disc.ID == psiProbeID && target.PsiProbedBy == inst.ID {
+				continue
+			}
+		case disc.Effect == "breaker":
+			if s := playerPsiScreen(target); s == nil || s.Tier > disc.Tier {
+				continue
+			}
+		default:
+			continue
+		}
+		affordable = append(affordable, disc.ID)
+	}
+	if len(affordable) == 0 {
+		return false
+	}
 	discID := affordable[rand.Intn(len(affordable))]
 	disc := FindPsiByID(discID)
 
@@ -3177,6 +3209,11 @@ func (e *GameEngine) resolveMonsterPsi(inst *MonsterInstance, def *gameworld.Mon
 
 	gestureMsg := fmt.Sprintf("%s%s's eyes flash as they focus their will upon %s.", capArt, name, target.FirstName)
 	roomMsgs = append(roomMsgs, gestureMsg)
+
+	if disc.Effect == "mental" || disc.Effect == "breaker" {
+		pm, rm := e.monsterPsiOnPlayer(inst, def, disc, target, gestureMsg, capArt+name)
+		return pm, append(roomMsgs, rm...), target
+	}
 
 	hitFlavor := monsterPsiHitFlavor(disc, capArt+name, target.FirstName)
 
@@ -4454,7 +4491,7 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 	// handled once, uniformly, by the expiry block above — this just withholds the
 	// attack while any of them are still in effect.
 	if inst.MonsterTargetID > 0 {
-		if !inst.Sleeping && !inst.Webbed && !inst.Tentacled && !inst.Stunned && !inst.KnockedDown {
+		if !inst.Sleeping && !inst.Webbed && !inst.Tentacled && !inst.Stunned && !inst.KnockedDown && !now.Before(inst.WarpedUntil) {
 			e.summonedAttackMonster(inst, def)
 		}
 		return
@@ -4481,6 +4518,12 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 
 	// Stunned: cannot attack, move, or flee until StunExpiry passes (expired above)
 	if inst.Stunned {
+		return
+	}
+
+	// Warp Mind: "unable to attack, cast spells, use psionics or perform other
+	// useful actions for the duration."
+	if now.Before(inst.WarpedUntil) {
 		return
 	}
 

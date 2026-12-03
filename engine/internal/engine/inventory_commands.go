@@ -582,6 +582,16 @@ func (e *GameEngine) doGetFloor(ctx context.Context, player *Player, verb string
 		if msg := ephemeralTooHeavy(player, e.roomItemWeight(room, &ri)); msg != "" {
 			return &CommandResult{Messages: append(scriptMsgs, msg), RoomBroadcast: scriptRoomMsgs, GMBroadcast: scriptGMMsgs}
 		}
+		heavyRefusal, heavyWarning := e.tooHeavyToPickUp(player, e.roomItemWeight(room, &ri))
+		if heavyRefusal != "" {
+			return &CommandResult{Messages: append(scriptMsgs, heavyRefusal), RoomBroadcast: scriptRoomMsgs, GMBroadcast: scriptGMMsgs}
+		}
+		pickedUp := func(name string) []string {
+			if heavyWarning == "" {
+				return []string{fmt.Sprintf("You pick up %s.", name)}
+			}
+			return []string{fmt.Sprintf("You pick up %s.", name), heavyWarning}
+		}
 
 		fullName := e.formatItemName(itemDef, ri.Adj1, ri.Adj2, ri.Adj3, ri.Extend)
 
@@ -605,7 +615,7 @@ func (e *GameEngine) doGetFloor(ctx context.Context, player *Player, verb string
 			outcome.set(fullName, fmt.Sprintf("You pick up %s.", fullName))
 			e.SavePlayer(ctx, player)
 			return &CommandResult{
-				Messages:      append(scriptMsgs, append(guardPlayerMsgs, fmt.Sprintf("You pick up %s.", fullName))...),
+				Messages:      append(scriptMsgs, append(guardPlayerMsgs, pickedUp(fullName)...)...),
 				RoomBroadcast: append(scriptRoomMsgs, guardRoomMsgs...),
 				GMBroadcast:   scriptGMMsgs,
 			}
@@ -625,7 +635,7 @@ func (e *GameEngine) doGetFloor(ctx context.Context, player *Player, verb string
 		outcome.set(fullName, fmt.Sprintf("You pick up %s.", fullName))
 		e.SavePlayer(ctx, player)
 		return &CommandResult{
-			Messages:             append(scriptMsgs, fmt.Sprintf("You pick up %s.", fullName)),
+			Messages:             append(scriptMsgs, pickedUp(fullName)...),
 			RoomBroadcast:        append(scriptRoomMsgs, pickupBroadcast(player, fullName, echo)...),
 			GMBroadcast:          scriptGMMsgs,
 			ConcealedBroadcastOK: echo == pickupEchoSomething,
@@ -1010,7 +1020,7 @@ func (e *GameEngine) doStatus(player *Player) *CommandResult {
 
 	heightFeet := player.Height / 12
 	heightInches := player.Height % 12
-	loadWeight := playerLoadWeight(player, e.items)
+	loadWeight := e.playerLoad(player)
 
 	msgs = append(msgs,
 		fmt.Sprintf("Quickness: %-3d  Constitution: %-3d  Strength: %-3d  Agility: %-3d", player.Quickness, player.Constitution, player.Strength, player.Agility),

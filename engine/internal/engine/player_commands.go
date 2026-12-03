@@ -816,22 +816,6 @@ func xpUntilNextBuildPoint(player *Player) int {
 	return 0
 }
 
-// playerLoadWeight calculates total weight of carried items (inventory + off-hand).
-func playerLoadWeight(player *Player, items map[int]*gameworld.ItemDef) int {
-	total := 0
-	for _, ii := range player.Inventory {
-		if def := items[ii.Archetype]; def != nil {
-			total += def.Weight
-		}
-	}
-	if player.OffHand != nil {
-		if def := items[player.OffHand.Archetype]; def != nil {
-			total += def.Weight
-		}
-	}
-	return total
-}
-
 // doSpellList shows the player's known spells.
 func (e *GameEngine) doSpellList(player *Player) *CommandResult {
 	if len(player.KnownSpells) == 0 {

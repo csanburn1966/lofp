@@ -25,54 +25,81 @@ type PsiDiscipline struct {
 	DefBonus int
 	HealMin  int
 	HealMax  int
+	// Tier is a psychic defense's strength (Screen 1, Shield 2, Barrier 3,
+	// Fortress 4) or the strongest defense a screen-breaker can crumple.
+	Tier int
+	// PsiResist is a psychic defense's bonus to resisting physical psionic attacks.
+	PsiResist int
 }
 
 var psiRegistry []PsiDiscipline
 
 func init() {
 	mom := []PsiDiscipline{
-		{1, "Kinetic Thrust", "Mind over Matter", 1, 3, 5, "damage", 4, 15, "crushing", 0, 0, 0},
-		{2, "Levitate", "Mind over Matter", 2, 4, 5, "buff", 0, 0, "", 0, 0, 0},
-		{3, "Pyrokinetics", "Mind over Matter", 3, 6, 5, "damage", 8, 25, "heat", 0, 0, 0},
-		{4, "Cryokinetics", "Mind over Matter", 4, 8, 5, "damage", 8, 25, "cold", 0, 0, 0},
-		{5, "Capacitance", "Mind over Matter", 5, 5, 5, "utility", 0, 0, "", 0, 0, 0},
-		{6, "Electrify", "Mind over Matter", 6, 10, 5, "damage", 10, 30, "electric", 0, 0, 0},
-		{7, "Strengthen Steel", "Mind over Matter", 7, 8, 5, "buff", 0, 0, "", 0, 0, 0},
-		{8, "Manipulate Lock", "Mind over Matter", 8, 6, 5, "utility", 0, 0, "", 0, 0, 0},
-		{9, "Wall of Force", "Mind over Matter", 9, 12, 5, "defense", 0, 0, "", 25, 0, 0},
-		{10, "Flight", "Mind over Matter", 10, 10, 5, "buff", 0, 0, "", 0, 0, 0},
+		{1, "Kinetic Thrust", "Mind over Matter", 1, 3, 5, "damage", 4, 15, "crushing", 0, 0, 0, 0, 0},
+		{2, "Levitate", "Mind over Matter", 2, 4, 5, "buff", 0, 0, "", 0, 0, 0, 0, 0},
+		{3, "Pyrokinetics", "Mind over Matter", 3, 6, 5, "damage", 8, 25, "heat", 0, 0, 0, 0, 0},
+		{4, "Cryokinetics", "Mind over Matter", 4, 8, 5, "damage", 8, 25, "cold", 0, 0, 0, 0, 0},
+		{5, "Capacitance", "Mind over Matter", 5, 5, 5, "utility", 0, 0, "", 0, 0, 0, 0, 0},
+		{6, "Electrify", "Mind over Matter", 6, 10, 5, "damage", 10, 30, "electric", 0, 0, 0, 0, 0},
+		{7, "Strengthen Steel", "Mind over Matter", 7, 8, 5, "buff", 0, 0, "", 0, 0, 0, 0, 0},
+		{8, "Manipulate Lock", "Mind over Matter", 8, 6, 5, "utility", 0, 0, "", 0, 0, 0, 0, 0},
+		{9, "Wall of Force", "Mind over Matter", 9, 12, 5, "defense", 0, 0, "", 25, 0, 0, 0, 0},
+		{10, "Flight", "Mind over Matter", 10, 10, 5, "buff", 0, 0, "", 0, 0, 0, 0, 0},
 		// ID 42 (not 16) matches LEGENDS.DOC's own discipline number for Speed —
 		// unlike the rest of this slice, which renumbers sequentially from 1.
-		{42, "Speed", "Mind over Matter", 12, 12, 5, "buff", 0, 0, "", 0, 0, 0},
-		{11, "Call on Inner Power", "Mind over Matter", 13, 0, 20, "utility", 0, 0, "", 0, 0, 0},
-		{12, "Teleportation", "Mind over Matter", 18, 15, 5, "utility", 0, 0, "", 0, 0, 0},
-		{13, "Force Field", "Mind over Matter", 20, 20, 5, "defense", 0, 0, "", 75, 0, 0},
-		{14, "Immobilize", "Mind over Matter", 22, 18, 5, "utility", 0, 0, "", 0, 0, 0},
-		{15, "Ethereal Projection", "Mind over Matter", 25, 25, 10, "buff", 0, 0, "", 0, 0, 0},
+		{42, "Speed", "Mind over Matter", 12, 12, 5, "buff", 0, 0, "", 0, 0, 0, 0, 0},
+		{11, "Call on Inner Power", "Mind over Matter", 13, 0, 20, "instant", 0, 0, "", 0, 0, 0, 0, 0},
+		{12, "Teleportation", "Mind over Matter", 18, 15, 5, "utility", 0, 0, "", 0, 0, 0, 0, 0},
+		{13, "Force Field", "Mind over Matter", 20, 20, 5, "defense", 0, 0, "", 75, 0, 0, 0, 0},
+		{14, "Immobilize", "Mind over Matter", 22, 18, 5, "utility", 0, 0, "", 0, 0, 0, 0, 0},
+		{15, "Ethereal Projection", "Mind over Matter", 24, 25, 10, "buff", 0, 0, "", 0, 0, 0, 0, 0},
 		// Transform Steel is LEGENDS.DOC discipline #13, but internal ID 13 is
 		// already Force Field (this slice renumbers sequentially from 1, skipping
 		// the unimplemented #1 Matter Awakening and this originally-unimplemented
 		// #13) — 16 is simply the next free internal ID, not a doc number (unlike
 		// Speed's 42 above, there's no in-game "psi <n>" number on record to match).
-		{16, "Transform Steel", "Mind over Matter", 15, 15, 5, "utility", 0, 0, "", 0, 0, 0},
+		{16, "Transform Steel", "Mind over Matter", 15, 15, 5, "utility", 0, 0, "", 0, 0, 0, 0, 0},
 	}
 	moo := []PsiDiscipline{
-		{50, "Telepathy", "Mind over Mind", 1, 2, 5, "buff", 0, 0, "", 0, 0, 0},
-		{51, "Contact", "Mind over Mind", 2, 3, 5, "buff", 0, 0, "", 0, 0, 0},
-		{52, "Psychic Probe", "Mind over Mind", 3, 5, 5, "utility", 0, 0, "", 0, 0, 0},
-		{53, "Psychic Blast", "Mind over Mind", 4, 8, 5, "damage", 5, 20, "", 0, 0, 0},
-		{54, "Psychic Screen", "Mind over Mind", 5, 6, 5, "defense", 0, 0, "", 15, 0, 0},
-		{55, "Psychic Crush", "Mind over Mind", 11, 14, 5, "damage", 10, 35, "", 0, 0, 0},
-		{56, "Terror", "Mind over Mind", 15, 16, 5, "damage", 8, 25, "", 0, 0, 0},
-		{57, "Psychic Shield", "Mind over Mind", 10, 10, 5, "defense", 0, 0, "", 25, 0, 0},
-		{58, "Psychic Barrier", "Mind over Mind", 16, 14, 5, "defense", 0, 0, "", 35, 0, 0},
-		{59, "Confuse", "Mind over Mind", 13, 12, 5, "utility", 0, 0, "", 0, 0, 0},
-		{60, "Focus Skill", "Mind over Mind", 14, 8, 5, "buff", 0, 0, "", 0, 0, 0},
-		{61, "Domination", "Mind over Mind", 18, 20, 5, "utility", 0, 0, "", 0, 0, 0},
-		{62, "Disruption", "Mind over Mind", 19, 16, 5, "utility", 0, 0, "", 0, 0, 0},
-		{63, "Psychic Fortress", "Mind over Mind", 20, 18, 5, "defense", 0, 0, "", 50, 0, 0},
-		{64, "Warp Mind", "Mind over Mind", 22, 22, 5, "utility", 0, 0, "", 0, 0, 0},
-		{65, "Pain", "Mind over Mind", 21, 20, 5, "damage", 20, 50, "", 0, 0, 0},
+		{50, "Telepathy", "Mind over Mind", 1, 2, 5, "buff", 0, 0, "", 0, 0, 0, 0, 0},
+		{51, "Contact", "Mind over Mind", 2, 3, 5, "buff", 0, 0, "", 0, 0, 0, 0, 0},
+		// "mental" disciplines are the attacks on a mind (psi_mental.go): psychic
+		// defenses stop them, and creatures without a nervous system or undead
+		// are immune. "mentaldef" are the psychic defenses, "breaker" the
+		// disciplines that crumple them.
+		{52, "Psychic Probe", "Mind over Mind", 3, 5, 5, "mental", 0, 0, "", 0, 0, 0, 0, 0},
+		{53, "Psychic Blast", "Mind over Mind", 4, 8, 5, "mental", 0, 0, "", 0, 0, 0, 0, 0},
+		{54, "Psychic Screen", "Mind over Mind", 5, 6, 5, "mentaldef", 0, 0, "", 0, 0, 0, 0, 0},
+		{66, "Psychic Penetration", "Mind over Mind", 6, 8, 5, "breaker", 0, 0, "", 0, 0, 0, 0, 0},
+		{67, "Clairvoyance", "Mind over Mind", 7, 8, 5, "utility", 0, 0, "", 0, 0, 0, 0, 0},
+		{68, "Eject", "Mind over Mind", 8, 6, 5, "instant", 0, 0, "", 0, 0, 0, 0, 0},
+		{69, "Cloak Aura", "Mind over Mind", 9, 8, 5, "buff", 0, 0, "", 0, 0, 0, 0, 0},
+		{55, "Psychic Crush", "Mind over Mind", 11, 14, 5, "mental", 0, 0, "", 0, 0, 0, 0, 0},
+		{70, "Psychic Invasion", "Mind over Mind", 12, 12, 5, "breaker", 0, 0, "", 0, 0, 0, 0, 0},
+		{56, "Terror", "Mind over Mind", 15, 16, 5, "mental", 0, 0, "", 0, 0, 0, 0, 0},
+		{57, "Psychic Shield", "Mind over Mind", 10, 10, 5, "mentaldef", 0, 0, "", 0, 0, 0, 0, 0},
+		{58, "Psychic Barrier", "Mind over Mind", 16, 14, 5, "mentaldef", 0, 0, "", 0, 0, 0, 0, 0},
+		{71, "Psychic Insinuation", "Mind over Mind", 17, 16, 5, "breaker", 0, 0, "", 0, 0, 0, 0, 0},
+		{59, "Confuse", "Mind over Mind", 13, 12, 5, "mental", 0, 0, "", 0, 0, 0, 0, 0},
+		{60, "Focus Skill", "Mind over Mind", 14, 8, 5, "instant", 0, 0, "", 0, 0, 0, 0, 0},
+		{61, "Domination", "Mind over Mind", 18, 20, 5, "mental", 0, 0, "", 0, 0, 0, 0, 0},
+		{62, "Disruption", "Mind over Mind", 19, 16, 5, "mental", 0, 0, "", 0, 0, 0, 0, 0},
+		{63, "Psychic Fortress", "Mind over Mind", 20, 18, 5, "mentaldef", 0, 0, "", 0, 0, 0, 0, 0},
+		{64, "Warp Mind", "Mind over Mind", 22, 22, 5, "mental", 0, 0, "", 0, 0, 0, 0, 0},
+		{65, "Pain", "Mind over Mind", 21, 20, 5, "mental", 5, 20, "", 0, 0, 0, 0, 0},
+		{72, "Psychic Siege", "Mind over Mind", 25, 24, 5, "breaker", 0, 0, "", 0, 0, 0, 0, 0},
+	}
+	// Psychic defenses: tier and their bonus against physical psionic attacks.
+	// Screen-breakers: the strongest defense each can crumple (it and those below).
+	tiers := map[int][2]int{
+		54: {1, 15}, 57: {2, 25}, 58: {3, 35}, 63: {4, 50},
+		66: {1, 0}, 70: {2, 0}, 71: {3, 0}, 72: {4, 0},
+	}
+	for i := range moo {
+		if t, ok := tiers[moo[i].ID]; ok {
+			moo[i].Tier, moo[i].PsiResist = t[0], t[1]
+		}
 	}
 	psiRegistry = append(psiRegistry, mom...)
 	psiRegistry = append(psiRegistry, moo...)
@@ -105,7 +132,8 @@ func FindPsiByName(input string) *PsiDiscipline {
 // over Mind ones from 50. Speed is 42 either way.
 var psiDocNumbers = map[int]int{
 	1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 16: 13, 12: 14, 13: 15, 14: 16, 15: 17, 42: 42,
-	50: 19, 51: 20, 52: 21, 53: 22, 54: 23, 57: 28, 55: 29, 59: 31, 60: 32, 56: 33, 58: 34, 61: 36, 62: 37, 63: 38, 64: 39, 65: 41,
+	50: 19, 51: 20, 52: 21, 53: 22, 54: 23, 66: 24, 67: 25, 68: 26, 69: 27, 57: 28, 55: 29, 70: 30, 59: 31, 60: 32, 56: 33, 58: 34,
+	71: 35, 61: 36, 62: 37, 63: 38, 64: 39, 72: 40, 65: 41,
 }
 
 // psiDocNumber is the number players know a discipline by.
@@ -193,7 +221,7 @@ func (e *GameEngine) doPreparePsi(player *Player, args []string) (res *CommandRe
 	}
 
 	// Check if this is a maintained power that's already active — toggle off
-	isMaintained := disc.Effect == "buff" || disc.Effect == "defense"
+	isMaintained := psiMaintained(disc)
 	if isMaintained && player.ActivePsi[disc.ID] {
 		return e.releasePsi(player, disc)
 	}
@@ -213,6 +241,9 @@ func (e *GameEngine) doPreparePsi(player *Player, args []string) (res *CommandRe
 	committed = true
 
 	// Instantaneous powers that don't need a target activate immediately
+	if disc.Effect == "instant" {
+		return e.activateInstantPsi(player, disc, psiCost)
+	}
 	if isMaintained {
 		player.Psi -= psiCost
 
@@ -294,10 +325,10 @@ func (e *GameEngine) doPreparePsi(player *Player, args []string) (res *CommandRe
 			msg = "A psychic shield protects your mind."
 		case 58: // Psychic Barrier
 			msg = "A psychic barrier reinforces your defenses."
-		case 60: // Focus Skill
-			msg = "You sharpen your mental focus."
 		case 63: // Psychic Fortress
 			msg = "An impenetrable psychic fortress surrounds your mind."
+		case psiCloakAuraID:
+			msg = "You draw a veil over your aura."
 		default:
 			msg = fmt.Sprintf("You activate %s.", disc.Name)
 		}
@@ -313,10 +344,12 @@ func (e *GameEngine) doPreparePsi(player *Player, args []string) (res *CommandRe
 		return result
 	}
 
-	// Offensive/utility powers that need a target: prepare for PROJECT
+	// Offensive/utility powers that need a target: prepare for PROJECT.
+	// Psychic attacks projected at an opponent have no round time to prepare
+	// (GM Pages/psionics.html).
 	player.PreparedPsi = disc.ID
 	prepMsgs := []string{fmt.Sprintf("You focus your mind on %s... (type PROJECT to release, or PROJECT <target>)", disc.Name)}
-	if disc.RoundSec > 0 {
+	if disc.RoundSec > 0 && !psiAttack(disc) {
 		psiRT2 := applyRoundTime(player, disc.RoundSec)
 		player.RoundTimeExpiry = time.Now().Add(time.Duration(psiRT2) * time.Second)
 		prepMsgs = append(prepMsgs, fmt.Sprintf("[Round: %d sec]", psiRT2))
@@ -411,7 +444,7 @@ func (e *GameEngine) releasePsi(player *Player, disc *PsiDiscipline) *CommandRes
 	// Clear flight state. Over open sky that means falling (skyfall.go),
 	// not "standing" in mid-air.
 	var fallMsgs []string
-	if disc.ID == 2 || disc.ID == 10 { // Levitate or Flight
+	if disc.ID == 10 { // Flight (Levitate only lightens the load; see encumbrance.go)
 		player.CanFly = false
 		fallMsgs = e.fallIfFlightLost(context.Background(), player, true)
 		if fallMsgs == nil && player.Position == 4 && !player.IsFlying() {
@@ -554,12 +587,16 @@ func (e *GameEngine) doProjectPsi(ctx context.Context, player *Player, args []st
 	} else {
 		schoolSkill = player.Skills[27]
 	}
-	castChance := 50 + (psiSkill+schoolSkill)*3 + player.Willpower/5 - disc.Level*2
+	castChance := 50 + (psiSkill+schoolSkill)*3 + player.Willpower/5 - disc.Level*2 + takeNextSkillMod(player)
 	if castChance < 15 {
 		castChance = 15
 	}
 	if player.IsGM {
 		castChance = 100
+	}
+	// A hostile projection phases an Ethereal Projection back.
+	if psiAttack(disc) || disc.ID == 14 {
+		defer func() { res = e.etherealPhaseBack(player, res) }()
 	}
 	// Round time for the projection itself (haste/slow applied), set and shown
 	// whether or not it succeeds — the attempt is the action.
@@ -586,6 +623,8 @@ func (e *GameEngine) doProjectPsi(ctx context.Context, player *Player, args []st
 	switch disc.Effect {
 	case "damage":
 		result = e.projectDamage(player, disc, args, psiRoll, castChance)
+	case "mental", "breaker":
+		result = e.projectMental(player, disc, args, psiRoll, castChance)
 	case "defense":
 		player.DefenseBonus += disc.DefBonus
 		result.Messages = []string{fmt.Sprintf("You project %s! (+%d defense)", disc.Name, disc.DefBonus)}
@@ -601,6 +640,8 @@ func (e *GameEngine) doProjectPsi(ctx context.Context, player *Player, args []st
 			result = e.projectManipulateLock(player, args)
 		} else if disc.ID == 16 { // Transform Steel
 			result = e.projectTransformSteel(player)
+		} else if disc.ID == psiClairvoyanceID {
+			result = e.projectClairvoyance(player, args)
 		} else if disc.ID == capacitanceID {
 			result = e.projectCapacitance(player, disc, psiCost, args)
 		} else {
@@ -735,7 +776,7 @@ func playerPsiResistRoll(target *Player, monsterPsiSkill int) bool {
 	if monsterPsiSkill <= 0 {
 		return false
 	}
-	resistRating := 25 + target.Willpower/5 + cloakMindResistBonus(target)
+	resistRating := 25 + target.Willpower/5 + cloakMindResistBonus(target) + playerPsiScreenResist(target)
 	return rand.Intn(100) < calcToHit(monsterPsiSkill, resistRating)
 }
 
@@ -827,8 +868,7 @@ func (e *GameEngine) projectBuff(player *Player, disc *PsiDiscipline) *CommandRe
 	msg := fmt.Sprintf("You project %s.", disc.Name)
 	switch disc.ID {
 	case 2: // Levitate
-		player.CanFly = true
-		msg = "You project Levitate. You feel lighter and begin to float."
+		msg = "You project Levitate. Your burden grows lighter."
 	case 7: // Strengthen Steel
 		msg = "You project Strengthen Steel. Your weapon gleams with psychic energy. (+15 weapon bonus)"
 	case 10: // Flight
@@ -838,8 +878,6 @@ func (e *GameEngine) projectBuff(player *Player, disc *PsiDiscipline) *CommandRe
 		player.Hidden = true
 		player.EtherealActive = true
 		msg = "You project Ethereal Projection. Your body becomes translucent."
-	case 60: // Focus Skill
-		msg = "You project Focus Skill. Your mind sharpens. (+25 to next skill roll)"
 	}
 	return &CommandResult{
 		Messages:      []string{msg},

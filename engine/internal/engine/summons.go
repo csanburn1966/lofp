@@ -105,7 +105,7 @@ func (e *GameEngine) spawnSorcerousDemon(spellID, roomNum int) (appear string, o
 	if def.ExtraBody > 0 {
 		hp += rand.Intn(def.ExtraBody/2+1) + def.ExtraBody/2
 	}
-	e.monsterMgr.SpawnOne(def.Number, roomNum, hp, def.Mana, def.Psi)
+	e.spawnMonster(def, roomNum, hp)
 
 	// TEXG is the monster's own appearance line (the lesser demon's "A thickening
 	// cloud of mist gradually takes the form of a lesser demon."); the greater demon

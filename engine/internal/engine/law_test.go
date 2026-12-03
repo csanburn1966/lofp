@@ -291,7 +291,8 @@ func TestMonsterPsionics(t *testing.T) {
 	def.Disciplines, def.PsiUse = []int{41, 15, 38}, 100 // Pain; Force Field and Psychic Fortress
 	b.e.monsters[99999] = &def
 	def.Number = 99999
-	if got := monsterPsiDefenseBonus(def.Disciplines); got != 125 {
+	// Force Field's +75 only: a Psychic Fortress guards the mind, not the body.
+	if got := monsterPsiDefenseBonus(def.Disciplines); got != 75 {
 		t.Errorf("defense %d", got)
 	}
 	b.e.monsterMgr.SpawnOne(99999, batchForest, 100, 0, 500)
@@ -302,7 +303,7 @@ func TestMonsterPsionics(t *testing.T) {
 	// Every monster's damage disciplines are ones the engine knows.
 	for _, d := range b.e.monsters {
 		for _, n := range d.Disciplines {
-			if FindPsiByNumber(n) == nil && n != 1 && n != 18 && (n < 24 || n > 27) && n != 30 && n != 35 && n != 40 {
+			if FindPsiByNumber(n) == nil && n != 1 && n != 18 { // the Awakenings aren't disciplines here
 				t.Errorf("monster %d (%s): discipline %d", d.Number, d.Name, n)
 			}
 		}

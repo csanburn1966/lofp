@@ -293,6 +293,12 @@ type Player struct {
 	DefenseBonus  int           `bson:"-" json:"-"`          // from spells/psi
 	PreparedPsi   int           `bson:"-" json:"-"`          // prepared psi discipline ID
 	ActivePsi     map[int]bool `bson:"-" json:"-"`          // currently maintained psi disciplines
+	// Mind over Mind state (psi_mental.go), all transient.
+	PsiProbedBy    int       `bson:"-" json:"-"` // monster instance whose Psychic Probe is in this player's mind (Eject removes it)
+	PsiProbeTarget int       `bson:"-" json:"-"` // monster instance this player has probed (one at a time)
+	NextSkillMod   int       `bson:"-" json:"-"` // Confuse: added to the next skill roll, then cleared
+	WarpedUntil    time.Time `bson:"-" json:"-"` // Warp Mind: no attacks, spells, psionics or other useful actions until then
+	TerrorUntil    time.Time `bson:"-" json:"-"` // Terror: -25 defense until then
 	BackstabNext  bool          `bson:"-" json:"-"`          // next attack is a backstab
 
 	// Melee engagement (ADVANCE/RETREAT — see advance.go). A melee-range weapon
