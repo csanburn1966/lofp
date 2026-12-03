@@ -5458,21 +5458,6 @@ Much of the graffiti is illegible, but you can make out the following scrawled i
 
 *DESCRIPTION_END
 ;
-NUMBER 501
-NAME Fayd Gate, exterior
-PLAIN
-DAY_LIGHT
-ITEM 9 693
-CALL 33
-*DESCRIPTION_START
-A wrought iron gate marks the entrance to the City of Fayd. Through it you glimpse energetic throngs of people on the move in both directions, a sharp contrast to the serenity of the countryside rousing from winter sleep.
-*DESCRIPTION_END
-EXIT E 539
-EXIT S 2023
-EXIT NW 561
-EXIT ABOVE 2153
-ITEM 0 68 ADJ1=178 ADJ2=169 VAL2=201 UNLOCKED OPEN
-;
 NUMBER 502
 NAME Outside Fayd, southern wall
 MONSTER_GROUP 12
