@@ -9,6 +9,76 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.18.0 &mdash; December 3, 2026</h2>
+            <p className="text-gray-400 mb-3">Psionics now work the way the old manuals describe. The Mind over Mind attacks stun instead of wounding, the psychic screens guard the mind instead of the body, and the screen-breakers, Clairvoyance, Eject and Cloak Aura join the disciplines you can learn. Levitate, Call on Inner Power, Force Field, Ethereal Projection and Focus Skill now do what their descriptions say, and creatures use the new psionics against you too. Carrying a heavy load now shows, though it isn&rsquo;t enforced yet, and the Fayd gate leads under the gatehouse in every season.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Mind over Mind attacks</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Psychic Blast stuns for 6-12 seconds and Psychic Crush for 6-21; neither does damage any more</li>
+                  <li>Terror stuns for 6-21 seconds and leaves the victim 25 worse on defense while it lasts</li>
+                  <li>Pain does 5-20 damage, stuns for 8-21 seconds and drops the victim to their knees</li>
+                  <li>Confuse puts -40 on the victim&rsquo;s next attack, spell or psionic roll</li>
+                  <li>Warp Mind leaves the victim unable to attack, cast, use psionics or do much of anything for 12-24 seconds</li>
+                  <li>Disruption drops all of the target&rsquo;s maintained disciplines; on a creature, its psychic defenses and force walls stay down for a minute</li>
+                  <li>Domination is the psionic counterpart of the Domination spells: a creature of up to 150 body points obeys your COMMANDs for ten minutes</li>
+                  <li>Undead and creatures without a normal nervous system are immune to mental attacks</li>
+                  <li>Attack disciplines no longer cost a round time to prepare, only to project</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Psychic Probe, and new: Eject</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>A successful Psychic Probe leaves its target open to all your further mental attacks with no chance to resist. You hold one probe at a time</li>
+                  <li>Eject (#26) casts a hostile probe out of your own mind. Creatures probe players too</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Psychic defenses, and new: the screen-breakers</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Psychic Screen, Shield, Barrier and Fortress no longer add to physical defense. They stop mental attacks outright, and add 15, 25, 35 and 50 to resisting physical psionics such as Kinetic Thrust</li>
+                  <li>New: Psychic Penetration (#24) crumples a Screen, Psychic Invasion (#30) a Shield or Screen, Psychic Insinuation (#35) a Barrier or anything weaker, and Psychic Siege (#40) any of them</li>
+                  <li>A creature&rsquo;s crumpled defense comes back after a minute. Yours stays down until you raise it again</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Clairvoyance and Cloak Aura; Focus Skill works</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Clairvoyance (#25): PROJECT &lt;mark number&gt; shows you a room you have marked: its description, what lies there, who is there and the exits, without going there</li>
+                  <li>Cloak Aura (#27) is maintained, and while it is up Aura Sense and Truename learn nothing about you</li>
+                  <li>Focus Skill now works: PSI FOCUS adds 25 to your next attack, spell or psionic roll</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Mind over Matter</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Levitate no longer lifts you into the air; it lets you carry 50% more</li>
+                  <li>Call on Inner Power turns 10 fatigue into 10 psi, with a 20 second round time. If you have less than 10 fatigue left, the rest comes out of your body</li>
+                  <li>Force Field now costs 75 on offense as well as giving 75 on defense, for creatures as well as players</li>
+                  <li>Ethereal Projection is level 24, as documented. Attacking, advancing, casting or projecting a hostile discipline phases you back, ends the discipline and stops its psi upkeep</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Carrying weight</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>How much you can carry depends on your Strength, Strength spells included, and Levitate adds half again</li>
+                  <li>Standing up with a heavy load is a struggle: &quot;You struggle to your feet under the weight of all your equipment.&quot; Picking up more than you can manage warns you</li>
+                  <li>For now these are messages only: no extra round time, and nothing is refused</li>
+                  <li>STAT&rsquo;s Load now counts what you wear and wield and what is inside your containers</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>The Fayd gate leads to Under the Gatehouse in every season. In winter, spring and summer it went straight to Main Street, and the guards and greeting at the outer gate were missing</li>
+                  <li>Creatures summoned or brought in by a GM or a script now have their Wall of Force and Force Field defenses</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.17.0 &mdash; December 2, 2026</h2>
             <p className="text-gray-400 mb-3">Telepathy and Contact are now psionic disciplines you switch on and off with PSI, and while one is active you can THINK and hear the thoughts of others; Contact also opens private CONTACT sendings. Every maintained psionic discipline now draws psi each minute it stays up, as the old manuals describe. Disarming a trap now earns experience, as picking a lock does.</p>
 
