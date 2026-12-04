@@ -169,7 +169,8 @@ type GameEngine struct {
 	regions                   map[int]*gameworld.Region
 	moneyDefs                 map[int]*gameworld.MoneyDef // regional currencies by type 1-9 (currency.go)
 	PVals                     map[int]int               // persistent global values
-	NamedVars                 map[string]int            // VARIABLE-defined global named variables (DANWATER, etc.)
+	NamedVars                 map[string]int            // VARIABLE-defined global named variables (DANWATER, etc.); guarded by namedVarsMu
+	namedVarsMu               sync.RWMutex
 	namedVarNames             map[string]bool           // set of valid named variable names
 	orgDefs                   map[int]*gameworld.OrgDef // org# -> OrgDef
 	Events                    *EventBus
@@ -193,6 +194,8 @@ type GameEngine struct {
 	// playerNums holds each online player's PLAYERNUM slot (roomx.go).
 	playerNums   map[string]int
 	playerNumsMu sync.Mutex
+	// playerLocks: one *sync.Mutex per player name (lockPlayer).
+	playerLocks sync.Map
 }
 
 // SetSessionProvider sets the session provider (called by API layer after init).
@@ -404,7 +407,7 @@ func (e *GameEngine) ApplyRoomChange(change RoomChange) {
 				name := parts[0]
 				val, _ := strconv.Atoi(parts[1])
 				if e.namedVarNames[name] {
-					e.NamedVars[name] = val
+					e.setNamedVar(name, val)
 				}
 			}
 		}
@@ -620,6 +623,9 @@ const maxInputLength = 500
 
 // ProcessCommand parses and executes a player command.
 func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input string) (result *CommandResult) {
+	unlock := e.lockPlayer(player)
+	defer unlock()
+
 	// Most XP sources outside combat (crafting, TEND, picking locks, script
 	// AWARD, ...) just add to Experience; catch them all here so build points
 	// and level update the moment the XP is earned, not at the next kill or

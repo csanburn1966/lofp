@@ -234,7 +234,7 @@ func (e *GameEngine) ApplyParsedData(parsed *gameworld.ParsedData) ScriptApplySt
 		name := strings.ToUpper(v.Name)
 		if !e.namedVarNames[name] {
 			e.namedVarNames[name] = true
-			e.NamedVars[name] = 0
+			e.setNamedVar(name, 0)
 			stats.Variables++
 		}
 	}

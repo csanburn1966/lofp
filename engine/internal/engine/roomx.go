@@ -91,6 +91,10 @@ func (e *GameEngine) roomXTick() {
 // runRoomX runs room 2's script for one player and delivers what it produced.
 func (e *GameEngine) runRoomX(player *Player) {
 	defer recoverBackground("Room X for " + player.FirstName)
+	// Not while this player's own command is running: both change the player
+	// (and Room X reads their IntNums map), from different goroutines.
+	unlock := e.lockPlayer(player)
+	defer unlock()
 	roomX := e.rooms[roomXNumber]
 	room := e.rooms[player.RoomNumber]
 	if roomX == nil || room == nil {

@@ -2284,7 +2284,7 @@ func (e *GameEngine) gmPeek(player *Player, args []string) *CommandResult {
 	default:
 		// Check named global variables (DANWATER, etc.)
 		if e.namedVarNames[varName] {
-			return &CommandResult{Messages: []string{fmt.Sprintf("%s = %d", varName, e.NamedVars[varName])}}
+			return &CommandResult{Messages: []string{fmt.Sprintf("%s = %d", varName, e.getNamedVar(varName))}}
 		}
 		// Try using script getVar as a fallback
 		sc := &ScriptContext{Player: player, Room: e.rooms[player.RoomNumber], Engine: e}
@@ -2487,7 +2487,7 @@ func (e *GameEngine) gmSetOnPlayer(ctx context.Context, player *Player, args []s
 		// Check named global variables (DANWATER, montessia, etc.) — mirrors the same
 		// fallback @peek already has for reading them.
 		if e.namedVarNames[varName] {
-			e.NamedVars[varName] = val
+			e.setNamedVar(varName, val)
 			e.SavePlayer(ctx, player)
 			return &CommandResult{Messages: []string{fmt.Sprintf("Set %s = %d", varName, val)}}
 		}

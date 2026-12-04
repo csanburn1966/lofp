@@ -2156,7 +2156,7 @@ func (sc *ScriptContext) getVar(name string) int {
 	}
 	// Check named global variables (DANWATER, TECHSWITCH, etc.)
 	if sc.Engine.namedVarNames[name] {
-		return sc.Engine.NamedVars[name]
+		return sc.Engine.getNamedVar(name)
 	}
 	return 0
 }
@@ -2430,10 +2430,9 @@ func (sc *ScriptContext) setVar(name string, val int) {
 		if sc.Engine.namedVarNames[name] {
 			// Skip unchanged writes: Room X re-sets some globals to the
 			// same value on its 3-second pass, and each write publishes.
-			if old, ok := sc.Engine.NamedVars[name]; ok && old == val {
+			if !sc.Engine.setNamedVar(name, val) {
 				return
 			}
-			sc.Engine.NamedVars[name] = val
 			// Publish to event monitor and hub for cross-machine sync
 			sc.Engine.Events.Publish("world", fmt.Sprintf("Variable %s = %d", name, val))
 			if sc.Engine.onRoomChange != nil {
