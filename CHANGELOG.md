@@ -1,5 +1,36 @@
 # Changelog
 
+## v15.19.0 — 2026-12-04
+
+The world has a pulse again. The original game ran a global script for every player every three seconds, and it now runs here too, bringing back the daily chance of finding creod in the Vith mines, the lich’s transformation, drug and ritual effects, and many other area hooks that had been silent. Damage done by traps, falls and other scripted dangers now wounds and can kill, as it did in the original. Items can be given Seek IDs so scripts can find them, and damaging psionics grow stronger with training.
+
+### New: The world pulse (Room X)
+- Every three seconds each player runs the original global script in the room where they stand, as the 1990s game did
+- Creod can be found again: on some days the Vith mines (rooms 2201-2223) yield a single piece to a lucky miner
+- Area hooks for the Druid, Ilzar, Kreebonker, Garin’s sword and Llyerdae run again, including the backlash for holding Sorcerous Summons too long
+- Game Masters are left out of the pulse, as in the original
+- The pulse no longer empties the Virtual Cafe’s dollars, which the original script did every three seconds
+
+### New: Becoming a lich can be completed
+- After the ritual, the new lich dies, is carried away and returns undead where they fell, as the original scripts intended
+- Scripts can now kill and revive (EQUAL DEAD), which also restores Kreebonker’s resurrection machine and Pat’s robot collar
+- Raise Undead works when a script casts it
+
+### Changed: Scripted damage
+- Traps, falls, holy ground and other scripted harm now hit like any other blow: a body part, a wound and a damage line such as "Feeble blow to head. [15 Damage]"
+- Exactly 0 body points knocks you out and less kills you, the same rule combat uses. Be careful: some of these dangers do over 100 damage
+- Poison, disease and body-only harm take body points without a wound
+- Scripted damage now interrupts a prepared spell
+- Damage amounts held in script variables now work; 24 such dangers had been doing nothing
+
+### New: Seek IDs (for Game Masters)
+- Items can carry a Seek ID: @editem <player> <item> seek <n>, shown by @iexamine
+- Scripts that use IFSEEK find that item wherever it is, so its holder hears warnings and whispers meant for them, such as the Crimson Band leaders’ telepathic alarm at the Fayd gate
+- No items have Seek IDs yet; those scripts stay quiet until a GM assigns them
+
+### Changed: Psionics
+- Kinetic Thrust, Pyrokinetics, Cryokinetics, Electrify and Pain do 1 more damage for each level of Mind over Matter or Mind over Mind you have beyond the discipline’s level
+
 ## v15.18.0 — 2026-12-03
 
 Psionics now work the way the old manuals describe. The Mind over Mind attacks stun instead of wounding, the psychic screens guard the mind instead of the body, and the screen-breakers, Clairvoyance, Eject and Cloak Aura join the disciplines you can learn. Levitate, Call on Inner Power, Force Field, Ethereal Projection and Focus Skill now do what their descriptions say, and creatures use the new psionics against you too. Carrying a heavy load now shows, though it isn't enforced yet, and the Fayd gate leads under the gatehouse in every season.
