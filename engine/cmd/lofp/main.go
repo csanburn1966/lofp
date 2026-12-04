@@ -172,6 +172,7 @@ func main() {
 	ge.StartWeatherCycle()
 	ge.StartRegenCycle()
 	ge.StartCEventLoop()
+	ge.StartRoomXLoop()
 	ge.StartMonsterLoop()
 	ge.StartInsectSwarmLoop()
 

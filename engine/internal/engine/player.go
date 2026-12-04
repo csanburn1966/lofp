@@ -88,6 +88,9 @@ type InventoryItem struct {
     // base and any adjective BREAKMODs. GM-editable via @editem; kept as its own field
     // rather than a Val slot since Val1-5 are all already claimed for other weapon uses.
     HardnessMod int    `bson:"hardnessMod,omitempty" json:"hardnessMod,omitempty"`
+    // Seek is the GM-set "Seek ID field" (GM Pages/gm.html, @EDITITEM) that
+    // script IFSEEK finds an item by (scripts.go, findSeekItem).
+    Seek int `bson:"seek,omitempty" json:"seek,omitempty"`
     // Tempered / TemperedUntil are Tempering (spell 223, castTemperingSpell): Tempered
     // is the permanent version (cast with a polished large/huge diamond), TemperedUntil
     // the unix-seconds expiry of the temporary one. Either gives +temperingHardnessBonus

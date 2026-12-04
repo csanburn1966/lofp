@@ -1406,6 +1406,7 @@ func (e *GameEngine) HandlePlayerDisconnect(player *Player) {
 	// Spell timers pause while offline — see pauseSpellTimersOffline.
 	player.LoggedOutAt = time.Now()
 	defer e.SavePlayer(context.Background(), player)
+	e.releasePlayerNum(player.FirstName)
 	e.dismissSummonedCreature(player)
 	e.clearPlayerFromGuards(player.FirstName)
 

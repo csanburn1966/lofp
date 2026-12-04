@@ -280,6 +280,22 @@ func NewServer(ge *engine.GameEngine, parsed *gameworld.ParsedData, authSvc *aut
 	return s
 }
 
+// LocalPlayers returns only the players connected to this machine, not the
+// lightweight hub stand-ins for players on other machines. Background work
+// that changes a player (the engine's Room X pass) must run where the real
+// Player lives.
+func (s *Server) LocalPlayers() []*engine.Player {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	players := make([]*engine.Player, 0, len(s.sessions))
+	for _, sess := range s.sessions {
+		if sess.Player != nil {
+			players = append(players, sess.Player)
+		}
+	}
+	return players
+}
+
 // OnlinePlayers returns all currently connected players (implements engine.SessionProvider).
 func (s *Server) OnlinePlayers() []*engine.Player {
 	// Start with local players

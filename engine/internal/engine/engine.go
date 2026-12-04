@@ -190,6 +190,9 @@ type GameEngine struct {
 	maelstroms      maelstromSet // Energy Maelstroms in progress (maelstrom.go)
 	treasureQueue   []InventoryItem
 	treasureQueueMu sync.Mutex
+	// playerNums holds each online player's PLAYERNUM slot (roomx.go).
+	playerNums   map[string]int
+	playerNumsMu sync.Mutex
 }
 
 // SetSessionProvider sets the session provider (called by API layer after init).

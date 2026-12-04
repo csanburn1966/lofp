@@ -7,6 +7,7 @@ import "github.com/jonradoff/lofp/internal/gameworld"
 // This is called at the end of NewGameEngine after all script content is loaded.
 func (e *GameEngine) applyContentPatches() {
 	e.applyGrymwoodStatuePatch()
+	e.applyRoomXPatch()
 }
 
 // applyGrymwoodStatuePatch wires up the "kiss the statue three times" puzzle in

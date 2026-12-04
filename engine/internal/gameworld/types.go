@@ -43,6 +43,8 @@ type RoomItem struct {
 	// HardnessMod is a per-instance modifier to a weapon's Weapon Clash break-resistance
 	// (see weaponHardness in engine/combat.go), GM-editable via @editem.
 	HardnessMod int        `bson:"hardnessMod,omitempty" json:"hardnessMod,omitempty"`
+	// Seek is the GM-set Seek ID that script IFSEEK finds an item by.
+	Seek int `bson:"seek,omitempty" json:"seek,omitempty"`
 	// Tempered / TemperedUntil mirror engine.InventoryItem's — see its doc comment.
 	Tempered      bool  `bson:"tempered,omitempty" json:"tempered,omitempty"`
 	TemperedUntil int64 `bson:"temperedUntil,omitempty" json:"temperedUntil,omitempty"`

@@ -96,7 +96,11 @@ type ScriptContext struct {
 	// first casting on FLAG1 = 60 and the second advancing FLAG1 from 50 to 60.
 	firedSayPatterns map[string]string
 
-	KillPlayer        bool // KILL PLAYER: set when script kills the player
+	// noTrace keeps GM script tracing quiet for the Room X pass (roomx.go),
+	// which would otherwise trace a GM's whole room 2 walk every 3 seconds.
+	noTrace bool
+
+	KillPlayer       bool // KILL PLAYER: set when script kills the player
 	NeedsSave         bool // set by ROUTINE and similar actions that modify player state
 	routineChargePaid bool // true after first charge decrement this interaction (prevents double-spend across script phases)
 	preverbOnly       bool // set by RunPreverbScripts; causes execBlock to skip IFVERB blocks
@@ -527,7 +531,7 @@ func (e *GameEngine) RunRoomVerbScripts(player *Player, room *gameworld.Room, ve
 // execBlock executes a script block if its condition is met.
 func (sc *ScriptContext) execBlock(block gameworld.ScriptBlock) {
 	// GM trace output
-	if sc.Player.GMTrace {
+	if sc.Player.GMTrace && !sc.noTrace {
 		args := strings.Join(block.Args, " ")
 		sc.Messages = append(sc.Messages, fmt.Sprintf("[TRACE] %s %s", block.Type, args))
 	}
@@ -573,7 +577,7 @@ func (sc *ScriptContext) execBlock(block gameworld.ScriptBlock) {
 
 	case "IFVAR":
 		result := sc.evalIfVar(block.Args)
-		if sc.Player.GMTrace {
+		if sc.Player.GMTrace && !sc.noTrace {
 			sc.Messages = append(sc.Messages, fmt.Sprintf("[TRACE]   IFVAR %s → %v", strings.Join(block.Args, " "), result))
 		}
 		if result {
@@ -637,6 +641,9 @@ func (sc *ScriptContext) execBlock(block gameworld.ScriptBlock) {
 
 	case "IFLOGIN":
 		sc.execChildren(block)
+
+	case "IFSEEK":
+		sc.execSeek(block)
 
 	case "IFFULLDESC":
 		if !sc.Player.BriefMode {
@@ -851,12 +858,9 @@ func (sc *ScriptContext) execAction(action gameworld.ScriptAction) {
 		// TODO: set communication channel for room
 	case "KILL":
 		if len(action.Args) >= 1 && strings.ToUpper(action.Args[0]) == "PLAYER" {
-			sc.Player.BodyPoints = 0
-			sc.Player.Dead = true
-			sc.Player.Hidden = false
-			sc.Player.Invisible = false
-			sc.Player.PhantomForm = false
+			scriptKillPlayer(sc.Player)
 			sc.KillPlayer = true
+			sc.NeedsSave = true
 		}
 	case "ROUTINE":
 		sc.doRoutine(action.Args)
@@ -2131,7 +2135,7 @@ func (sc *ScriptContext) getVar(name string) int {
 		}
 		return 0
 	case "PLAYERNUM":
-		return 0 // TODO: unique player number
+		return sc.Engine.playerNum(sc.Player)
 	case "WARRANT":
 		return sc.Player.Warrant
 	case "GFLAG1":
@@ -2371,6 +2375,23 @@ func (sc *ScriptContext) setVar(name string, val int) {
 		} else {
 			sc.Player.OrgRank = val
 		}
+	case "DEAD":
+		// EQUAL DEAD 1 kills, as KILL PLAYER does: MACRO 88's Sorcerous
+		// Summons backlash ("You keel over, dead."), and the "EQUAL DEAD 1 /
+		// SPELL 352" rise-as-undead idiom (ITEM2.SCR item 315, PATOFF.SCR).
+		// EQUAL DEAD 0 brings a dead player back: Kreebonker's resurrection
+		// machine (KREE.SCR MACRO 58), Pat's robot collar (CEVENTS.SCR MACRO
+		// 88). A monster's own DEAD is read-only.
+		if sc.MonsterInst != nil {
+			return
+		}
+		if val != 0 && !sc.Player.Dead {
+			scriptKillPlayer(sc.Player)
+			sc.KillPlayer = true
+		} else if val == 0 && sc.Player.Dead {
+			scriptRevivePlayer(sc.Player)
+		}
+		sc.NeedsSave = true
 	case "WARRANT": // the codex's crime classes, 0-9 (law.go)
 		sc.Player.Warrant = min(max(val, 0), maxWarrantLevel)
 		sc.NeedsSave = true
@@ -2407,6 +2428,11 @@ func (sc *ScriptContext) setVar(name string, val int) {
 	default:
 		// Check named global variables (DANWATER, TECHSWITCH, etc.)
 		if sc.Engine.namedVarNames[name] {
+			// Skip unchanged writes: Room X re-sets some globals to the
+			// same value on its 3-second pass, and each write publishes.
+			if old, ok := sc.Engine.NamedVars[name]; ok && old == val {
+				return
+			}
 			sc.Engine.NamedVars[name] = val
 			// Publish to event monitor and hub for cross-machine sync
 			sc.Engine.Events.Publish("world", fmt.Sprintf("Variable %s = %d", name, val))
@@ -2635,33 +2661,113 @@ func (sc *ScriptContext) doSkillCheck(args []string) {
 	sc.setVar(resultVar, target-roll) // positive = success (roll under target)
 }
 
-// doDamagePlr applies damage to the player.
+// doDamagePlr handles DAMAGEPLR [type] <amount> [text...]: the script's text,
+// then a direct hit on the player (scriptDamageHit).
 func (sc *ScriptContext) doDamagePlr(args []string) {
-	if len(args) < 2 {
+	dtype, amount, text, ok := sc.parseScriptDamage(args)
+	if !ok {
 		return
 	}
-	// DAMAGEPLR [type] <amount> <text...>
-	// type is optional and can be BODYONLY, CRUSH, SLASH, FIRE, etc.
-	// Skip the first arg if it is non-numeric (i.e. a type keyword).
-	idx := 0
-	if _, err := strconv.Atoi(args[0]); err != nil {
-		idx = 1
-	}
-	if idx >= len(args) {
-		return
-	}
-	amount, err := strconv.Atoi(args[idx])
-	if err != nil {
-		return
-	}
-	sc.Player.BodyPoints -= amount
-	if sc.Player.BodyPoints < 0 {
-		sc.Player.BodyPoints = 0
-	}
-	if idx+1 < len(args) {
-		text := strings.Join(args[idx+1:], " ")
+	if text != "" {
 		sc.Messages = append(sc.Messages, sc.expandScriptText(text))
 	}
+	sc.Messages = append(sc.Messages, scriptDamageHit(sc.Engine, sc.Player, dtype, amount)...)
+	sc.NeedsSave = true
+}
+
+// scriptDamageTypes are the damage types DAMAGEPLR / DAMAGEALL name first.
+var scriptDamageTypes = map[string]bool{
+	"BODYONLY": true, "CRUSH": true, "SLASH": true, "PUNCTURE": true, "BURN": true,
+	"HEAT": true, "FIRE": true, "COLD": true, "ELECTRIC": true, "POISON": true, "DISEASE": true,
+}
+
+// parseScriptDamage reads DAMAGEPLR / DAMAGEALL arguments: [type] <amount>
+// [text...]. The amount may be a variable ("DAMAGEPLR CRUSH hurtme ...",
+// "DAMAGEPLR CRUSH DUMMY1 ...").
+func (sc *ScriptContext) parseScriptDamage(args []string) (dtype string, amount int, text string, ok bool) {
+	if len(args) < 1 {
+		return "", 0, "", false
+	}
+	idx := 0
+	if t := strings.ToUpper(args[0]); scriptDamageTypes[t] {
+		dtype, idx = t, 1
+	}
+	if idx >= len(args) {
+		return "", 0, "", false
+	}
+	amount = sc.resolveNumericArg(args[idx])
+	if idx+1 < len(args) {
+		text = strings.Join(args[idx+1:], " ")
+	}
+	return dtype, amount, text, true
+}
+
+// scriptDamageHit applies script damage (DAMAGEPLR, DAMAGEALL) to a player as
+// a direct hit and returns the lines the victim sees after the script's own
+// text. The original showed it like any other hit: a climbing fall
+// (AUTOUT.SCR, "DAMAGEPLR CRUSH 15 You make it about halfway, but then slip
+// and tumble down!") was followed by " Feeble blow to head. [15 Damage]" in
+// the original/csanburn/chandra.txt capture. So a typed hit lands on a body
+// part, wounds it, disrupts a prepared spell, and follows the direct-hit rule
+// (resolveDirectHitOutcome): exactly 0 body points knocks the player out,
+// below 0 kills. The amount is what the script says: no armor or location
+// scaling (the capture's 15 stayed 15). BODYONLY, POISON, DISEASE or no type
+// is damage to body points alone (a temple's sanctity, "You feel deathly
+// ill"), with no body part.
+// Undead take it like anyone else; the dead take nothing.
+func scriptDamageHit(e *GameEngine, p *Player, dtype string, amount int) []string {
+	if p == nil || p.Dead || amount <= 0 {
+		return nil
+	}
+	var msgs []string
+	if wake := wakeFromSlumber(p); wake != "" {
+		msgs = append(msgs, wake)
+	}
+	var wtype string
+	switch dtype {
+	case "CRUSH":
+		wtype = "crush"
+	case "SLASH":
+		wtype = "slash"
+	case "PUNCTURE":
+		wtype = "puncture"
+	case "BURN", "HEAT", "FIRE", "COLD", "ELECTRIC":
+		wtype = "burn"
+	}
+	if wtype == "" { // BODYONLY, POISON, DISEASE, untyped
+		p.BodyPoints -= amount
+	} else {
+		part, _ := rollBodyPart("HUMAN", 0)
+		p.Wounds = applyWoundToList(p.Wounds, part, wtype, woundLevelFromDamage(amount, p.MaxBodyPoints), p.CanBleed())
+		p.Bleeding = anyBleeding(p.Wounds)
+		p.BodyPoints -= amount
+		noun := dmgNounForType(wtype)
+		switch wtype {
+		case "crush":
+			noun = "blow"
+		case "puncture":
+			noun = "puncture"
+		}
+		msgs = append(msgs, fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(amount, p.MaxBodyPoints), noun, part, amount))
+	}
+	if m := interruptPreparedSpell(p); m != "" {
+		msgs = append(msgs, m)
+	}
+	rawBP := p.BodyPoints
+	if p.BodyPoints < 0 {
+		p.BodyPoints = 0
+	}
+	if rawBP <= 0 && e != nil {
+		const cause = "misfortune"
+		outcome, _ := e.resolveDirectHitOutcome(p, rawBP, cause)
+		slays := fmt.Sprintf(" %s slays %s.", cause, p.FirstName)
+		for _, m := range outcome {
+			if m != slays {
+				msgs = append(msgs, m)
+			}
+		}
+	}
+	return msgs
 }
 
 // doDamageAll handles DAMAGEALL [type] <amount> <text...>: DAMAGEPLR for every
@@ -2671,39 +2777,25 @@ func (sc *ScriptContext) doDamagePlr(args []string) {
 // the text with %n etc. filled in for themselves. Like DAMAGEPLR, body points
 // stop at 0.
 func (sc *ScriptContext) doDamageAll(args []string) {
-	if len(args) < 2 || sc.Engine == nil {
+	if sc.Engine == nil {
 		return
 	}
-	idx := 0
-	if _, err := strconv.Atoi(args[0]); err != nil {
-		idx = 1
-	}
-	if idx >= len(args) {
+	dtype, amount, text, ok := sc.parseScriptDamage(args)
+	if !ok {
 		return
-	}
-	amount, err := strconv.Atoi(args[idx])
-	if err != nil {
-		return
-	}
-	text := ""
-	if idx+1 < len(args) {
-		text = strings.Join(args[idx+1:], " ")
 	}
 	roomNum := sc.Player.RoomNumber
 	if sc.Room != nil {
 		roomNum = sc.Room.Number
 	}
-	hit := func(victim *Player) string {
-		victim.BodyPoints -= amount
-		if victim.BodyPoints < 0 {
-			victim.BodyPoints = 0
+	hit := func(victim *Player) []string {
+		var msgs []string
+		if text != "" {
+			vsc := *sc
+			vsc.Player = victim
+			msgs = append(msgs, vsc.expandScriptText(text))
 		}
-		if text == "" {
-			return ""
-		}
-		vsc := *sc
-		vsc.Player = victim
-		return vsc.expandScriptText(text)
+		return append(msgs, scriptDamageHit(sc.Engine, victim, dtype, amount)...)
 	}
 	actorHit := false
 	if sc.Engine.sessions != nil {
@@ -2715,10 +2807,10 @@ func (sc *ScriptContext) doDamageAll(args []string) {
 				actorHit = true
 				continue
 			}
-			msg := hit(p)
+			msgs := hit(p)
 			sc.Engine.SavePlayer(context.Background(), p)
-			if msg != "" && sc.Engine.sendToPlayer != nil {
-				sc.Engine.sendToPlayer(p.FirstName, []string{msg})
+			if len(msgs) > 0 && sc.Engine.sendToPlayer != nil {
+				sc.Engine.sendToPlayer(p.FirstName, msgs)
 			}
 		}
 	}
@@ -2726,9 +2818,7 @@ func (sc *ScriptContext) doDamageAll(args []string) {
 	// and the text arrives with the rest of their command output. Covers the
 	// session list being unavailable, too.
 	if (actorHit || sc.Player.RoomNumber == roomNum) && !sc.Player.Dead {
-		if msg := hit(sc.Player); msg != "" {
-			sc.Messages = append(sc.Messages, msg)
-		}
+		sc.Messages = append(sc.Messages, hit(sc.Player)...)
 		sc.NeedsSave = true
 	}
 }
@@ -3183,6 +3273,10 @@ func (sc *ScriptContext) doScriptSpell(args []string) {
 			castLevel = n
 		}
 	}
+	if spellID == raiseUndeadSpellID {
+		sc.scriptRaiseUndead()
+		return
+	}
 	spell := FindSpellByID(spellID)
 	if spell == nil {
 		return
@@ -3540,4 +3634,56 @@ func (sc *ScriptContext) expandScriptText(text string) string {
 		}
 	}
 	return text
+}
+
+// scriptKillPlayer is a script's KILL PLAYER / EQUAL DEAD 1. The script
+// supplies its own words; this leaves a corpse that can be raised or DEPART.
+func scriptKillPlayer(p *Player) {
+	p.BodyPoints = 0
+	p.Dead = true
+	p.Unconscious = false
+	p.CombatTarget = nil
+	p.Joined = false
+	p.Position = 2 // laying down
+	p.Hidden = false
+	p.Invisible = false
+	p.PhantomForm = false
+}
+
+// scriptRevivePlayer is a script's EQUAL DEAD 0: alive again, with at least
+// one body point (scripts that mean more set BODYPOINTS themselves).
+func scriptRevivePlayer(p *Player) {
+	p.Dead = false
+	p.Unconscious = false
+	if p.BodyPoints < 1 {
+		p.BodyPoints = 1
+	}
+}
+
+// raiseUndeadSpellID is Raise Undead (Necromancy, level 23; LEGENDS.DOC).
+const raiseUndeadSpellID = 352
+
+// scriptRaiseUndead is a script's SPELL 352 on the player. Every script that
+// casts it does so on a corpse to make it rise undead: EDDIE3.SCR ("The
+// chanting suffuses your being, causing your body to animate once more."),
+// ITEM2.SCR item 315 ("You feel undead again." after EQUAL DEAD 1), the GM
+// tool in PATOFF.SCR ("Rezz_me_dead!"), and the lich's rebirth in the Web
+// (EDDIE1.SCR room 3460, after Room X turned the lich's body to dust). The
+// player becomes undead for good and, if dead, rises with 1-10 body points as
+// Breath of Life gives; the script heals them further if it means to.
+func (sc *ScriptContext) scriptRaiseUndead() {
+	p := sc.Player
+	if p == nil || p.FirstName == "" {
+		return
+	}
+	p.Undead = true
+	if p.Dead {
+		p.Dead = false
+		p.Unconscious = false
+		p.BodyPoints = rand.Intn(10) + 1
+		if p.BodyPoints > p.MaxBodyPoints && p.MaxBodyPoints > 0 {
+			p.BodyPoints = p.MaxBodyPoints
+		}
+	}
+	sc.NeedsSave = true
 }

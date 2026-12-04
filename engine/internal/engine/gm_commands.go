@@ -3591,6 +3591,9 @@ func (e *GameEngine) formatFullItemDebug(item *InventoryItem, location string) s
 	if item.State != "" {
 		state = fmt.Sprintf(" | State=%s", item.State)
 	}
+	if item.Seek != 0 {
+		state += fmt.Sprintf(" | Seek=%d", item.Seek)
+	}
 	tail := ""
 	if item.Tail != "" {
 		tail = fmt.Sprintf("\n  Tail=%q", item.Tail)
@@ -3644,7 +3647,7 @@ func (e *GameEngine) formatFullItemDebug(item *InventoryItem, location string) s
 //	    — edit an item in another player's inventory / wielded / worn
 //
 // <item>  : partial name match (same as @iexamine)
-// <field> : adj1 adj2 adj3 val1 val2 val3 val4 val5 sharpness hardnessmod craftedvalue state
+// <field> : adj1 adj2 adj3 val1 val2 val3 val4 val5 sharpness hardnessmod craftedvalue seek state
 //
 //	archetype  (dangerous but allowed)
 //	itembit0 .. itembit19  (per-instance boolean flags, ITEMBIT# in scripts)
@@ -3666,11 +3669,12 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 
 	// --- usage guard ---
 	const usage = "Usage: @editem [player] <item> <field> <value>\n" +
-		"  Fields: adj1 adj2 adj3  val1-val5  sharpness  hardnessmod  craftedvalue  state  tail  examinedesc  archetype  itembit0-itembit19  flag+FLAG / flag-FLAG\n" +
+		"  Fields: adj1 adj2 adj3  val1-val5  sharpness  hardnessmod  craftedvalue  seek  state  tail  examinedesc  archetype  itembit0-itembit19  flag+FLAG / flag-FLAG\n" +
 		"  Example: @editem robe val1 1\n" +
 		"  Example: @editem Moryan robe adj2 47\n" +
 		"  Example: @editem sword hardnessmod 20  (Weapon Clash break-resistance bonus)\n" +
 		"  Example: @editem harp craftedvalue 150  (sell value for crafted items — kept off Val1, which some scripts use for their own state)\n" +
+		"  Example: @editem armband seek 300  (Seek ID: script IFSEEK 300 finds this item and whoever holds it)\n" +
 		"  Example: @editem gloves tail lined with palest pink silk\n" +
 		"  Example: @editem gloves tail -  (clears the tail)\n" +
 		"  Example: @editem steel rapier tail polished to a high sheen  (adjectives narrow the match; if several still match, the last one in inventory is edited)\n" +
@@ -3846,7 +3850,7 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 	// ---- integer fields ----
 	case field == "adj1", field == "adj2", field == "adj3",
 		field == "val1", field == "val2", field == "val3", field == "val4", field == "val5",
-		field == "sharpness", field == "hardnessmod", field == "craftedvalue", field == "archetype":
+		field == "sharpness", field == "hardnessmod", field == "craftedvalue", field == "seek", field == "archetype":
 
 		v, err := strconv.Atoi(valueStr)
 		if err != nil {
@@ -3876,6 +3880,8 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 			old, item.HardnessMod = item.HardnessMod, v
 		case "craftedvalue":
 			old, item.CraftedValue = item.CraftedValue, v
+		case "seek":
+			old, item.Seek = item.Seek, v
 		case "archetype":
 			old, item.Archetype = item.Archetype, v
 		}
