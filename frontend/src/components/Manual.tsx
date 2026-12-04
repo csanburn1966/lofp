@@ -1589,6 +1589,11 @@ gaze  glare  scowl  furrow (brow)  sing  recite  pace  comfort`}</pre>
                 resistance. Undead and creatures without nervous systems are typically immune
                 to mental attacks.
               </p>
+              <p>
+                <span className="text-green-400">Damage:</span> Damaging disciplines (Kinetic Thrust, Pyrokinetics,
+                Cryokinetics, Electrify and Pain) do 1 more point of damage for each level of
+                Mind over Matter or Mind over Mind you have beyond the discipline&apos;s level.
+              </p>
 
               <h4 className="text-green-400 font-bold mt-6 mb-2">Mind Over Matter Disciplines</h4>
               <pre className="text-green-400 text-xs bg-[#111] border border-[#333] rounded p-4 my-3 leading-relaxed">{`#1  Matter Awakening          Lev 1   Learn new MoM disciplines

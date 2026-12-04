@@ -780,6 +780,14 @@ func playerPsiResistRoll(target *Player, monsterPsiSkill int) bool {
 	return rand.Intn(100) < calcToHit(monsterPsiSkill, resistRating)
 }
 
+// psiTrainingDamageBonus is +1 damage for each level of the discipline's school
+// skill beyond the level the discipline needs. LEGENDS.DOC on Kinetic Thrust,
+// Pyrokinetics, Cryokinetics and Electrify: "Maximum damage increases with
+// training in Mind over Matter."
+func psiTrainingDamageBonus(player *Player, disc *PsiDiscipline) int {
+	return max(player.Skills[psiSchoolSkill(disc)]-disc.Level, 0)
+}
+
 func (e *GameEngine) projectDamage(player *Player, disc *PsiDiscipline, args []string, psiRoll, castChance int) *CommandResult {
 	targetName := ""
 	if len(args) > 0 {
@@ -816,6 +824,7 @@ func (e *GameEngine) projectDamage(player *Player, disc *PsiDiscipline, args []s
 
 	dmg := rand.Intn(disc.DmgMax-disc.DmgMin+1) + disc.DmgMin
 	dmg += masteryDamageBonus(psiMasteryLevel(player, disc), player)
+	dmg += psiTrainingDamageBonus(player, disc)
 
 	// Psi resistance
 	resist := def.PsiResist

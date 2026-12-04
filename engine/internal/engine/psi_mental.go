@@ -243,7 +243,7 @@ func (e *GameEngine) projectMental(player *Player, disc *PsiDiscipline, args []s
 		return &CommandResult{Messages: []string{msg, fmt.Sprintf("[Stunned: %d sec]", secs)}, RoomBroadcast: []string{bc}}
 
 	case psiPainID:
-		dmg := rand.Intn(disc.DmgMax-disc.DmgMin+1) + disc.DmgMin + masteryDamageBonus(psiMasteryLevel(player, disc), player)
+		dmg := rand.Intn(disc.DmgMax-disc.DmgMin+1) + disc.DmgMin + masteryDamageBonus(psiMasteryLevel(player, disc), player) + psiTrainingDamageBonus(player, disc)
 		secs := randRange(psiStunRange[psiPainID])
 		msg := fmt.Sprintf("You project Pain at %s for %d damage! It drops to its knees, writhing.", the, dmg)
 		bc := fmt.Sprintf("%s concentrates on %s, who drops to its knees, writhing in agony!", player.FirstName, the)

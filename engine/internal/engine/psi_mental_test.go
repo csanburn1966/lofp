@@ -238,6 +238,21 @@ func TestMatterDisciplineFixes(t *testing.T) {
 		t.Errorf("after attacking: active %v ethereal %v", p.ActivePsi[psiEtherealID], p.EtherealActive)
 	}
 
+	// Any spell that goes off ends it too, even a heal on yourself.
+	p.Psi = 1000
+	b.do(p, "psi ethereal")
+	if !p.EtherealActive {
+		t.Fatal("Ethereal didn't restart")
+	}
+	p.Skills[30] = 10
+	p.KnownSpells[316] = true
+	p.BodyPoints = 100
+	b.cast(p, 316)
+	p.IsGM = true
+	if p.ActivePsi[psiEtherealID] || p.EtherealActive {
+		t.Errorf("after a healing spell: active %v ethereal %v", p.ActivePsi[psiEtherealID], p.EtherealActive)
+	}
+
 	// Force Field: -75 to offense.
 	before := b.e.playerAttackRating(p, nil)
 	b.do(p, "psi force field")
@@ -344,5 +359,34 @@ func TestMonsterForceFieldAndSpawnedDefenses(t *testing.T) {
 	m.PsiDisruptedUntil = time.Now().Add(time.Minute)
 	if got := monsterEffectiveAttack(&ff, m); got != ff.Attack1 {
 		t.Errorf("disrupted Force Field still costs attack: %d", got)
+	}
+}
+
+// TestPsiTrainingDamage: damaging disciplines do +1 damage per level of school
+// skill beyond the level the discipline needs.
+func TestPsiTrainingDamage(t *testing.T) {
+	b := newBatchEnv(t)
+	p := b.player("Psion")
+	for i := 0; i < 20; i++ {
+		b.e.monsterMgr.instances = nil
+		m := b.psiMonster(99050, nil, nil)
+		hp := m.CurrentHP
+		p.Skills[28] = 11 // Kinetic Thrust is level 1: +10
+		b.psiProject(p, 1, "lawkeeper")
+		if d := hp - m.CurrentHP; d < 14 || d > 25 {
+			t.Fatalf("Kinetic Thrust at Mind over Matter 11 did %d damage, want 14-25", d)
+		}
+
+		b.e.monsterMgr.instances = nil
+		m = b.psiMonster(99051, nil, nil)
+		hp = m.CurrentHP
+		p.Skills[27] = 26 // Pain is level 21: +5
+		b.psiProject(p, psiPainID, "lawkeeper")
+		if d := hp - m.CurrentHP; d < 10 || d > 25 {
+			t.Fatalf("Pain at Mind over Mind 26 did %d damage, want 10-25", d)
+		}
+	}
+	if got := psiTrainingDamageBonus(&Player{Skills: map[int]int{28: 2}}, FindPsiByID(6)); got != 0 {
+		t.Errorf("Electrify (level 6) at skill 2: bonus %d, want 0", got)
 	}
 }
