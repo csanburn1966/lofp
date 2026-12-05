@@ -82,6 +82,20 @@ func TestPsiPotionRitual(t *testing.T) {
 		t.Fatalf("after imprinting: %+v", *f)
 	}
 
+	// Dropping the flask and picking it up again keeps the ritual state.
+	e.doDrop(ctx, imprinter, []string{"flask"})
+	if len(imprinter.Inventory) != 0 {
+		t.Fatalf("flask not dropped: %+v", imprinter.Inventory)
+	}
+	e.doGet(ctx, imprinter, "GET", []string{"flask"})
+	if len(imprinter.Inventory) != 1 {
+		t.Fatalf("flask not picked up: %+v", imprinter.Inventory)
+	}
+	f = &imprinter.Inventory[0]
+	if f.PotionVal1 != 1 || f.PotionVal5 != 600 {
+		t.Fatalf("ritual state lost on drop and get: %+v", *f)
+	}
+
 	// Someone else drinking it is hurt.
 	other := e.CreateNewPlayer(ctx, "Other", "Test", RaceHuman, GenderMale, nil)
 	other.RoomNumber = 201

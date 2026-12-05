@@ -51,6 +51,10 @@ type RoomItem struct {
 	// CraftedValue mirrors engine.InventoryItem.CraftedValue — see its doc comment.
 	// Carried here so a crafted item dropped on the floor keeps its fair sell value.
 	CraftedValue int       `bson:"craftedValue,omitempty" json:"craftedValue,omitempty"`
+	// PotionVal1 / PotionVal5 mirror engine.InventoryItem's: a potion vessel's psi
+	// ritual state, kept when the vessel is dropped and picked up again.
+	PotionVal1 int `bson:"potionVal1,omitempty" json:"potionVal1,omitempty"`
+	PotionVal5 int `bson:"potionVal5,omitempty" json:"potionVal5,omitempty"`
 	// ItemBits holds the 0-19 boolean flags documented as ITEMBIT(#) in MANUAL.DOC — a
 	// per-instance bitmask distinct from VAL1-5. Bit N corresponds to ITEMBIT<N>.
 	ItemBits  int            `bson:"itemBits,omitempty" json:"itemBits,omitempty"`
