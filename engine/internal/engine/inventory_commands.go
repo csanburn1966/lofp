@@ -233,7 +233,7 @@ func (e *GameEngine) doItemInteraction(ctx context.Context, player *Player, verb
 				Adj1: ii.Adj1, Adj2: ii.Adj2, Adj3: ii.Adj3,
 				Val1: ii.Val1, Val2: ii.Val2, Val3: ii.Val3, Val4: ii.Val4, Val5: ii.Val5, CraftedValue: ii.CraftedValue,
 				ItemBits: ii.ItemBits,
-				State: itemState}
+				State:    itemState}
 			result := &CommandResult{}
 			// Run root IFVAR blocks (preamble for any verb)
 			sc0 := e.RunItemScripts(player, room, verb, &tempRI, itemDef)
@@ -1183,7 +1183,13 @@ func (e *GameEngine) doWield(ctx context.Context, player *Player, args []string)
 			player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
 			player.OffHand = &offhand
 			fullName := e.formatItemName(itemDef, ii.Adj1, ii.Adj2, ii.Adj3, ii.Tail)
-			msgs := []string{fmt.Sprintf("You wield %s.", fullName)}
+			// A weapon in the off hand says so: IFVAR WIELDED and IFITEM -1 WIELDED
+			// checks (e.g. the eldritch hammer shaping creod) see only the main hand.
+			wieldMsg := fmt.Sprintf("You wield %s.", fullName)
+			if shieldGrip {
+				wieldMsg = fmt.Sprintf("You wield %s in your off-hand.", fullName)
+			}
+			msgs := []string{wieldMsg}
 			if shieldGrip {
 				msgs = append(msgs, e.damagedWeaponWarning(itemDef, &offhand)...)
 			}
@@ -1240,7 +1246,7 @@ func (e *GameEngine) doWield(ctx context.Context, player *Player, args []string)
 					player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
 					player.OffHand = &offhand
 					fullName := e.formatItemName(itemDef, ii.Adj1, ii.Adj2, ii.Adj3, ii.Tail)
-					msgs := append([]string{fmt.Sprintf("You wield %s.", fullName)}, e.damagedWeaponWarning(itemDef, &offhand)...)
+					msgs := append([]string{fmt.Sprintf("You wield %s in your off-hand.", fullName)}, e.damagedWeaponWarning(itemDef, &offhand)...)
 					msgs = append(msgs, offHandWieldRoundTime(player, itemDef))
 					e.SavePlayer(ctx, player)
 					return &CommandResult{

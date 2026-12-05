@@ -55,5 +55,10 @@ func TestWieldRoundTime(t *testing.T) {
 		if !strings.Contains(out, c.want) || !strings.HasPrefix(out, "You wield ") {
 			t.Errorf("CM %d item %d: want %q, got %q", c.cm, c.item, c.want, out)
 		}
+		// An off-hand weapon names the hand (scripts' WIELDED checks see only the
+		// main hand); a shield, which only ever goes there, doesn't.
+		if wantOff := c.item == mainGauche; strings.Contains(out, "in your off-hand.") != wantOff {
+			t.Errorf("CM %d item %d: off-hand wording, got %q", c.cm, c.item, out)
+		}
 	}
 }
