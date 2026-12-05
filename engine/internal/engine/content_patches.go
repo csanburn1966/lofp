@@ -1,6 +1,10 @@
 package engine
 
-import "github.com/jonradoff/lofp/internal/gameworld"
+import (
+	"strings"
+
+	"github.com/jonradoff/lofp/internal/gameworld"
+)
 
 // applyContentPatches adds game content that was planned in the original scripts but left
 // commented-out or missing — most commonly because the destination area was never built.
@@ -8,6 +12,55 @@ import "github.com/jonradoff/lofp/internal/gameworld"
 func (e *GameEngine) applyContentPatches() {
 	e.applyGrymwoodStatuePatch()
 	e.applyRoomXPatch()
+	e.applyIntNum3StatuePatch()
+}
+
+// applyIntNum3StatuePatch adds @intnum3 to the GM help statue in room 917
+// (PATOFF.SCR). CLIMB tells a GM to set P3player to a player's PLAYERNUM and
+// P3check to 1, but the script that read those variables did not survive: only
+// their declarations in VARIABLE.SCR remain, so setting them does nothing. The
+// @intnum3 GM command does the same job.
+func (e *GameEngine) applyIntNum3StatuePatch() {
+	room := e.rooms[917]
+	if room == nil {
+		return
+	}
+	const note = "The script that read P3player and P3check was lost. Use @intnum3 instead:%c" +
+		"  @intnum3 (player) shows that player's INTNUM3, online or offline.%c" +
+		"  @intnum3 lists every player who has an INTNUM3.%c" +
+		"  @intnum3 (player) (value) assigns one, refused if another player already has it."
+	var patch func(steps []gameworld.ScriptStep) ([]gameworld.ScriptStep, bool)
+	patch = func(steps []gameworld.ScriptStep) ([]gameworld.ScriptStep, bool) {
+		for i, st := range steps {
+			if a := st.Action; a != nil && strings.EqualFold(a.Command, "ECHO") &&
+				strings.Contains(strings.Join(a.Args, " "), "P3player") {
+				if i+1 < len(steps) && steps[i+1].Action != nil &&
+					strings.Contains(strings.Join(steps[i+1].Action.Args, " "), "@intnum3") {
+					return steps, true // already patched
+				}
+				add := gameworld.ScriptStep{Action: &gameworld.ScriptAction{Command: "ECHO", Args: []string{"PLAYER", note}}}
+				out := append(append(append([]gameworld.ScriptStep{}, steps[:i+1]...), add), steps[i+1:]...)
+				return out, true
+			}
+			if b := st.Block; b != nil {
+				if body, ok := patch(b.Body); ok {
+					b.Body = body
+					return steps, true
+				}
+			}
+		}
+		return steps, false
+	}
+	for i := range room.Scripts {
+		blk := &room.Scripts[i]
+		if blk.Type != "IFPREVERB" || len(blk.Args) == 0 || !strings.EqualFold(blk.Args[0], "CLIMB") {
+			continue
+		}
+		if body, ok := patch(blk.Body); ok {
+			blk.Body = body
+			return
+		}
+	}
 }
 
 // applyGrymwoodStatuePatch wires up the "kiss the statue three times" puzzle in
