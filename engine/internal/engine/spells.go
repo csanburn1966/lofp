@@ -1158,8 +1158,17 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 	// special-cases the eye of scrying (hardcoded because Scry (215) also targets it);
 	// this generic fallback runs the actual item script for everything else, the same
 	// way every other verb (GET/WIELD/OPEN/etc.) already does via RunPreverbScripts.
-	if spell.ID == 412 {
+	// Any other spell cast at an item whose script has an IFPREVERB CAST block goes
+	// the same way: the silvered manango pit takes Commune with Nature (533) to grow
+	// a berry, and the berry absorbs Mystic Armor, Heal and the rest of its list
+	// (ITEM3.SCR, ITEM1.SCR). Those spells go into the item, so the mana is spent;
+	// Rite of Preparation keeps its old behavior of letting the script decide.
+	if spell.ID == 412 || e.namesItemWithCastScript(player, args) {
 		if result, handled := e.tryCastSpellAtPreparedItem(ctx, player, args); handled {
+			if spell.ID != 412 {
+				player.Mana -= manaCost
+				e.SavePlayer(ctx, player)
+			}
 			return result
 		}
 	}
@@ -7498,4 +7507,33 @@ func (e *GameEngine) castImprisonSpell(ctx context.Context, player *Player, spel
 		Messages:      []string{fmt.Sprintf("You gesture at %s%s.", article, name), fmt.Sprintf("A blue force bubble envelops %s%s!", article, name)},
 		RoomBroadcast: []string{fmt.Sprintf("%s gestures at %s%s -- a blue force bubble envelops it!", player.DisplayNameCap(), article, name)},
 	}
+}
+
+// namesItemWithCastScript reports whether args name an item (carried, worn, held
+// or in the room) whose script reacts to CAST with an IFPREVERB CAST block.
+func (e *GameEngine) namesItemWithCastScript(player *Player, args []string) bool {
+	if len(args) == 0 {
+		return false
+	}
+	_, _, def := e.findMutableItemTarget(player, strings.Join(args, " "))
+	return def != nil && hasPreverbBlock(def.Scripts, "CAST")
+}
+
+// hasPreverbBlock reports whether blocks contain an IFPREVERB block for verb at
+// any depth (item scripts often nest them inside IFVAR conditions).
+func hasPreverbBlock(blocks []gameworld.ScriptBlock, verb string) bool {
+	for i := range blocks {
+		b := &blocks[i]
+		if strings.EqualFold(b.Type, "IFPREVERB") && len(b.Args) > 0 && strings.EqualFold(b.Args[0], verb) {
+			return true
+		}
+		for _, steps := range [][]gameworld.ScriptStep{b.Body, b.ElseBody} {
+			for _, st := range steps {
+				if st.Block != nil && hasPreverbBlock([]gameworld.ScriptBlock{*st.Block}, verb) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
