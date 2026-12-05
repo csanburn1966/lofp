@@ -1107,8 +1107,10 @@ func (e *GameEngine) gmWho(ctx context.Context) *CommandResult {
 			if p.IsGM && p.GMHat {
 				status += " [GM]"
 			}
-			msgs = append(msgs, fmt.Sprintf("  %s the %s [Lvl %d] Room %d%s",
-				p.FullName(), p.RaceName(), p.Level, p.RoomNumber, status))
+			// Player # (PLAYERNUM) first: MANUAL.DOC's @who gives "the name and number"
+			// of everyone online, the number scripts and @-commands take.
+			msgs = append(msgs, fmt.Sprintf("  #%-3d %s the %s [Lvl %d] Room %d%s",
+				e.playerNum(p), p.FullName(), p.RaceName(), p.Level, p.RoomNumber, status))
 		}
 	}
 	if len(msgs) == 1 {
@@ -1165,8 +1167,9 @@ func (e *GameEngine) gmLWho(ctx context.Context) *CommandResult {
 			if userName == "" {
 				userName = "-"
 			}
-			msgs = append(msgs, fmt.Sprintf("  %-20s %-20s Lvl:%-3d Room:%-5d (%s) HP:%d/%d GM:%v",
-				p.FullName(), userName, p.Level, p.RoomNumber, roomName, p.BodyPoints, p.MaxBodyPoints, p.IsGM))
+			// MANUAL.DOC: @lwho lists "all players and GMs by player #, name, room #...".
+			msgs = append(msgs, fmt.Sprintf("  #%-3d %-20s %-20s Lvl:%-3d Room:%-5d (%s) HP:%d/%d GM:%v",
+				e.playerNum(p), p.FullName(), userName, p.Level, p.RoomNumber, roomName, p.BodyPoints, p.MaxBodyPoints, p.IsGM))
 		}
 	}
 	if len(msgs) == 1 {
@@ -1184,8 +1187,14 @@ func (e *GameEngine) gmNum(ctx context.Context, args []string) *CommandResult {
 	if r := e.rooms[target.RoomNumber]; r != nil {
 		roomName = r.Name
 	}
+	// MANUAL.DOC: "@num a_wolf  Gives you the playernum". Only online players have one.
+	numLine := "Player #: not online"
+	if e.isOnline(target) {
+		numLine = fmt.Sprintf("Player #: %d", e.playerNum(target))
+	}
 	return &CommandResult{Messages: []string{
 		fmt.Sprintf("Player: %s", target.FullName()),
+		numLine,
 		fmt.Sprintf("Race: %s | Gender: %s | Level: %d", target.RaceName(), genderName(target.Gender), target.Level),
 		fmt.Sprintf("Room: %d (%s)", target.RoomNumber, roomName),
 		fmt.Sprintf("GM: %v", target.IsGM),
@@ -4055,4 +4064,18 @@ func gmAppearanceLine(p *Player) string {
 	}
 	return fmt.Sprintf("Age:%d | Height:%d | Weight:%d | Eyes:%s | Skin:%s | Hair:%s %s",
 		p.Age, p.Height, p.Weight, p.EyeColor, p.SkinColor, p.HairStyle, p.HairColor)
+}
+
+// isOnline reports whether p is a connected player (a name lookup can fall back
+// to an offline snapshot from the database).
+func (e *GameEngine) isOnline(p *Player) bool {
+	if e.sessions == nil || p == nil {
+		return false
+	}
+	for _, o := range e.sessions.OnlinePlayers() {
+		if strings.EqualFold(o.FirstName, p.FirstName) {
+			return true
+		}
+	}
+	return false
 }
