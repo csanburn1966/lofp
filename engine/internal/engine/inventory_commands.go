@@ -187,8 +187,8 @@ func (e *GameEngine) doItemInteraction(ctx context.Context, player *Player, verb
 		if itemDef == nil {
 			continue
 		}
-		name := e.getItemNounName(itemDef)
-		if matchesTarget(name, target, e.getAdjName(ii.Adj1), e.getAdjName(ii.Adj2), e.getAdjName(ii.Adj3)) {
+		// "concentrate azure potion" names the potion in a vessel, not the vessel.
+		if e.matchesItemOrPotion(itemDef, ii.Adj1, ii.Adj2, ii.Adj3, ii.Val2, ii.Val4, target) {
 			if skip > 0 {
 				skip--
 				continue
@@ -234,17 +234,30 @@ func (e *GameEngine) doItemInteraction(ctx context.Context, player *Player, verb
 				Val1: ii.Val1, Val2: ii.Val2, Val3: ii.Val3, Val4: ii.Val4, Val5: ii.Val5, CraftedValue: ii.CraftedValue,
 				ItemBits: ii.ItemBits,
 				State:    itemState}
+			// A potion in a vessel runs the original potion item's scripts (the psi
+			// ritual's CONCENTRATE) against the vessel; see potion_scripts.go.
+			scriptRI, scriptDef := &tempRI, itemDef
+			var vessel *InventoryItem
+			if potionDef := e.vesselPotionDef(itemDef, &ii); potionDef != nil {
+				vessel = playerItemAt(player, c.kind, c.idx)
+				pri := potionScriptItem(&ii)
+				scriptRI, scriptDef = &pri, potionDef
+			}
 			result := &CommandResult{}
 			// Run root IFVAR blocks (preamble for any verb)
-			sc0 := e.RunItemScripts(player, room, verb, &tempRI, itemDef)
+			sc0 := e.RunItemScripts(player, room, verb, scriptRI, scriptDef)
 			result.Messages = append(result.Messages, sc0.Messages...)
 			// Run IFPREVERB blocks (item-level only; room scripts excluded for inventory items)
-			sc1 := e.RunPreverbScripts(player, room, verb, &tempRI, itemDef)
+			sc1 := e.RunPreverbScripts(player, room, verb, scriptRI, scriptDef)
 			result.Messages = append(result.Messages, sc1.Messages...)
 			// Run IFVERB blocks
-			sc2 := e.RunVerbScripts(player, room, verb, &tempRI, itemDef)
+			sc2 := e.RunVerbScripts(player, room, verb, scriptRI, scriptDef)
 			result.Messages = append(result.Messages, sc2.Messages...)
 			appendScriptRoundTime(result, sc0, sc1, sc2)
+			if vessel != nil {
+				applyPotionScriptItem(vessel, scriptRI)
+				sc0.NeedsSave = true
+			}
 			// Persist player state if ROUTINE or similar modified it
 			if sc0.NeedsSave || sc1.NeedsSave || sc2.NeedsSave {
 				e.SavePlayer(ctx, player)
@@ -1424,9 +1437,18 @@ func slotDisplayName(slot string) string {
 // get a chance to react instead of just failing with a generic error.
 // Returns nil if nothing fired (no script, or it ran without CLEARVERB).
 func (e *GameEngine) runItemOwnPreverbHook(player *Player, room *gameworld.Room, verb string, ii InventoryItem) *CommandResult {
+	res, _ := e.runItemOwnPreverb(player, room, verb, ii)
+	return res
+}
+
+// runItemOwnPreverb is runItemOwnPreverbHook that also returns the script context
+// when the script ran without CLEARVERB, so EAT and DRINK can keep what it said
+// and did alongside the normal eating or drinking (the manango berry's IFPREVERB
+// EAT casts its absorbed spells without a CLEARVERB).
+func (e *GameEngine) runItemOwnPreverb(player *Player, room *gameworld.Room, verb string, ii InventoryItem) (*CommandResult, *ScriptContext) {
 	def := e.items[ii.Archetype]
 	if def == nil {
-		return nil
+		return nil, nil
 	}
 	tempRI := gameworld.RoomItem{Ref: -1, Archetype: ii.Archetype,
 		Adj1: ii.Adj1, Adj2: ii.Adj2, Adj3: ii.Adj3,
@@ -1440,9 +1462,9 @@ func (e *GameEngine) runItemOwnPreverbHook(player *Player, room *gameworld.Room,
 		e.scheduleScriptSegments(player, sc.DeferredSegments)
 	}
 	if !sc.Blocked {
-		return nil
+		return nil, sc
 	}
-	return &CommandResult{Messages: sc.Messages, RoomBroadcast: sc.RoomMsgs, GMBroadcast: sc.GMMsgs}
+	return &CommandResult{Messages: sc.Messages, RoomBroadcast: sc.RoomMsgs, GMBroadcast: sc.GMMsgs}, sc
 }
 
 func (e *GameEngine) doWear(ctx context.Context, player *Player, args []string) *CommandResult {
@@ -2535,7 +2557,8 @@ func (e *GameEngine) doEat(ctx context.Context, player *Player, args []string) *
 			// silently shadowed by the generic "you finish eating it" flow below. Neither
 			// RunItemScripts (IFVAR only) nor RunVerbScripts (IFVERB only) below ever
 			// reaches a top-level IFPREVERB EAT block on its own.
-			if res := e.runItemOwnPreverbHook(player, room, "EAT", ii); res != nil {
+			res, preSC := e.runItemOwnPreverb(player, room, "EAT", ii)
+			if res != nil {
 				return res
 			}
 
@@ -2594,7 +2617,10 @@ func (e *GameEngine) doEat(ctx context.Context, player *Player, args []string) *
 				msgs = []string{fmt.Sprintf("You take a bite of %s. (%d bites remaining)", fullName, newVal)}
 			}
 
-			// Add any script ECHO messages
+			// Add any script ECHO messages, the IFPREVERB EAT ones first
+			if preSC != nil {
+				msgs = append(msgs, preSC.Messages...)
+			}
 			msgs = append(msgs, sc.Messages...)
 
 			// Spell effect fires on every bite
@@ -2615,6 +2641,10 @@ func (e *GameEngine) doEat(ctx context.Context, player *Player, args []string) *
 			}
 			e.SavePlayer(ctx, player)
 			roomBroadcast := []string{fmt.Sprintf("%s eats %s.", player.DisplayNameCap(), fullName)}
+			if preSC != nil {
+				roomBroadcast = append(roomBroadcast, preSC.RoomMsgs...)
+				scriptGMMsgs = append(scriptGMMsgs, preSC.GMMsgs...)
+			}
 			roomBroadcast = append(roomBroadcast, scriptRoomMsgs...)
 			roomBroadcast = append(roomBroadcast, extraRoomMsgs...)
 			return &CommandResult{
@@ -3195,6 +3225,13 @@ func (e *GameEngine) drinkItem(ctx context.Context, player *Player, ii *Inventor
 	if res := e.runItemOwnPreverbHook(player, room, "DRINK", *ii); res != nil {
 		return res
 	}
+	potionDef := e.vesselPotionDef(itemDef, ii)
+	if potionDef != nil {
+		if res := e.runVesselPotionPreverb(player, room, "DRINK", ii, potionDef); res != nil {
+			e.SavePlayer(context.Background(), player)
+			return res
+		}
+	}
 
 	// Run item scripts: root-level IFVAR (spell effects) plus top-level IFVERB DRINK
 	// (custom echoes, e.g. tea 1863's iced/hot flavor text keyed on ITEMADJ3).
@@ -3204,6 +3241,20 @@ func (e *GameEngine) drinkItem(ctx context.Context, player *Player, ii *Inventor
 		ItemBits: ii.ItemBits}
 	sc := e.RunItemScripts(player, room, "DRINK", &tempRI, itemDef)
 	sc2 := e.RunVerbScripts(player, room, "DRINK", &tempRI, itemDef)
+	// A potion in a vessel: the original potion item's DRINK scripts (the psi
+	// ritual's brain fizz, Heal the Body) run as well, before the sip is taken.
+	if potionDef != nil {
+		pri := potionScriptItem(ii)
+		psc := e.RunItemScripts(player, room, "DRINK", &pri, potionDef)
+		psc2 := e.RunVerbScripts(player, room, "DRINK", &pri, potionDef)
+		applyPotionScriptItem(ii, &pri)
+		for _, from := range []*ScriptContext{psc, psc2} {
+			sc2.Messages = append(sc2.Messages, from.Messages...)
+			sc2.RoomMsgs = append(sc2.RoomMsgs, from.RoomMsgs...)
+			sc2.GMMsgs = append(sc2.GMMsgs, from.GMMsgs...)
+			sc2.DeferredSegments = append(sc2.DeferredSegments, from.DeferredSegments...)
+		}
+	}
 	sc.Messages = append(sc.Messages, sc2.Messages...)
 	// The scripts' own ECHO OTHERS/ALL lines, captured before applyItemSpellOnPlayer
 	// below appends its lines to sc.RoomMsgs (see the same fix in doEat).
@@ -3233,6 +3284,7 @@ func (e *GameEngine) drinkItem(ctx context.Context, player *Player, ii *Inventor
 		if newVal <= 0 {
 			ii.Val3 = 0
 			ii.Val4 = 0
+			clearPotionState(ii)
 			msgs = []string{fmt.Sprintf("You drink the last of the %s from %s.", potionPhrase, displayName)}
 		} else {
 			msgs = []string{fmt.Sprintf("You drink the %s from %s. (%d sips remaining)", potionPhrase, displayName, newVal)}

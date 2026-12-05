@@ -956,15 +956,22 @@ func (e *GameEngine) doPour(ctx context.Context, player *Player, args []string) 
 	if dst.Val2 <= 0 {
 		// Empty destination — a straight transfer.
 		dst.Val2, dst.Val3, dst.Val4 = src.Val2, src.Val3, src.Val4
+		dst.PotionVal1, dst.PotionVal5 = src.PotionVal1, src.PotionVal5
 		if src.Val3 > 0 {
 			dst.Val1 = potionValue(dst.Val3, dst.Val2)
 		}
 		src.Val2, src.Val3, src.Val4 = 0, 0, 0
+		clearPotionState(src)
 		e.SavePlayer(ctx, player)
 		return &CommandResult{Messages: []string{pourMsg}, RoomBroadcast: []string{roomMsg}}
 	}
 
 	msgs, exploded := mixLiquids(src, dst)
+	// A mixed potion is a different potion: any psi-ritual state is gone.
+	clearPotionState(dst)
+	if src.Val2 <= 0 {
+		clearPotionState(src)
+	}
 	if exploded {
 		player.Inventory = append(player.Inventory[:dstIdx], player.Inventory[dstIdx+1:]...)
 	}

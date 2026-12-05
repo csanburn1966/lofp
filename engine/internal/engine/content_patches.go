@@ -13,6 +13,54 @@ func (e *GameEngine) applyContentPatches() {
 	e.applyGrymwoodStatuePatch()
 	e.applyRoomXPatch()
 	e.applyIntNum3StatuePatch()
+	e.applyBrainFizzRoomXPatch()
+}
+
+// applyBrainFizzRoomXPatch moves the psi ritual's "brain fizz" out of CEVENT 94
+// (CEVENTS.SCR, room 44) into Room X. Drinking an imprinted potion sets PPOISON1-3
+// to the drinker's INTNUM3 (ITEM1.SCR item 160); the three IFVAR PPOISONn blocks
+// then give that player 5 psi for 10 mana and 1 fatigue each pulse until mana or
+// fatigue runs out. They test the player's own INTNUM3 and change their psi and
+// mana, and the GM help statue in room 917 says the potion "will use roomx", but
+// the engine runs a CEVENT with no player, so they never matched. Room X runs per
+// player every 3 seconds, the same pulse as a CEVENT cycle. Only these blocks
+// move: the rest of CEVENT 94 (Garin's Lightbringer counter) must keep running
+// once per pulse, not once per player.
+func (e *GameEngine) applyBrainFizzRoomXPatch() {
+	room := e.rooms[roomXNumber]
+	if room == nil {
+		return
+	}
+	isFizz := func(b *gameworld.ScriptBlock) bool {
+		if b == nil || b.Type != "IFVAR" || len(b.Args) == 0 {
+			return false
+		}
+		switch strings.ToUpper(b.Args[0]) {
+		case "PPOISON1", "PPOISON2", "PPOISON3":
+			return true
+		}
+		return false
+	}
+	for i := range room.Scripts {
+		if isFizz(&room.Scripts[i]) {
+			return // already moved
+		}
+	}
+	for i := range e.cevents {
+		ce := &e.cevents[i]
+		if ce.ID != 94 || ce.Room != 44 {
+			continue
+		}
+		kept := make([]gameworld.ScriptBlock, 0, len(ce.Scripts))
+		for _, b := range ce.Scripts {
+			if isFizz(&b) {
+				room.Scripts = append(room.Scripts, b)
+				continue
+			}
+			kept = append(kept, b)
+		}
+		ce.Scripts = kept
+	}
 }
 
 // applyIntNum3StatuePatch adds @intnum3 to the GM help statue in room 917

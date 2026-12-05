@@ -109,6 +109,11 @@ type InventoryItem struct {
 	// computeSellValue checks this before falling back to Val1, so crafted items
 	// still sell for a fair price without the original script needing to change.
 	CraftedValue int `bson:"craftedValue,omitempty" json:"craftedValue,omitempty"`
+	// PotionVal1 / PotionVal5 are the original potion item's ITEMVAL1 (psi ritual:
+	// transmuted) and ITEMVAL5 (imprinted brainpattern) for a potion held in a
+	// vessel, whose own Val1 and Val5 mean other things (potion_scripts.go).
+	PotionVal1 int `bson:"potionVal1,omitempty" json:"potionVal1,omitempty"`
+	PotionVal5 int `bson:"potionVal5,omitempty" json:"potionVal5,omitempty"`
 	// ItemBits holds the 0-19 boolean flags documented as ITEMBIT(#) in MANUAL.DOC — a
 	// per-instance bitmask distinct from VAL1-5 (each of which already has its own
 	// documented meaning; see project_item_val_fields memory). Bit N corresponds to

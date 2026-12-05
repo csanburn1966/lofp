@@ -535,16 +535,25 @@ func (e *GameEngine) doProjectPsi(ctx context.Context, player *Player, args []st
 	if len(args) > 0 {
 		if room := e.rooms[player.RoomNumber]; room != nil {
 			target := strings.ToLower(strings.Join(args, " "))
-			for _, ii := range player.Inventory {
+			for i := range player.Inventory {
+				ii := &player.Inventory[i]
 				itemDef := e.items[ii.Archetype]
 				if itemDef == nil {
 					continue
 				}
-				name := e.getItemNounName(itemDef)
-				if !matchesTarget(name, target, e.getAdjName(ii.Adj1), e.getAdjName(ii.Adj2), e.getAdjName(ii.Adj3)) {
+				// A potion in a vessel answers to "project potion" / "project oily
+				// potion": the psi ritual's imprint (potion_scripts.go).
+				if !e.matchesItemOrPotion(itemDef, ii.Adj1, ii.Adj2, ii.Adj3, ii.Val2, ii.Val4, target) {
 					continue
 				}
-				if res := e.runItemOwnPreverbHook(player, room, "PROJECT", ii); res != nil {
+				if potionDef := e.vesselPotionDef(itemDef, ii); potionDef != nil {
+					if res := e.runVesselPotionPreverb(player, room, "PROJECT", ii, potionDef); res != nil {
+						e.SavePlayer(ctx, player)
+						return res
+					}
+					continue
+				}
+				if res := e.runItemOwnPreverbHook(player, room, "PROJECT", *ii); res != nil {
 					return res
 				}
 			}
