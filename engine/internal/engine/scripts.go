@@ -100,7 +100,7 @@ type ScriptContext struct {
 	// which would otherwise trace a GM's whole room 2 walk every 3 seconds.
 	noTrace bool
 
-	KillPlayer       bool // KILL PLAYER: set when script kills the player
+	KillPlayer        bool // KILL PLAYER: set when script kills the player
 	NeedsSave         bool // set by ROUTINE and similar actions that modify player state
 	routineChargePaid bool // true after first charge decrement this interaction (prevents double-spend across script phases)
 	preverbOnly       bool // set by RunPreverbScripts; causes execBlock to skip IFVERB blocks
@@ -126,6 +126,7 @@ func (e *GameEngine) RunEntryScripts(player *Player, room *gameworld.Room) *Scri
 		Room:   room,
 		Engine: e,
 	}
+	player.resetRoomFlags(room.Number)
 	for _, block := range room.Scripts {
 		if block.Type == "IFENTRY" {
 			sc.execBlock(block)
@@ -1751,6 +1752,7 @@ func (sc *ScriptContext) getVar(name string) int {
 		if err != nil {
 			return 0
 		}
+		sc.Player.syncRoomFlags()
 		switch idx {
 		case 1:
 			return sc.Player.Flag1
@@ -2338,6 +2340,7 @@ func (sc *ScriptContext) setVar(name string, val int) {
 	}
 	if strings.HasPrefix(name, "FLAG") {
 		idx, _ := strconv.Atoi(name[4:])
+		sc.Player.syncRoomFlags()
 		switch idx {
 		case 1:
 			sc.Player.Flag1 = val
@@ -2954,6 +2957,7 @@ func (sc *ScriptContext) doGFlag(args []string) {
 	if sc.Engine.sessions != nil {
 		for _, p := range sc.Engine.sessions.OnlinePlayers() {
 			if p.RoomNumber == sc.Room.Number {
+				p.syncRoomFlags()
 				switch idx {
 				case 1:
 					p.Flag1 = val

@@ -71,98 +71,98 @@ const (
 
 // Container type
 type InventoryItem struct {
-    Archetype int    `bson:"archetype" json:"archetype"`
-    Adj1      int    `bson:"adj1,omitempty" json:"adj1,omitempty"`
-    Adj2      int    `bson:"adj2,omitempty" json:"adj2,omitempty"`
-    Adj3      int    `bson:"adj3,omitempty" json:"adj3,omitempty"`
-    Val1      int    `bson:"val1,omitempty" json:"val1,omitempty"`
-    Val2      int    `bson:"val2,omitempty" json:"val2,omitempty"`
-    Val3      int    `bson:"val3,omitempty" json:"val3,omitempty"`
-    Val4      int    `bson:"val4,omitempty" json:"val4,omitempty"`
-    Val5      int    `bson:"val5,omitempty" json:"val5,omitempty"`
-    // Sharpness is the non-magical to-hit bonus forged into a weapon (weaponSharpnessBonus).
-    // Kept separate from Val1, which per GMSCRIPT.DOC is the item's copper sell value.
-    Sharpness int    `bson:"sharpness,omitempty" json:"sharpness,omitempty"`
-    // HardnessMod is a per-instance modifier to a weapon's break-resistance in Weapon
-    // Clash (see weaponHardness in combat.go), on top of the archetype's weight/damage
-    // base and any adjective BREAKMODs. GM-editable via @editem; kept as its own field
-    // rather than a Val slot since Val1-5 are all already claimed for other weapon uses.
-    HardnessMod int    `bson:"hardnessMod,omitempty" json:"hardnessMod,omitempty"`
-    // Seek is the GM-set "Seek ID field" (GM Pages/gm.html, @EDITITEM) that
-    // script IFSEEK finds an item by (scripts.go, findSeekItem).
-    Seek int `bson:"seek,omitempty" json:"seek,omitempty"`
-    // Tempered / TemperedUntil are Tempering (spell 223, castTemperingSpell): Tempered
-    // is the permanent version (cast with a polished large/huge diamond), TemperedUntil
-    // the unix-seconds expiry of the temporary one. Either gives +temperingHardnessBonus
-    // to weaponHardness; they never stack. Separate from HardnessMod so GM @editem
-    // values and the spell's bonus can't clobber each other.
-    Tempered      bool  `bson:"tempered,omitempty" json:"tempered,omitempty"`
-    TemperedUntil int64 `bson:"temperedUntil,omitempty" json:"temperedUntil,omitempty"`
-    // CraftedValue is the copper sell value stamped by completeCraft (Wood Lore,
-    // Jewelry, Weaving — crafting.go) for a freshly-made item. It deliberately does
-    // NOT reuse Val1 the way GMSCRIPT.DOC's generic sell-value convention normally
-    // would (see project_item_val_fields memory): some craftable items' own original
-    // scripts already repurpose Val1 for unrelated per-instance state — e.g. item
-    // 968's harp uses ITEMVAL1 as its current tune (1-5, cycled by CONCENTRATE) —
-    // and stamping a sell price into Val1 there would corrupt that state (and vice
-    // versa, make the "sell value" drift every time the item's script touches Val1).
-    // computeSellValue checks this before falling back to Val1, so crafted items
-    // still sell for a fair price without the original script needing to change.
-    CraftedValue int  `bson:"craftedValue,omitempty" json:"craftedValue,omitempty"`
-    // ItemBits holds the 0-19 boolean flags documented as ITEMBIT(#) in MANUAL.DOC — a
-    // per-instance bitmask distinct from VAL1-5 (each of which already has its own
-    // documented meaning; see project_item_val_fields memory). Bit N corresponds to
-    // ITEMBIT<N>, read/written via IFVAR ITEMBIT#/EQUAL ITEMBIT# in scripts.
-    ItemBits  int    `bson:"itemBits,omitempty" json:"itemBits,omitempty"`
-    State     string `bson:"state,omitempty" json:"state,omitempty"`
-    Tail      string `bson:"tail,omitempty" json:"tail,omitempty"`
-    // WrittenText is player-supplied content stamped by WRITE on a WRITEABLE item
-    // (e.g. item 940's plain paper note) and shown back by READ. Deliberately a
-    // separate field from Tail, which is a short display-name suffix (ENGRAVE's
-    // inscriptions) — WrittenText can be a full short letter and is never folded
-    // into the item's name, only shown when someone reads it. See updates.html
-    // changelog #69: "Players can now WRITE on items scripted as WRITEABLE."
-    WrittenText string `bson:"writtenText,omitempty" json:"writtenText,omitempty"`
-    WornSlot  string `bson:"wornSlot,omitempty" json:"wornSlot,omitempty"`
-    // NoSell is the owner's NOSELL mark (nosell.go): merchants refuse the item and
-    // SELL ALL leaves it behind. Kept on InventoryItem only, so it follows the item
-    // into containers, the bank, and onto the body, and is dropped when the item
-    // leaves the player (DROP, GIVE).
-    NoSell    bool   `bson:"noSell,omitempty" json:"noSell,omitempty"`
-    // Container contents — populated when this item is an open container.
-    Contents  []InventoryItem `bson:"contents,omitempty" json:"contents,omitempty"`
-    // BladeSpellExpiry marks a timed elemental-crit imbue from Storm/Inferno/Winter
-    // Blade (135/136/137, see applyWeaponBladeBuff in spells.go). While active, Val3/
-    // Val5 hold the spell's crit type/max damage; BladeSpellPrevVal3/5 hold the
-    // weapon's original values (its own permanent crit, if any) to restore on expiry.
-    BladeSpellExpiry   time.Time `bson:"bladeSpellExpiry,omitempty" json:"bladeSpellExpiry,omitempty"`
-    BladeSpellPrevVal3 int       `bson:"bladeSpellPrevVal3,omitempty" json:"bladeSpellPrevVal3,omitempty"`
-    BladeSpellPrevVal5 int       `bson:"bladeSpellPrevVal5,omitempty" json:"bladeSpellPrevVal5,omitempty"`
-    // BladeSpellAdjApplied is true when Adj1 currently holds the blade spell's
-    // elemental adjective (fiery/icy/electric) — meaning it was free (or freed via
-    // shiftAdjToFreeSlot) at cast time. Only then does expiry clear Adj1 back to 0;
-    // a weapon with all three adj slots already full at cast time keeps its existing
-    // adjectives untouched (same convention as castEnchantmentSpell).
-    BladeSpellAdjApplied bool `bson:"bladeSpellAdjApplied,omitempty" json:"bladeSpellAdjApplied,omitempty"`
-    // SigilSpellID/SigilOwner track a sigil trap (Imprison Rune 227, Thunder/Inferno/Ice
-    // Glyph 125/124/126, Death Scythe 322 — see castSigilSpell in spells.go). SigilSpellID
-    // is the trap spell imprinted by CAST; SigilOwner is empty until the first TOUCH (or
-    // OPEN of a closed/locked item) claims it, after which only that player may handle the
-    // item safely — anyone else triggers the trap once and it disarms (SigilSpellID reset
-    // to 0), matching the existing chest-trap convention (see checkTrap).
-    SigilSpellID int    `bson:"sigilSpellID,omitempty" json:"sigilSpellID,omitempty"`
-    SigilOwner   string `bson:"sigilOwner,omitempty" json:"sigilOwner,omitempty"`
-    // SigilCaster is the real FirstName of the player who inscribed the sigil with CAST
-    // (castSigilSpell) — distinct from SigilOwner, which is whoever later claims it by
-    // touch. Used by Truename (castTruenameSpell) to reveal who created the glyph.
-    SigilCaster  string `bson:"sigilCaster,omitempty" json:"sigilCaster,omitempty"`
-    // TrapFound is set once DISARM has located the VAL4 trap on this item, so the
-    // next DISARM tries to remove it (see doDisarm in traps.go). Cleared with the trap.
-    TrapFound bool `bson:"trapFound,omitempty" json:"trapFound,omitempty"`
-    // TrapLevel is the level of the VAL4 trap: the TREASURE level of the monster
-    // whose chest it came on (randomChestDrop). 0 (script- or GM-placed) counts as 1.
-    // DISARM's experience award goes by it (traps.go).
-    TrapLevel int `bson:"trapLevel,omitempty" json:"trapLevel,omitempty"`
+	Archetype int `bson:"archetype" json:"archetype"`
+	Adj1      int `bson:"adj1,omitempty" json:"adj1,omitempty"`
+	Adj2      int `bson:"adj2,omitempty" json:"adj2,omitempty"`
+	Adj3      int `bson:"adj3,omitempty" json:"adj3,omitempty"`
+	Val1      int `bson:"val1,omitempty" json:"val1,omitempty"`
+	Val2      int `bson:"val2,omitempty" json:"val2,omitempty"`
+	Val3      int `bson:"val3,omitempty" json:"val3,omitempty"`
+	Val4      int `bson:"val4,omitempty" json:"val4,omitempty"`
+	Val5      int `bson:"val5,omitempty" json:"val5,omitempty"`
+	// Sharpness is the non-magical to-hit bonus forged into a weapon (weaponSharpnessBonus).
+	// Kept separate from Val1, which per GMSCRIPT.DOC is the item's copper sell value.
+	Sharpness int `bson:"sharpness,omitempty" json:"sharpness,omitempty"`
+	// HardnessMod is a per-instance modifier to a weapon's break-resistance in Weapon
+	// Clash (see weaponHardness in combat.go), on top of the archetype's weight/damage
+	// base and any adjective BREAKMODs. GM-editable via @editem; kept as its own field
+	// rather than a Val slot since Val1-5 are all already claimed for other weapon uses.
+	HardnessMod int `bson:"hardnessMod,omitempty" json:"hardnessMod,omitempty"`
+	// Seek is the GM-set "Seek ID field" (GM Pages/gm.html, @EDITITEM) that
+	// script IFSEEK finds an item by (scripts.go, findSeekItem).
+	Seek int `bson:"seek,omitempty" json:"seek,omitempty"`
+	// Tempered / TemperedUntil are Tempering (spell 223, castTemperingSpell): Tempered
+	// is the permanent version (cast with a polished large/huge diamond), TemperedUntil
+	// the unix-seconds expiry of the temporary one. Either gives +temperingHardnessBonus
+	// to weaponHardness; they never stack. Separate from HardnessMod so GM @editem
+	// values and the spell's bonus can't clobber each other.
+	Tempered      bool  `bson:"tempered,omitempty" json:"tempered,omitempty"`
+	TemperedUntil int64 `bson:"temperedUntil,omitempty" json:"temperedUntil,omitempty"`
+	// CraftedValue is the copper sell value stamped by completeCraft (Wood Lore,
+	// Jewelry, Weaving — crafting.go) for a freshly-made item. It deliberately does
+	// NOT reuse Val1 the way GMSCRIPT.DOC's generic sell-value convention normally
+	// would (see project_item_val_fields memory): some craftable items' own original
+	// scripts already repurpose Val1 for unrelated per-instance state — e.g. item
+	// 968's harp uses ITEMVAL1 as its current tune (1-5, cycled by CONCENTRATE) —
+	// and stamping a sell price into Val1 there would corrupt that state (and vice
+	// versa, make the "sell value" drift every time the item's script touches Val1).
+	// computeSellValue checks this before falling back to Val1, so crafted items
+	// still sell for a fair price without the original script needing to change.
+	CraftedValue int `bson:"craftedValue,omitempty" json:"craftedValue,omitempty"`
+	// ItemBits holds the 0-19 boolean flags documented as ITEMBIT(#) in MANUAL.DOC — a
+	// per-instance bitmask distinct from VAL1-5 (each of which already has its own
+	// documented meaning; see project_item_val_fields memory). Bit N corresponds to
+	// ITEMBIT<N>, read/written via IFVAR ITEMBIT#/EQUAL ITEMBIT# in scripts.
+	ItemBits int    `bson:"itemBits,omitempty" json:"itemBits,omitempty"`
+	State    string `bson:"state,omitempty" json:"state,omitempty"`
+	Tail     string `bson:"tail,omitempty" json:"tail,omitempty"`
+	// WrittenText is player-supplied content stamped by WRITE on a WRITEABLE item
+	// (e.g. item 940's plain paper note) and shown back by READ. Deliberately a
+	// separate field from Tail, which is a short display-name suffix (ENGRAVE's
+	// inscriptions) — WrittenText can be a full short letter and is never folded
+	// into the item's name, only shown when someone reads it. See updates.html
+	// changelog #69: "Players can now WRITE on items scripted as WRITEABLE."
+	WrittenText string `bson:"writtenText,omitempty" json:"writtenText,omitempty"`
+	WornSlot    string `bson:"wornSlot,omitempty" json:"wornSlot,omitempty"`
+	// NoSell is the owner's NOSELL mark (nosell.go): merchants refuse the item and
+	// SELL ALL leaves it behind. Kept on InventoryItem only, so it follows the item
+	// into containers, the bank, and onto the body, and is dropped when the item
+	// leaves the player (DROP, GIVE).
+	NoSell bool `bson:"noSell,omitempty" json:"noSell,omitempty"`
+	// Container contents — populated when this item is an open container.
+	Contents []InventoryItem `bson:"contents,omitempty" json:"contents,omitempty"`
+	// BladeSpellExpiry marks a timed elemental-crit imbue from Storm/Inferno/Winter
+	// Blade (135/136/137, see applyWeaponBladeBuff in spells.go). While active, Val3/
+	// Val5 hold the spell's crit type/max damage; BladeSpellPrevVal3/5 hold the
+	// weapon's original values (its own permanent crit, if any) to restore on expiry.
+	BladeSpellExpiry   time.Time `bson:"bladeSpellExpiry,omitempty" json:"bladeSpellExpiry,omitempty"`
+	BladeSpellPrevVal3 int       `bson:"bladeSpellPrevVal3,omitempty" json:"bladeSpellPrevVal3,omitempty"`
+	BladeSpellPrevVal5 int       `bson:"bladeSpellPrevVal5,omitempty" json:"bladeSpellPrevVal5,omitempty"`
+	// BladeSpellAdjApplied is true when Adj1 currently holds the blade spell's
+	// elemental adjective (fiery/icy/electric) — meaning it was free (or freed via
+	// shiftAdjToFreeSlot) at cast time. Only then does expiry clear Adj1 back to 0;
+	// a weapon with all three adj slots already full at cast time keeps its existing
+	// adjectives untouched (same convention as castEnchantmentSpell).
+	BladeSpellAdjApplied bool `bson:"bladeSpellAdjApplied,omitempty" json:"bladeSpellAdjApplied,omitempty"`
+	// SigilSpellID/SigilOwner track a sigil trap (Imprison Rune 227, Thunder/Inferno/Ice
+	// Glyph 125/124/126, Death Scythe 322 — see castSigilSpell in spells.go). SigilSpellID
+	// is the trap spell imprinted by CAST; SigilOwner is empty until the first TOUCH (or
+	// OPEN of a closed/locked item) claims it, after which only that player may handle the
+	// item safely — anyone else triggers the trap once and it disarms (SigilSpellID reset
+	// to 0), matching the existing chest-trap convention (see checkTrap).
+	SigilSpellID int    `bson:"sigilSpellID,omitempty" json:"sigilSpellID,omitempty"`
+	SigilOwner   string `bson:"sigilOwner,omitempty" json:"sigilOwner,omitempty"`
+	// SigilCaster is the real FirstName of the player who inscribed the sigil with CAST
+	// (castSigilSpell) — distinct from SigilOwner, which is whoever later claims it by
+	// touch. Used by Truename (castTruenameSpell) to reveal who created the glyph.
+	SigilCaster string `bson:"sigilCaster,omitempty" json:"sigilCaster,omitempty"`
+	// TrapFound is set once DISARM has located the VAL4 trap on this item, so the
+	// next DISARM tries to remove it (see doDisarm in traps.go). Cleared with the trap.
+	TrapFound bool `bson:"trapFound,omitempty" json:"trapFound,omitempty"`
+	// TrapLevel is the level of the VAL4 trap: the TREASURE level of the monster
+	// whose chest it came on (randomChestDrop). 0 (script- or GM-placed) counts as 1.
+	// DISARM's experience award goes by it (traps.go).
+	TrapLevel int `bson:"trapLevel,omitempty" json:"trapLevel,omitempty"`
 }
 
 // TimedDefenseBuff tracks one active defense spell with a bonus and expiry.
@@ -183,21 +183,21 @@ type PlayerEntangle struct {
 
 // Player represents a player's current state.
 type Player struct {
-	ID         bson.ObjectID     `bson:"_id,omitempty" json:"id"`
-	AccountID  string            `bson:"accountId,omitempty" json:"accountId,omitempty"`
-	FirstName  string            `bson:"firstName" json:"firstName"`
-	LastName   string            `bson:"lastName" json:"lastName"`
+	ID        bson.ObjectID `bson:"_id,omitempty" json:"id"`
+	AccountID string        `bson:"accountId,omitempty" json:"accountId,omitempty"`
+	FirstName string        `bson:"firstName" json:"firstName"`
+	LastName  string        `bson:"lastName" json:"lastName"`
 	// Truename is a made-up secret name (MAGIC.TXT spell 408, Truename — "Invasive
 	// spell tell's you the person's soulname") — never the player's real
 	// FirstName/LastName. Left blank until first needed, then lazily rolled unique
 	// and persisted by ensureTruename/rollUniqueTruename in spells.go — by casting
 	// Truename on the player, or by the player creating something (a
 	// summoned/controlled creature, a sigil/glyph) that carries their truename.
-	Truename   string            `bson:"truename,omitempty" json:"truename,omitempty"`
-	Race       int               `bson:"race" json:"race"`
-	Gender     int               `bson:"gender" json:"gender"`
-	Level      int               `bson:"level" json:"level"`
-	Experience int               `bson:"experience" json:"experience"`
+	Truename   string `bson:"truename,omitempty" json:"truename,omitempty"`
+	Race       int    `bson:"race" json:"race"`
+	Gender     int    `bson:"gender" json:"gender"`
+	Level      int    `bson:"level" json:"level"`
+	Experience int    `bson:"experience" json:"experience"`
 
 	// Stats
 	Strength     int `bson:"strength" json:"strength"`
@@ -220,18 +220,18 @@ type Player struct {
 
 	// Position
 	RoomNumber int  `bson:"roomNumber" json:"roomNumber"`
-	Position   int  `bson:"position" json:"position"` // 0=standing, 1=sitting, 2=laying, 3=kneeling, 4=flying
-	Hidden     bool `bson:"hidden" json:"hidden"`         // stealth: revealed by movement, emotes, attacks
-	Invisible  bool `bson:"invisible" json:"invisible"`   // spell effect: not revealed by movement, only by attacks or dispel
+	Position   int  `bson:"position" json:"position"`   // 0=standing, 1=sitting, 2=laying, 3=kneeling, 4=flying
+	Hidden     bool `bson:"hidden" json:"hidden"`       // stealth: revealed by movement, emotes, attacks
+	Invisible  bool `bson:"invisible" json:"invisible"` // spell effect: not revealed by movement, only by attacks or dispel
 	Dead       bool `bson:"dead" json:"dead"`
 
 	// Physical attributes
-	Height     int `bson:"height,omitempty" json:"height,omitempty"`       // inches
-	HeightTrue int `bson:"heightTrue,omitempty" json:"heightTrue,omitempty"`
-	Weight     int `bson:"weight,omitempty" json:"weight,omitempty"`       // pounds (base, not inventory)
-	WeightTrue int `bson:"weightTrue,omitempty" json:"weightTrue,omitempty"`
-	Age        int `bson:"age,omitempty" json:"age,omitempty"`
-	AgeTrue    int `bson:"ageTrue,omitempty" json:"ageTrue,omitempty"`
+	Height     int    `bson:"height,omitempty" json:"height,omitempty"` // inches
+	HeightTrue int    `bson:"heightTrue,omitempty" json:"heightTrue,omitempty"`
+	Weight     int    `bson:"weight,omitempty" json:"weight,omitempty"` // pounds (base, not inventory)
+	WeightTrue int    `bson:"weightTrue,omitempty" json:"weightTrue,omitempty"`
+	Age        int    `bson:"age,omitempty" json:"age,omitempty"`
+	AgeTrue    int    `bson:"ageTrue,omitempty" json:"ageTrue,omitempty"`
 	EyeColor   string `bson:"eyeColor,omitempty" json:"eyeColor,omitempty"`
 	HairColor  string `bson:"hairColor,omitempty" json:"hairColor,omitempty"` // empty when HairStyle is "bald"
 	HairStyle  string `bson:"hairStyle,omitempty" json:"hairStyle,omitempty"`
@@ -242,12 +242,12 @@ type Player struct {
 	ScalePattern        string `bson:"scalePattern,omitempty" json:"scalePattern,omitempty"` // empty when the colors match
 
 	// Status conditions
-	Bleeding     bool    `bson:"bleeding" json:"bleeding"` // derived: recomputed from Wounds after every add/remove
-	Wounds       []Wound `bson:"wounds,omitempty" json:"wounds,omitempty"`
+	Bleeding bool    `bson:"bleeding" json:"bleeding"` // derived: recomputed from Wounds after every add/remove
+	Wounds   []Wound `bson:"wounds,omitempty" json:"wounds,omitempty"`
 	// Stunned is transient like StunExpiry: when it was persisted, a player saved
 	// mid-stun came back Stunned with a zero StunExpiry that nothing ever expired,
 	// locking them out of every non-allowlisted command (incl. DEPART) for good.
-	Stunned      bool `bson:"-" json:"stunned"`
+	Stunned bool `bson:"-" json:"stunned"`
 	// StunExpiry is when a melee-crit stun (see monsterAttackPlayer) wears off —
 	// cleared by regenTick, mirroring MonsterInstance.StunExpiry. Transient: a
 	// stun surviving a disconnect/relog wouldn't make sense to resume.
@@ -262,47 +262,47 @@ type Player struct {
 	// monsterAttackPlayer) that also forces Position to 2 (laying), matching
 	// LEGENDS.DOC: "a -50 penalty is imposed on your defense until you stand up
 	// again." Cleared by STAND, same as the Position it forces.
-	KnockedDown bool `bson:"knockedDown,omitempty" json:"knockedDown,omitempty"`
+	KnockedDown  bool `bson:"knockedDown,omitempty" json:"knockedDown,omitempty"`
 	Diseased     bool `bson:"diseased" json:"diseased"`
 	DiseaseLevel int  `bson:"diseaseLevel,omitempty" json:"diseaseLevel,omitempty"`
 	Poisoned     bool `bson:"poisoned" json:"poisoned"`
 	PoisonLevel  int  `bson:"poisonLevel,omitempty" json:"poisonLevel,omitempty"`
-	Joined      bool `bson:"joined" json:"joined"`
-	Unconscious bool `bson:"unconscious" json:"unconscious"`
+	Joined       bool `bson:"joined" json:"joined"`
+	Unconscious  bool `bson:"unconscious" json:"unconscious"`
 	// ImmobilizedExpiry is when psi Immobilize or an Imprisonment Rune trap stops
 	// holding the player in place (IsImmobilized). It replaces a plain
 	// "immobilized" flag that nothing ever cleared; that old field is no longer
 	// read, so anyone saved with it is free again on their next login.
 	ImmobilizedExpiry time.Time `bson:"immobilizedExpiry,omitempty" json:"immobilizedExpiry,omitempty"`
-	Sleeping    bool `bson:"sleeping,omitempty" json:"sleeping,omitempty"`
-	Submitting  bool `bson:"submitting,omitempty" json:"submitting,omitempty"`
-	Undead      bool `bson:"undead,omitempty" json:"undead,omitempty"`
-	WolfForm    bool `bson:"wolfForm,omitempty" json:"wolfForm,omitempty"`
-	SlimeForm   bool `bson:"slimeForm,omitempty" json:"slimeForm,omitempty"`
-	MistForm    bool `bson:"mistForm,omitempty" json:"mistForm,omitempty"`
-	PhantomForm bool `bson:"phantomForm,omitempty" json:"phantomForm,omitempty"` // Phantom Form (248): invisible like Invisibility, but See Hidden shows "a shimmering grey form" instead of the real name
-	Disguised   bool `bson:"disguised,omitempty" json:"disguised,omitempty"`
-	RoundTime       int       `bson:"roundTime" json:"roundTime"`
-	RoundTimeExpiry time.Time `bson:"-" json:"-"` // transient: when roundtime ends
-	CanFly          bool      `bson:"canFly" json:"canFly"`
-	EtherealActive  bool      `bson:"etherealActive" json:"etherealActive"` // PSI Ethereal Projection active
-	PreparedSpell   int       `bson:"preparedSpell,omitempty" json:"preparedSpell,omitempty"`
+	Sleeping          bool      `bson:"sleeping,omitempty" json:"sleeping,omitempty"`
+	Submitting        bool      `bson:"submitting,omitempty" json:"submitting,omitempty"`
+	Undead            bool      `bson:"undead,omitempty" json:"undead,omitempty"`
+	WolfForm          bool      `bson:"wolfForm,omitempty" json:"wolfForm,omitempty"`
+	SlimeForm         bool      `bson:"slimeForm,omitempty" json:"slimeForm,omitempty"`
+	MistForm          bool      `bson:"mistForm,omitempty" json:"mistForm,omitempty"`
+	PhantomForm       bool      `bson:"phantomForm,omitempty" json:"phantomForm,omitempty"` // Phantom Form (248): invisible like Invisibility, but See Hidden shows "a shimmering grey form" instead of the real name
+	Disguised         bool      `bson:"disguised,omitempty" json:"disguised,omitempty"`
+	RoundTime         int       `bson:"roundTime" json:"roundTime"`
+	RoundTimeExpiry   time.Time `bson:"-" json:"-"` // transient: when roundtime ends
+	CanFly            bool      `bson:"canFly" json:"canFly"`
+	EtherealActive    bool      `bson:"etherealActive" json:"etherealActive"` // PSI Ethereal Projection active
+	PreparedSpell     int       `bson:"preparedSpell,omitempty" json:"preparedSpell,omitempty"`
 
 	// Combat
-	Stance        int           `bson:"-" json:"-"`          // StanceNormal..StanceBerserk
-	CombatTarget  *CombatTarget `bson:"-" json:"-"`          // current combat target
-	Targets       []int         `bson:"-" json:"-"`          // TARGET command: up to 9 monster instance IDs for multi-target spells (see maxTargets in target.go)
-	TargetPlayers []string      `bson:"-" json:"-"`          // TARGET command: player FirstNames; counts toward maxTargets alongside Targets
-	DefenseBonus  int           `bson:"-" json:"-"`          // from spells/psi
-	PreparedPsi   int           `bson:"-" json:"-"`          // prepared psi discipline ID
-	ActivePsi     map[int]bool `bson:"-" json:"-"`          // currently maintained psi disciplines
+	Stance        int           `bson:"-" json:"-"` // StanceNormal..StanceBerserk
+	CombatTarget  *CombatTarget `bson:"-" json:"-"` // current combat target
+	Targets       []int         `bson:"-" json:"-"` // TARGET command: up to 9 monster instance IDs for multi-target spells (see maxTargets in target.go)
+	TargetPlayers []string      `bson:"-" json:"-"` // TARGET command: player FirstNames; counts toward maxTargets alongside Targets
+	DefenseBonus  int           `bson:"-" json:"-"` // from spells/psi
+	PreparedPsi   int           `bson:"-" json:"-"` // prepared psi discipline ID
+	ActivePsi     map[int]bool  `bson:"-" json:"-"` // currently maintained psi disciplines
 	// Mind over Mind state (psi_mental.go), all transient.
 	PsiProbedBy    int       `bson:"-" json:"-"` // monster instance whose Psychic Probe is in this player's mind (Eject removes it)
 	PsiProbeTarget int       `bson:"-" json:"-"` // monster instance this player has probed (one at a time)
 	NextSkillMod   int       `bson:"-" json:"-"` // Confuse: added to the next skill roll, then cleared
 	WarpedUntil    time.Time `bson:"-" json:"-"` // Warp Mind: no attacks, spells, psionics or other useful actions until then
 	TerrorUntil    time.Time `bson:"-" json:"-"` // Terror: -25 defense until then
-	BackstabNext  bool          `bson:"-" json:"-"`          // next attack is a backstab
+	BackstabNext   bool      `bson:"-" json:"-"` // next attack is a backstab
 
 	// Melee engagement (ADVANCE/RETREAT — see advance.go). A melee-range weapon
 	// can only be used against a target the player has advanced on, or that has
@@ -317,7 +317,7 @@ type Player struct {
 	// entry-aggro timer can tell whether it still belongs to the player's *current*
 	// visit (a timer from an earlier visit to the same room must not fire the
 	// instant they walk back in).
-	RoomEntrySeq int `bson:"-" json:"-"`
+	RoomEntrySeq    int       `bson:"-" json:"-"`
 	TelepathyActive bool      `bson:"telepathyActive,omitempty" json:"telepathyActive,omitempty"`
 	TelepathyExpiry time.Time `bson:"telepathyExpiry,omitempty" json:"telepathyExpiry,omitempty"`
 	// Cyberware: implants installed at CyberTech (cyberware.go).
@@ -565,11 +565,11 @@ type Player struct {
 
 	// Organization / Guild — OrgMemberships is the source of truth (org# → rank).
 	// Organization and OrgRank are kept in sync for legacy MongoDB documents.
-	Organization    int         `bson:"organization,omitempty" json:"organization,omitempty"`
-	OrgRank         int         `bson:"orgRank,omitempty" json:"orgRank,omitempty"`
-	OrgMemberships  map[int]int `bson:"orgMemberships,omitempty" json:"orgMemberships,omitempty"`
-	Alignment    int `bson:"alignment,omitempty" json:"alignment,omitempty"`       // ALIGN
-	Warrant      int `bson:"warrant,omitempty" json:"warrant,omitempty"`           // warrant level 0-9
+	Organization   int         `bson:"organization,omitempty" json:"organization,omitempty"`
+	OrgRank        int         `bson:"orgRank,omitempty" json:"orgRank,omitempty"`
+	OrgMemberships map[int]int `bson:"orgMemberships,omitempty" json:"orgMemberships,omitempty"`
+	Alignment      int         `bson:"alignment,omitempty" json:"alignment,omitempty"` // ALIGN
+	Warrant        int         `bson:"warrant,omitempty" json:"warrant,omitempty"`     // warrant level 0-9
 	// Jailed: in the Lockup until JailFine (copper) is paid (law.go).
 	// ArrestGraceUntil: a lawkeeper has ARRESTed them and they have until then to
 	// SUBMIT before the lawkeeps come for them.
@@ -580,22 +580,22 @@ type Player struct {
 	// LawCrime is the class of crime a lawkeeper or enforcer has seen the player
 	// commit in Fayd: Assault (6) for attacking a townsperson, Murder (8) for killing
 	// one. LawHaul: the law has just subdued them and will haul them off (law.go).
-	LawCrime int  `bson:"-" json:"-"`
-	LawHaul  bool `bson:"-" json:"-"`
-	BuildPoints  int `bson:"buildPoints,omitempty" json:"buildPoints,omitempty"`
+	LawCrime    int  `bson:"-" json:"-"`
+	LawHaul     bool `bson:"-" json:"-"`
+	BuildPoints int  `bson:"buildPoints,omitempty" json:"buildPoints,omitempty"`
 
 	// Skills
-	Skills      map[int]int  `bson:"skills" json:"skills"`           // skill# -> level
+	Skills map[int]int `bson:"skills" json:"skills"` // skill# -> level
 	// SelfTrained counts how many of each skill's ranks came from SELFTRAIN, which
 	// cost 1 BP more than TRAIN — playerBPSpent needs it to total BP spent.
 	SelfTrained map[int]int `bson:"selfTrained,omitempty" json:"selfTrained,omitempty"`
 	// UnlearnLevel is the character level at which UNLEARN was last used — it's
 	// allowed once per level (LEGENDS.DOC).
-	UnlearnLevel int `bson:"unlearnLevel,omitempty" json:"unlearnLevel,omitempty"`
-	KnownSpells  map[int]bool `bson:"knownSpells,omitempty" json:"knownSpells,omitempty"` // spell# -> known
-	SpellMastery map[int]int  `bson:"spellMastery,omitempty" json:"spellMastery,omitempty"` // spell# -> mastery rank
-	PsiMastery   map[int]int  `bson:"psiMastery,omitempty" json:"psiMastery,omitempty"`     // psi discipline ID -> mastery rank
-	WeaponSpecialization map[int]int `bson:"weaponSpecialization,omitempty" json:"weaponSpecialization,omitempty"` // weapon noun ID -> specialization rank
+	UnlearnLevel         int          `bson:"unlearnLevel,omitempty" json:"unlearnLevel,omitempty"`
+	KnownSpells          map[int]bool `bson:"knownSpells,omitempty" json:"knownSpells,omitempty"`                   // spell# -> known
+	SpellMastery         map[int]int  `bson:"spellMastery,omitempty" json:"spellMastery,omitempty"`                 // spell# -> mastery rank
+	PsiMastery           map[int]int  `bson:"psiMastery,omitempty" json:"psiMastery,omitempty"`                     // psi discipline ID -> mastery rank
+	WeaponSpecialization map[int]int  `bson:"weaponSpecialization,omitempty" json:"weaponSpecialization,omitempty"` // weapon noun ID -> specialization rank
 
 	// Internal variables (INTNUM0-99, flags, etc.)
 	IntNums map[int]int `bson:"intNums" json:"intNums"`
@@ -609,19 +609,22 @@ type Player struct {
 	// corrupt those. See doAward.
 	AwardFlags map[int]bool `bson:"awardFlags,omitempty" json:"awardFlags,omitempty"`
 
-	// Transient flags (reset on room entry)
-	Flag1 int `bson:"-" json:"-"`
-	Flag2 int `bson:"-" json:"-"`
-	Flag3 int `bson:"-" json:"-"`
-	Flag4 int `bson:"-" json:"-"`
+	// Room flags FLAG1-4: script scratch values that MANUAL.DOC says are "set to 0
+	// when a player enters a room". Never saved. flagsRoom is the room they belong
+	// to; see resetRoomFlags and syncRoomFlags.
+	Flag1     int `bson:"-" json:"-"`
+	Flag2     int `bson:"-" json:"-"`
+	Flag3     int `bson:"-" json:"-"`
+	Flag4     int `bson:"-" json:"-"`
+	flagsRoom int
 
 	// Appearance / Description
 	DescLine1  string `bson:"descLine1,omitempty" json:"descLine1,omitempty"` // custom description lines (visible on EXAMINE)
 	DescLine2  string `bson:"descLine2,omitempty" json:"descLine2,omitempty"`
 	DescLine3  string `bson:"descLine3,omitempty" json:"descLine3,omitempty"`
 	Appearance string `bson:"appearance,omitempty" json:"appearance,omitempty"` // player-set line shown on EXAMINE after worn items (APPEARANCE command)
-	EntryEcho  string `bson:"entryEcho,omitempty" json:"entryEcho,omitempty"` // custom room entry text (replaces "X arrives.")
-	ExitEcho   string `bson:"exitEcho,omitempty" json:"exitEcho,omitempty"`   // custom room exit text (replaces "X goes north.")
+	EntryEcho  string `bson:"entryEcho,omitempty" json:"entryEcho,omitempty"`   // custom room entry text (replaces "X arrives.")
+	ExitEcho   string `bson:"exitEcho,omitempty" json:"exitEcho,omitempty"`     // custom room exit text (replaces "X goes north.")
 
 	// Disguise (skill 34): DisguiseSlots are saved personas the player has
 	// composed via DISGUISE <slot> <field> <value> (numbered 1-5, same convention
@@ -633,10 +636,10 @@ type Player struct {
 	ActiveDisguise DisguisePersona         `bson:"activeDisguise,omitempty" json:"activeDisguise,omitempty"`
 
 	// Bot / API Key
-	APIKeyHash    string `bson:"apiKeyHash,omitempty" json:"-"`                       // bcrypt hash of API key (never sent to client)
-	APIKeyPrefix  string `bson:"apiKeyPrefix,omitempty" json:"apiKeyPrefix,omitempty"` // first 8 chars for display
-	BotGMAllowed  bool   `bson:"botGMAllowed,omitempty" json:"botGMAllowed,omitempty"` // whether bot can use GM commands
-	IsBot         bool   `bson:"-" json:"-"`                                           // transient: connected via API key
+	APIKeyHash   string `bson:"apiKeyHash,omitempty" json:"-"`                        // bcrypt hash of API key (never sent to client)
+	APIKeyPrefix string `bson:"apiKeyPrefix,omitempty" json:"apiKeyPrefix,omitempty"` // first 8 chars for display
+	BotGMAllowed bool   `bson:"botGMAllowed,omitempty" json:"botGMAllowed,omitempty"` // whether bot can use GM commands
+	IsBot        bool   `bson:"-" json:"-"`                                           // transient: connected via API key
 
 	// New player tutorial with Sergeant Aldren at the Fayd gate (tutorial.go).
 	// TutorialStatus: 0 not started, 1 in progress, 2 finished or skipped.
@@ -672,22 +675,22 @@ type Player struct {
 	PromptMode   bool   `bson:"promptMode" json:"promptMode"`
 	SpeechAdverb string `bson:"speechAdverb,omitempty" json:"speechAdverb,omitempty"` // e.g. "gently"
 	IsGM         bool   `bson:"isGM" json:"isGM"`
-	GMTrace    bool `bson:"-" json:"-"`                                     // @trace: show script debug output
-	GMHat      bool `bson:"gmHat,omitempty" json:"gmHat,omitempty"`        // visible as GM on WHO list
-	GMHidden   bool `bson:"gmHidden,omitempty" json:"gmHidden,omitempty"`  // hidden from WHO list
-	GMChannel  bool `bson:"gmChannel,omitempty" json:"-"`                  // listening on the private @GM channel
-	GMInvis      bool   `bson:"gmInvis,omitempty" json:"gmInvis,omitempty"`    // invisible to players
-	GMEditTarget string `bson:"-" json:"-"` // @edpl target name for subsequent @set commands
+	GMTrace      bool   `bson:"-" json:"-"`                                   // @trace: show script debug output
+	GMHat        bool   `bson:"gmHat,omitempty" json:"gmHat,omitempty"`       // visible as GM on WHO list
+	GMHidden     bool   `bson:"gmHidden,omitempty" json:"gmHidden,omitempty"` // hidden from WHO list
+	GMChannel    bool   `bson:"gmChannel,omitempty" json:"-"`                 // listening on the private @GM channel
+	GMInvis      bool   `bson:"gmInvis,omitempty" json:"gmInvis,omitempty"`   // invisible to players
+	GMEditTarget string `bson:"-" json:"-"`                                   // @edpl target name for subsequent @set commands
 
 	// Player title (e.g., "the Baroness") — shown on LOOK/EXAMINE
 	Title string `bson:"title,omitempty" json:"title,omitempty"`
 
-	CreatedAt time.Time  `bson:"createdAt" json:"createdAt"`
-	UpdatedAt time.Time  `bson:"updatedAt" json:"updatedAt"`
+	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
 	// LoggedOutAt is stamped by HandlePlayerDisconnect so spell timers can be paused
 	// while offline (see pauseSpellTimersOffline); cleared again on login.
-	LoggedOutAt time.Time `bson:"loggedOutAt,omitempty" json:"loggedOutAt,omitempty"`
-	DeletedAt *time.Time `bson:"deletedAt,omitempty" json:"deletedAt,omitempty"` // soft-delete timestamp
+	LoggedOutAt time.Time  `bson:"loggedOutAt,omitempty" json:"loggedOutAt,omitempty"`
+	DeletedAt   *time.Time `bson:"deletedAt,omitempty" json:"deletedAt,omitempty"` // soft-delete timestamp
 }
 
 // FullName returns the player's display name.
@@ -720,11 +723,11 @@ type DisguisePersona struct {
 	PrimaryScaleColor   string `bson:"primaryScaleColor,omitempty" json:"primaryScaleColor,omitempty"`
 	SecondaryScaleColor string `bson:"secondaryScaleColor,omitempty" json:"secondaryScaleColor,omitempty"`
 	ScalePattern        string `bson:"scalePattern,omitempty" json:"scalePattern,omitempty"`
-	Age       int    `bson:"age,omitempty" json:"age,omitempty"`
-	Strength  int    `bson:"strength,omitempty" json:"strength,omitempty"` // apparent build only; never the real combat stat
-	Height    int    `bson:"height,omitempty" json:"height,omitempty"`
-	Weight    int    `bson:"weight,omitempty" json:"weight,omitempty"`
-	Race      int    `bson:"race,omitempty" json:"race,omitempty"`
+	Age                 int    `bson:"age,omitempty" json:"age,omitempty"`
+	Strength            int    `bson:"strength,omitempty" json:"strength,omitempty"` // apparent build only; never the real combat stat
+	Height              int    `bson:"height,omitempty" json:"height,omitempty"`
+	Weight              int    `bson:"weight,omitempty" json:"weight,omitempty"`
+	Race                int    `bson:"race,omitempty" json:"race,omitempty"`
 }
 
 // bareDisplayName is DisplayName lowercased with any leading article ("a ",
@@ -1189,4 +1192,21 @@ func applyRoundTime(player *Player, seconds int) int {
 		return seconds * 2
 	}
 	return seconds
+}
+
+// resetRoomFlags zeroes FLAG1-4 as the player enters room (MANUAL.DOC: room flags
+// are set to 0 when a player enters a room). Called before the room's IFENTRY
+// scripts, so leaving and coming back clears them too.
+func (p *Player) resetRoomFlags(room int) {
+	p.Flag1, p.Flag2, p.Flag3, p.Flag4 = 0, 0, 0, 0
+	p.flagsRoom = room
+}
+
+// syncRoomFlags clears FLAG1-4 if the player is no longer in the room they were set
+// in. It runs before every script read or write of a flag, catching moves that
+// don't run entry scripts (summons, teleports, GM moves).
+func (p *Player) syncRoomFlags() {
+	if p.flagsRoom != p.RoomNumber {
+		p.resetRoomFlags(p.RoomNumber)
+	}
 }
