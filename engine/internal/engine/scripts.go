@@ -1913,8 +1913,10 @@ func (sc *ScriptContext) getVar(name string) int {
 		return sc.Player.BuildPoints
 	// Wielded
 	case "WIELDED":
+		// GMSCRIPT.DOC: the archetype number of the item in the primary hand,
+		// or 0 if nothing is wielded (e.g. IFVAR WIELDED = 766 for the eldritch hammer).
 		if sc.Player.Wielded != nil {
-			return 1
+			return sc.Player.Wielded.Archetype
 		}
 		return 0
 	case "ARCHNUM":
