@@ -16,6 +16,7 @@ func (e *GameEngine) applyContentPatches() {
 	e.applyBrainFizzRoomXPatch()
 	e.applyFortuneCookieGMMsgPatch()
 	e.applyEternitySignPatch()
+	e.applyNightshadeForagePatch()
 }
 
 // applyFortuneCookieGMMsgPatch gives the fortune cookie (item 790) back its GM
@@ -270,4 +271,33 @@ PARTIAL_DARKNESS
 	}
 
 	room.Scripts = append(room.Scripts, kissBlock)
+}
+
+// nightshadeForage is deadly nightshade (item 587, adj 554), Raise Undead's
+// reagent, as a rare swamp find: ratio 1, the same as mandrake root, Breath of
+// Life's reagent, on the plains (SPRIOUT.SCR/SUMOUT.SCR FORAGEDEF PLAIN 494 542 1).
+var nightshadeForage = gameworld.ForageDef{Terrain: "SWAMP", ItemNum: nightshadeReagentArch, AdjNum: 554, Ratio: 1}
+
+// applyNightshadeForagePatch adds nightshadeForage once per season that lists
+// mandrake root, so the two are equally rare (all seasons' FORAGEDEFs load into
+// one list, so mandrake root appears twice).
+func (e *GameEngine) applyNightshadeForagePatch() {
+	if len(e.forageDefs) == 0 {
+		return // no forage lists loaded: foraging uses its generic fallback
+	}
+	mandrake, nightshade := 0, 0
+	for _, fd := range e.forageDefs {
+		switch {
+		case fd.ItemNum == 494 && fd.AdjNum == mandrakeAdj:
+			mandrake++
+		case fd == nightshadeForage:
+			nightshade++
+		}
+	}
+	if mandrake == 0 {
+		mandrake = 1
+	}
+	for ; nightshade < mandrake; nightshade++ {
+		e.forageDefs = append(e.forageDefs, nightshadeForage)
+	}
 }

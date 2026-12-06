@@ -716,6 +716,14 @@ const moonstoneReagentArch = 113
 // association is new).
 const wormScaleReagentArch = 507
 
+// nightshadeReagentArch is nightshade (ITEM1.SCR INUMBER 587, a REAGENT herb),
+// the reagent for Raise Undead: the death herb is the dark counterpart of
+// Breath of Life's mandrake root. Sold as "deadly nightshade" in Fayd's herb
+// shops in every season, Chlorelle, the Deep Realms and EDDIE3.SCR (6-7 gold
+// crowns, 1.5 in the Deep Realms) and as plain "nightshade" in room 5304, so
+// it's no harder to come by than mandrake root. Any nightshade will do.
+const nightshadeReagentArch = 587
+
 // spellReagentArch returns the required inventory item archetype for spells that need a reagent.
 // Returns 0 if no reagent is required.
 func spellReagentArch(spellID int) int {
@@ -738,6 +746,8 @@ func spellReagentArch(spellID int) int {
 		return 122 // tourmaline for earth elemental
 	case 305:
 		return 494 // mandrake root for Breath of Life
+	case raiseUndeadSpellID:
+		return nightshadeReagentArch // nightshade for Raise Undead
 	case 353:
 		return 512 // ghoul dust for Summon Spectral Warrior
 	case 144:
@@ -762,8 +772,35 @@ func spellReagentAdj(spellID int) int {
 		return 547 // wight
 	case 353:
 		return 546 // ghoul
+	case 305, 243:
+		return mandrakeAdj // item 494 is any root: babich root is 494 too
 	}
 	return 0
+}
+
+// mandrakeAdj is the "mandrake" adjective on item 494 (root). Without it,
+// babich root (494 adj 531, 1-10 gold) passed for mandrake root (90-150 gold).
+const mandrakeAdj = 542
+
+// isSpellReagent reports whether ii is the reagent spellID needs: the right
+// archetype and, where spellReagentAdj names one, that adjective in any slot
+// (skinned or ground items carry it in Adj2, bought or foraged ones in Adj3).
+func isSpellReagent(spellID int, ii InventoryItem) bool {
+	if ii.Archetype != spellReagentArch(spellID) {
+		return false
+	}
+	adj := spellReagentAdj(spellID)
+	return adj == 0 || ii.Adj1 == adj || ii.Adj2 == adj || ii.Adj3 == adj
+}
+
+// spellReagentIndex returns the inventory index of spellID's reagent, or -1.
+func spellReagentIndex(p *Player, spellID int) int {
+	for i, ii := range p.Inventory {
+		if isSpellReagent(spellID, ii) {
+			return i
+		}
+	}
+	return -1
 }
 
 // spellReagentName returns a display name for the required reagent.
@@ -787,6 +824,8 @@ func spellReagentName(spellID int) string {
 		return "a tourmaline"
 	case 305:
 		return "some mandrake root"
+	case raiseUndeadSpellID:
+		return "some deadly nightshade"
 	case 353:
 		return "some ghoul dust"
 	case 144:
@@ -831,7 +870,7 @@ func spellReagentConsumeMessageRoom(spellID int, casterName string) string {
 // rather than at CAST time (elementals, gargoyle summons, and Breath of Life).
 func spellConsumesReagentAtPrepare(spellID int) bool {
 	switch spellID {
-	case 106, 107, 108, 109, 123, 144, 305, 336, 353:
+	case 106, 107, 108, 109, 123, 144, 305, 336, 353, raiseUndeadSpellID:
 		return true
 	}
 	return false
@@ -905,12 +944,7 @@ func (e *GameEngine) doPrepareSpell(player *Player, args []string) *CommandResul
 		found := false
 		for i, ii := range player.Inventory {
 			def := e.items[ii.Archetype]
-			if def == nil || ii.Archetype != reqArch {
-				continue
-			}
-			// The adjective's slot depends on where the dust came from: skinned or
-			// ground in an urn, it's Adj2; bought (STOREITEM), Adj3.
-			if adj := spellReagentAdj(spell.ID); adj != 0 && ii.Adj1 != adj && ii.Adj2 != adj && ii.Adj3 != adj {
+			if def == nil || !isSpellReagent(spell.ID, ii) {
 				continue
 			}
 			noun := e.getItemNounName(def)
@@ -2874,6 +2908,7 @@ func breathOfLifeTargetMsgs(caster *Player, wasGhoul bool) []string {
 // Undead to rise undead. The dark mirror of Breath of Life, so it costs the
 // caster 2 alignment as that spell gives 2.
 func (e *GameEngine) castRaiseUndead(ctx context.Context, player *Player, args []string) *CommandResult {
+	player.PreparedSpellReagentArch = 0 // the nightshade went at PREPARE
 	if len(args) == 0 {
 		return &CommandResult{Messages: []string{"Cast Raise Undead on whom? Specify a dead player's body."}, TargetNotFound: true}
 	}
@@ -5109,14 +5144,10 @@ func (e *GameEngine) castEnchantmentSpell(player *Player, spell *SpellDef, args 
 	// leave it at 0, so no reagent is required in that case.
 	var reagentMsg, reagentRoomMsg string
 	if player.PreparedSpellReagentArch != 0 {
-		reqArch := player.PreparedSpellReagentArch
 		consumed := false
-		for i, ii := range player.Inventory {
-			if ii.Archetype == reqArch {
-				player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
-				consumed = true
-				break
-			}
+		if i := spellReagentIndex(player, spell.ID); i >= 0 {
+			player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
+			consumed = true
 		}
 		if !consumed {
 			player.PreparedSpellReagentArch = 0
@@ -5231,14 +5262,10 @@ func (e *GameEngine) castDisenchantSpell(player *Player, spell *SpellDef, args [
 	// Consume the reagent verified at PREPARE time (mirrors castEnchantmentSpell).
 	var reagentMsg, reagentRoomMsg string
 	if player.PreparedSpellReagentArch != 0 {
-		reqArch := player.PreparedSpellReagentArch
 		consumed := false
-		for i, ii := range player.Inventory {
-			if ii.Archetype == reqArch {
-				player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
-				consumed = true
-				break
-			}
+		if i := spellReagentIndex(player, spell.ID); i >= 0 {
+			player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
+			consumed = true
 		}
 		if !consumed {
 			player.PreparedSpellReagentArch = 0
@@ -5361,7 +5388,7 @@ func (e *GameEngine) castChargeWandSpell(player *Player, spell *SpellDef, args [
 	var reagentMsg, reagentRoomMsg string
 	reqArch := player.PreparedSpellReagentArch
 	player.PreparedSpellReagentArch = 0
-	if reqArch != 0 && !hasInventoryArch(player, reqArch) {
+	if reqArch != 0 && spellReagentIndex(player, spell.ID) < 0 {
 		return &CommandResult{Messages: []string{fmt.Sprintf("You no longer have the required reagent (%s). The spell fizzles.", spellReagentName(spell.ID))}}
 	}
 
@@ -5369,7 +5396,9 @@ func (e *GameEngine) castChargeWandSpell(player *Player, spell *SpellDef, args [
 	player.Mana = 0
 	item.Val2 += charges
 	if reqArch != 0 {
-		removeInventoryArch(player, reqArch)
+		if i := spellReagentIndex(player, spell.ID); i >= 0 {
+			player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
+		}
 		reagentMsg = spellReagentConsumeMessage(spell.ID)
 		reagentRoomMsg = spellReagentConsumeMessageRoom(spell.ID, player.DisplayName())
 	}

@@ -72,3 +72,36 @@ func TestRaiseUndead(t *testing.T) {
 		t.Errorf("living speech: %q", said.RoomBroadcast)
 	}
 }
+
+// TestRaiseUndeadNeedsNightshade: like Breath of Life's mandrake root, Raise
+// Undead takes a reagent at PREPARE: nightshade, used up then.
+func TestRaiseUndeadNeedsNightshade(t *testing.T) {
+	e := loadFullEngine(t)
+	ctx := context.Background()
+	necro := e.CreateNewPlayer(ctx, "Necro", "Test", RaceHuman, GenderMale, nil)
+	victim := e.CreateNewPlayer(ctx, "Victim", "Test", RaceHuman, GenderFemale, nil)
+	necro.RoomNumber, victim.RoomNumber = 201, 201
+	necro.IsGM = true
+	necro.Mana, necro.MaxMana = 500, 500
+	e.SetSessionProvider(portalTestSessions{necro, victim})
+
+	out := strings.Join(e.doPrepareSpell(necro, []string{"352"}).Messages, " ")
+	if !strings.Contains(out, "PREPARE 352 WITH some deadly nightshade") {
+		t.Errorf("prepare without a reagent: %q", out)
+	}
+	out = strings.Join(e.doPrepareSpell(necro, []string{"352", "with", "nightshade"}).Messages, " ")
+	if !strings.Contains(out, "which you don't have") {
+		t.Errorf("prepare without nightshade carried: %q", out)
+	}
+	necro.Inventory = []InventoryItem{{Archetype: nightshadeReagentArch, Adj3: 554}}
+	out = strings.Join(e.doPrepareSpell(necro, []string{"352", "with", "nightshade"}).Messages, " ")
+	if necro.PreparedSpell != raiseUndeadSpellID || len(necro.Inventory) != 0 || !strings.Contains(out, "deadly nightshade turns to dust") {
+		t.Fatalf("prepare with nightshade: prepared %d inventory %+v, %q", necro.PreparedSpell, necro.Inventory, out)
+	}
+	victim.Dead = true
+	necro.RoundTimeExpiry = time.Time{}
+	e.doCastSpell(ctx, necro, []string{"victim"})
+	if victim.Dead || !victim.Undead {
+		t.Errorf("cast after preparing: dead %v undead %v", victim.Dead, victim.Undead)
+	}
+}

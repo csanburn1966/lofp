@@ -19,7 +19,7 @@ func loadFullEngine(t *testing.T) *GameEngine {
 	return NewGameEngine(nil, &gameworld.ParsedData{
 		Rooms: r.Rooms, Items: r.Items, Monsters: r.Monsters, Nouns: r.Nouns,
 		Adjectives: r.Adjectives, MonsterAdjs: r.MonsterAdjs, Variables: r.Variables,
-		CEvents: r.CEvents, Macros: r.Macros, Regions: r.Regions,
+		CEvents: r.CEvents, Macros: r.Macros, Regions: r.Regions, ForageDefs: r.ForageDefs,
 		StartRoom: r.StartRoom, BumpRoom: r.BumpRoom,
 	})
 }
