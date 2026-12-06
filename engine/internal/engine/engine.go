@@ -165,7 +165,8 @@ type GameEngine struct {
 	baseMacros                map[int][]gameworld.ScriptBlock
 	baseCEvents               []gameworld.CEvent
 	macros                    map[int][]gameworld.ScriptBlock // macro# -> scripts, for inline CALL N actions
-	forageDefs                []gameworld.ForageDef
+	forageDefs                []gameworld.ForageDef            // year-round FORAGEDEFs (non-seasonal scripts, GM-loaded)
+	seasonalForageDefs        map[string][]gameworld.ForageDef // season key -> that season's FORAGEDEFs
 	regions                   map[int]*gameworld.Region
 	moneyDefs                 map[int]*gameworld.MoneyDef // regional currencies by type 1-9 (currency.go)
 	PVals                     map[int]int               // persistent global values
@@ -453,6 +454,7 @@ func NewGameEngine(db *mongo.Database, parsed *gameworld.ParsedData) *GameEngine
 
 	// Load forage definitions
 	e.forageDefs = parsed.ForageDefs
+	e.seasonalForageDefs = parsed.SeasonalForageDefs
 
 	// Build region lookup map
 	e.regions = make(map[int]*gameworld.Region)

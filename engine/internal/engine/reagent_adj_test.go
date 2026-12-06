@@ -2,8 +2,11 @@ package engine
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/jonradoff/lofp/internal/gameworld"
 	"time"
 )
 
@@ -47,41 +50,75 @@ func TestMandrakeNotBabich(t *testing.T) {
 }
 
 // TestNightshadeForage: deadly nightshade is a swamp forage find exactly as
-// rare as mandrake root on the plains.
+// rare as mandrake root on the plains, in the same seasons.
 func TestNightshadeForage(t *testing.T) {
 	e := loadFullEngine(t)
-	var mandrake, nightshade []int
-	for _, fd := range e.forageDefs {
-		if fd.ItemNum == 494 && fd.AdjNum == mandrakeAdj {
-			mandrake = append(mandrake, fd.Ratio)
-		}
-		if fd.ItemNum == nightshadeReagentArch {
-			if fd.Terrain != "SWAMP" || fd.AdjNum != 554 {
-				t.Errorf("nightshade forage %+v", fd)
+	count := func(defs []gameworld.ForageDef) (mandrake, nightshade []int) {
+		for _, fd := range defs {
+			if fd.ItemNum == 494 && fd.AdjNum == mandrakeAdj {
+				mandrake = append(mandrake, fd.Ratio)
 			}
-			nightshade = append(nightshade, fd.Ratio)
+			if fd.ItemNum == nightshadeReagentArch {
+				if fd.Terrain != "SWAMP" || fd.AdjNum != 554 {
+					t.Errorf("nightshade forage %+v", fd)
+				}
+				nightshade = append(nightshade, fd.Ratio)
+			}
+		}
+		return
+	}
+	inSeason := 0
+	for _, season := range []string{"PSCRIPT", "SSCRIPT", "ASCRIPT", "WSCRIPT"} {
+		m, n := count(e.seasonalForageDefs[season])
+		if fmt.Sprint(m) != fmt.Sprint(n) {
+			t.Errorf("%s: mandrake %v, nightshade %v", season, m, n)
+		}
+		if len(n) > 0 {
+			inSeason++
 		}
 	}
-	if len(nightshade) == 0 || len(nightshade) != len(mandrake) {
-		t.Fatalf("mandrake entries %v, nightshade entries %v", mandrake, nightshade)
-	}
-	for i := range nightshade {
-		if nightshade[i] != mandrake[i] {
-			t.Errorf("ratios differ: mandrake %v nightshade %v", mandrake, nightshade)
-		}
+	if inSeason != 2 {
+		t.Errorf("nightshade in %d seasons, want 2 (spring, summer)", inSeason)
 	}
 	e.applyNightshadeForagePatch()
-	n := 0
-	for _, fd := range e.forageDefs {
-		if fd == nightshadeForage {
-			n++
-		}
-	}
-	if n != len(nightshade) {
-		t.Errorf("patch not idempotent: %d entries", n)
+	if _, n := count(e.seasonalForageDefs["PSCRIPT"]); len(n) != 1 {
+		t.Errorf("patch not idempotent: %d spring entries", len(n))
 	}
 	name := e.formatItemName(e.items[nightshadeReagentArch], 0, 0, 554)
 	if name != "some deadly nightshade" {
 		t.Errorf("foraged name %q", name)
+	}
+}
+
+// TestSeasonalForage: FORAGE draws on the current season's list only, but an
+// herb's price doesn't change with the season.
+func TestSeasonalForage(t *testing.T) {
+	e := loadFullEngine(t)
+	has := func(defs []gameworld.ForageDef, item, adj int) bool {
+		for _, fd := range defs {
+			if fd.ItemNum == item && fd.AdjNum == adj {
+				return true
+			}
+		}
+		return false
+	}
+	for season, want := range map[string]bool{"PSCRIPT": true, "SSCRIPT": true, "ASCRIPT": false, "WSCRIPT": false} {
+		e.currentSeason = season
+		if got := has(e.activeForageDefs(), 494, mandrakeAdj); got != want {
+			t.Errorf("%s: mandrake root foragable %v, want %v", season, got, want)
+		}
+	}
+	// Year-round lists (ISLAND.SCR etc.) stay in every season.
+	if len(e.forageDefs) == 0 {
+		t.Fatal("no year-round forage defs")
+	}
+	e.currentSeason = "WSCRIPT"
+	if !has(e.activeForageDefs(), e.forageDefs[0].ItemNum, e.forageDefs[0].AdjNum) {
+		t.Error("year-round forage missing in winter")
+	}
+	winterPrice := e.forageItemValue(494, mandrakeAdj)
+	e.currentSeason = "PSCRIPT"
+	if winterPrice == 0 || winterPrice != e.forageItemValue(494, mandrakeAdj) {
+		t.Errorf("mandrake value winter %d spring %d", winterPrice, e.forageItemValue(494, mandrakeAdj))
 	}
 }

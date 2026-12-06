@@ -278,26 +278,27 @@ PARTIAL_DARKNESS
 // Life's reagent, on the plains (SPRIOUT.SCR/SUMOUT.SCR FORAGEDEF PLAIN 494 542 1).
 var nightshadeForage = gameworld.ForageDef{Terrain: "SWAMP", ItemNum: nightshadeReagentArch, AdjNum: 554, Ratio: 1}
 
-// applyNightshadeForagePatch adds nightshadeForage once per season that lists
-// mandrake root, so the two are equally rare (all seasons' FORAGEDEFs load into
-// one list, so mandrake root appears twice).
+// applyNightshadeForagePatch adds nightshadeForage to every forage list (year-
+// round or seasonal) that has mandrake root, so nightshade is in season when
+// mandrake root is (spring and summer) and equally rare.
 func (e *GameEngine) applyNightshadeForagePatch() {
-	if len(e.forageDefs) == 0 {
-		return // no forage lists loaded: foraging uses its generic fallback
-	}
-	mandrake, nightshade := 0, 0
-	for _, fd := range e.forageDefs {
-		switch {
-		case fd.ItemNum == 494 && fd.AdjNum == mandrakeAdj:
-			mandrake++
-		case fd == nightshadeForage:
-			nightshade++
+	add := func(defs []gameworld.ForageDef) []gameworld.ForageDef {
+		hasMandrake := false
+		for _, fd := range defs {
+			if fd == nightshadeForage {
+				return defs
+			}
+			if fd.ItemNum == 494 && fd.AdjNum == mandrakeAdj {
+				hasMandrake = true
+			}
 		}
+		if hasMandrake {
+			defs = append(defs, nightshadeForage)
+		}
+		return defs
 	}
-	if mandrake == 0 {
-		mandrake = 1
-	}
-	for ; nightshade < mandrake; nightshade++ {
-		e.forageDefs = append(e.forageDefs, nightshadeForage)
+	e.forageDefs = add(e.forageDefs)
+	for season, defs := range e.seasonalForageDefs {
+		e.seasonalForageDefs[season] = add(defs)
 	}
 }

@@ -2090,7 +2090,7 @@ func (e *GameEngine) doForageReal(ctx context.Context, player *Player) *CommandR
 
 	// Check for forage definitions matching this terrain
 	var candidates []gameworld.ForageDef
-	for _, fd := range e.forageDefs {
+	for _, fd := range e.activeForageDefs() {
 		if strings.EqualFold(fd.Terrain, terrain) {
 			candidates = append(candidates, fd)
 		}
@@ -2182,7 +2182,7 @@ func (e *GameEngine) forageItemValue(arch, adj int) int {
 		adj = 0
 	}
 	minRatio := 0
-	for _, fd := range e.forageDefs {
+	for _, fd := range e.allForageDefs() {
 		fadj := fd.AdjNum
 		if fadj < 0 {
 			fadj = 0
@@ -4294,4 +4294,23 @@ func (e *GameEngine) doAdviceCrafting(player *Player) *CommandResult {
 		msgs = append(msgs, "- If you've trained as a Jeweler, this workshop doubles as a bench for ENCRUST, INLAY, INSET, and ENGRAVE")
 	}
 	return &CommandResult{Messages: msgs}
+}
+
+// activeForageDefs is what FORAGE can find now: the year-round list plus the
+// current season's (SPRIOUT/SUMOUT/AUTOUT/WINOUT.SCR), so seasonal herbs such as
+// mandrake root (spring and summer only) are gone out of season.
+func (e *GameEngine) activeForageDefs() []gameworld.ForageDef {
+	seasonal := e.seasonalForageDefs[e.currentSeason]
+	defs := make([]gameworld.ForageDef, 0, len(e.forageDefs)+len(seasonal))
+	return append(append(defs, e.forageDefs...), seasonal...)
+}
+
+// allForageDefs is every forage list, all seasons included: used for prices,
+// so an herb's value doesn't change with the season.
+func (e *GameEngine) allForageDefs() []gameworld.ForageDef {
+	defs := append([]gameworld.ForageDef{}, e.forageDefs...)
+	for _, season := range []string{"PSCRIPT", "SSCRIPT", "ASCRIPT", "WSCRIPT"} {
+		defs = append(defs, e.seasonalForageDefs[season]...)
+	}
+	return defs
 }

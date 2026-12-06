@@ -13,26 +13,27 @@ import (
 
 // ParseResult holds all data parsed from script files.
 type ParseResult struct {
-	Rooms       []gameworld.Room
-	Items       []gameworld.ItemDef
-	Monsters    []gameworld.MonsterDef
-	Nouns       []gameworld.NounDef
-	Adjectives  []gameworld.AdjDef
-	MonsterAdjs []gameworld.MonsterAdjDef
-	BreakMods   []gameworld.BreakModDef
-	Variables   []gameworld.Variable
-	Regions     []gameworld.Region
+	Rooms                []gameworld.Room
+	Items                []gameworld.ItemDef
+	Monsters             []gameworld.MonsterDef
+	Nouns                []gameworld.NounDef
+	Adjectives           []gameworld.AdjDef
+	MonsterAdjs          []gameworld.MonsterAdjDef
+	BreakMods            []gameworld.BreakModDef
+	Variables            []gameworld.Variable
+	Regions              []gameworld.Region
 	MonsterLists         []gameworld.MonsterList
 	SeasonalMonsterLists map[string][]gameworld.MonsterList // "PSCRIPT" -> spring MLISTs, etc.
 	SeasonalRooms        map[string][]gameworld.Room        // seasonal room description overrides
-	CEvents     []gameworld.CEvent
-	Macros      []gameworld.Macro
-	MoneyDefs   []gameworld.MoneyDef
-	ForageDefs  []gameworld.ForageDef
-	MineDefs    []gameworld.MineDef
-	OrgDefs     []gameworld.OrgDef
-	StartRoom   int
-	BumpRoom    int
+	CEvents              []gameworld.CEvent
+	Macros               []gameworld.Macro
+	MoneyDefs            []gameworld.MoneyDef
+	ForageDefs           []gameworld.ForageDef
+	SeasonalForageDefs   map[string][]gameworld.ForageDef // "PSCRIPT" -> spring FORAGEDEFs, etc.
+	MineDefs             []gameworld.MineDef
+	OrgDefs              []gameworld.OrgDef
+	StartRoom            int
+	BumpRoom             int
 }
 
 // ParseConfig reads LEGENDS.CFG and loads all referenced script files.
@@ -113,7 +114,11 @@ func ParseConfig(configPath string) (*ParseResult, error) {
 				// Monsters/items/etc from seasonal scripts go into the main collections
 				result.Monsters = append(result.Monsters, seasonResult.Monsters...)
 				result.Items = append(result.Items, seasonResult.Items...)
-				result.ForageDefs = append(result.ForageDefs, seasonResult.ForageDefs...)
+				// Each season file has its own forage list, swapped in with the season.
+				if result.SeasonalForageDefs == nil {
+					result.SeasonalForageDefs = make(map[string][]gameworld.ForageDef)
+				}
+				result.SeasonalForageDefs[cmd] = append(result.SeasonalForageDefs[cmd], seasonResult.ForageDefs...)
 				result.Macros = append(result.Macros, seasonResult.Macros...)
 			}
 		}
@@ -941,21 +946,37 @@ func (p *fileParser) parseMonster(fields []string) {
 				mon.Gender, _ = strconv.Atoi(fields[1])
 			}
 		case "ALIGNMENT":
-			if len(fields) >= 2 { mon.Alignment, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.Alignment, _ = strconv.Atoi(fields[1])
+			}
 		case "RESIST":
-			if len(fields) >= 2 { mon.MagicResist, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.MagicResist, _ = strconv.Atoi(fields[1])
+			}
 		case "MANA":
-			if len(fields) >= 2 { mon.Mana, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.Mana, _ = strconv.Atoi(fields[1])
+			}
 		case "SPELLUSE":
-			if len(fields) >= 2 { mon.SpellUse, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.SpellUse, _ = strconv.Atoi(fields[1])
+			}
 		case "SPELLSKILL":
-			if len(fields) >= 2 { mon.SpellSkill, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.SpellSkill, _ = strconv.Atoi(fields[1])
+			}
 		case "CASTLEVEL":
-			if len(fields) >= 2 { mon.CastLevel, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.CastLevel, _ = strconv.Atoi(fields[1])
+			}
 		case "HIDESKILL":
-			if len(fields) >= 2 { mon.HideSkill, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.HideSkill, _ = strconv.Atoi(fields[1])
+			}
 		case "GUARD":
-			if len(fields) >= 2 { mon.GuardItem, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.GuardItem, _ = strconv.Atoi(fields[1])
+			}
 		case "STEALABLE":
 			mon.Stealable = true
 		case "ETERNAL":
@@ -978,15 +999,25 @@ func (p *fileParser) parseMonster(fields []string) {
 				mon.DiseaseLevel, _ = strconv.Atoi(fields[2])
 			}
 		case "SKINADJ":
-			if len(fields) >= 2 { mon.SkinAdj, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.SkinAdj, _ = strconv.Atoi(fields[1])
+			}
 		case "SKINITEM":
 			if len(fields) >= 2 {
 				mon.SkinItem, _ = strconv.Atoi(fields[1])
 				sd := gameworld.SkinDrop{Archetype: mon.SkinItem}
-				if len(fields) >= 3 { sd.Probability, _ = strconv.Atoi(fields[2]) }
-				if len(fields) >= 4 { sd.Value, _ = strconv.Atoi(fields[3]) }
-				if len(fields) >= 5 { sd.Magic, _ = strconv.Atoi(fields[4]) }
-				if sd.Probability <= 0 { sd.Probability = 10 }
+				if len(fields) >= 3 {
+					sd.Probability, _ = strconv.Atoi(fields[2])
+				}
+				if len(fields) >= 4 {
+					sd.Value, _ = strconv.Atoi(fields[3])
+				}
+				if len(fields) >= 5 {
+					sd.Magic, _ = strconv.Atoi(fields[4])
+				}
+				if sd.Probability <= 0 {
+					sd.Probability = 10
+				}
 				mon.SkinItems = append(mon.SkinItems, sd)
 			}
 		case "IMMUNITY":
@@ -1054,15 +1085,25 @@ func (p *fileParser) parseMonster(fields []string) {
 				mon.Spells = append(mon.Spells, spellID)
 			}
 		case "PSI":
-			if len(fields) >= 2 { mon.Psi, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.Psi, _ = strconv.Atoi(fields[1])
+			}
 		case "PSIUSE":
-			if len(fields) >= 2 { mon.PsiUse, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.PsiUse, _ = strconv.Atoi(fields[1])
+			}
 		case "PSISKILL":
-			if len(fields) >= 2 { mon.PsiSkill, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.PsiSkill, _ = strconv.Atoi(fields[1])
+			}
 		case "PSIRESIST":
-			if len(fields) >= 2 { mon.PsiResist, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.PsiResist, _ = strconv.Atoi(fields[1])
+			}
 		case "PSILEVEL":
-			if len(fields) >= 2 { mon.PsiLevel, _ = strconv.Atoi(fields[1]) }
+			if len(fields) >= 2 {
+				mon.PsiLevel, _ = strconv.Atoi(fields[1])
+			}
 		case "DISCIPLINE":
 			if len(fields) >= 2 {
 				disc, _ := strconv.Atoi(fields[1])
@@ -1072,7 +1113,9 @@ func (p *fileParser) parseMonster(fields []string) {
 			"TEXI", "TEXL", "TEXM", "TEXQ", "TEXR", "TEXS", "TEXV", "TEXX", "TEXZ",
 			"TEX1", "TEX2", "TEX3", "TEX4":
 			if len(fields) >= 2 {
-				if mon.TextOverrides == nil { mon.TextOverrides = make(map[string]string) }
+				if mon.TextOverrides == nil {
+					mon.TextOverrides = make(map[string]string)
+				}
 				mon.TextOverrides[cmd] = strings.Join(fields[1:], " ")
 			}
 		case "*DESCRIPTION_START":
@@ -1096,9 +1139,11 @@ func (p *fileParser) parseMonster(fields []string) {
 }
 
 // parseItemDescArgs parses the args after "*DESCRIPTION_START ITEM", handling:
-//   EXAM 0, READ 5, IN 3, ON 2, UNDER 1, BEHIND 0  (verb ref)
-//   0 EXAM, 1 IN, 1 READ                            (ref verb - reversed)
-//   4                                                (bare ref - defaults to EXAMINE)
+//
+//	EXAM 0, READ 5, IN 3, ON 2, UNDER 1, BEHIND 0  (verb ref)
+//	0 EXAM, 1 IN, 1 READ                            (ref verb - reversed)
+//	4                                                (bare ref - defaults to EXAMINE)
+//
 // Returns normalized (action, ref) pair.
 func (p *fileParser) parseItemDescArgs(args []string) (string, string) {
 	normalizeVerb := func(v string) string {
@@ -1427,4 +1472,3 @@ func parseOrgDef(fields []string) (gameworld.OrgDef, bool) {
 		Name:         name,
 	}, true
 }
-
