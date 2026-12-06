@@ -15,6 +15,7 @@ func (e *GameEngine) applyContentPatches() {
 	e.applyIntNum3StatuePatch()
 	e.applyBrainFizzRoomXPatch()
 	e.applyFortuneCookieGMMsgPatch()
+	e.applyEternitySignPatch()
 }
 
 // applyFortuneCookieGMMsgPatch gives the fortune cookie (item 790) back its GM

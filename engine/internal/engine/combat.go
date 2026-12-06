@@ -3400,7 +3400,7 @@ func (e *GameEngine) doDepart(player *Player) *CommandResult {
 	}
 	// Eternity, Inc. takes only its policyholders.
 	var policyMsg string
-	if dest == eternityWaitingRoom {
+	if eternityWaitingRooms[dest] {
 		if policyCount(player) < 1 {
 			return &CommandResult{Messages: []string{
 				"You will your spirit to depart, but Eternity, Inc. has no policy on file for you.",

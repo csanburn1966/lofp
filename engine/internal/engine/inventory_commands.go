@@ -2723,7 +2723,7 @@ func (e *GameEngine) doBuy(ctx context.Context, player *Player, args []string) *
 		return &CommandResult{Messages: []string{"Buy what?"}}
 	}
 	target := strings.ToLower(strings.Join(args, " "))
-	if isPolicyItem(target) && player.RoomNumber == eternityOfficeRoom {
+	if isPolicyItem(target) && eternityOffices[player.RoomNumber] {
 		return e.buyPolicy(ctx, player)
 	}
 	target, ordSkip := parseOrdinal(target)

@@ -32,7 +32,39 @@ const (
 	freePolicies        = 5
 	eternityOfficeRoom  = 220 // Eternity Inc. (FAYDINDR.SCR)
 	eternityWaitingRoom = 96  // Eternity, Inc., Waiting Room: Fayd's DEPART room
+	signItemArch        = 204 // ITEM1.SCR "sign" (hidden, READ text from the room), as in room 96
 )
+
+// eternityOffices are the rooms that sell policies. Only Fayd's office is in the
+// loaded world (the astral city's copy in scripts-older/NEWCITY.SCR, which
+// charged kentaurs, isn't). Each office prices in its region's currency
+// (roomCurrency), so another office added here sells in its own money.
+var eternityOffices = map[int]bool{eternityOfficeRoom: true}
+
+// eternityWaitingRooms are DEPART destinations run by Eternity, Inc., where a
+// policy is needed and used up.
+var eternityWaitingRooms = map[int]bool{eternityWaitingRoom: true}
+
+// policyPrice is the next policy's cost for p at office, in that office's
+// currency (nil = base gold/silver/copper, amount in copper).
+func (e *GameEngine) policyPrice(p *Player, office int) (*gameworld.MoneyDef, int) {
+	md := e.roomCurrency(office)
+	return md, copperToCurrency(md, nextPolicyPriceGold(p)*100)
+}
+
+// policySignText is the READ text of the sign in an office.
+func (e *GameEngine) policySignText(office int) string {
+	md := e.roomCurrency(office)
+	first := formatCurrency(md, copperToCurrency(md, policyPriceGold*100))
+	return "+------------------------------------------------------------+\n" +
+		"|          TARINTH'S ETERNITY, INC. -- DEATH INSURANCE         |\n" +
+		"+------------------------------------------------------------+\n" +
+		"Each policy lets Eternity, Inc. restore you once when you DEPART.\n\n" +
+		"To buy a policy, say \"I want to buy a policy\" or type BUY POLICY.\n\n" +
+		"Your first policy costs " + first + ". Each policy after that costs " + first + " more than the one before it.\n\n" +
+		"No client may hold more than five policies at a time. New citizens receive five treatments free. Type STAT to see how many policies you hold.\n\n" +
+		"\"We're there because we care.\""
+}
 
 func policyCount(p *Player) int {
 	if p.IntNums == nil {
@@ -83,7 +115,7 @@ func isPolicyItem(target string) bool {
 
 // buyPolicy sells p one Eternity, Inc. policy at the office.
 func (e *GameEngine) buyPolicy(ctx context.Context, p *Player) *CommandResult {
-	if p.RoomNumber != eternityOfficeRoom {
+	if !eternityOffices[p.RoomNumber] {
 		return &CommandResult{Messages: []string{"Policies are sold at the offices of Eternity, Inc. in Fayd."}}
 	}
 	if policyCount(p) >= maxPolicies {
@@ -91,18 +123,19 @@ func (e *GameEngine) buyPolicy(ctx context.Context, p *Player) *CommandResult {
 			"The agent glances at your file. \"You already hold %d policies. Our underwriters won't allow any client more than %d.\"",
 			policyCount(p), maxPolicies)}}
 	}
-	price := nextPolicyPriceGold(p)
-	if !e.spendFunds(p, nil, price*100) {
+	md, price := e.policyPrice(p, p.RoomNumber)
+	if !e.spendFunds(p, md, price) {
 		return &CommandResult{Messages: []string{fmt.Sprintf(
-			"The agent shakes his head. \"Your policy will cost %d gold crowns. Come back when you can pay for it.\"", price)}}
+			"The agent shakes his head. \"Your policy will cost %s. Come back when you can pay for it.\"", formatCurrency(md, price))}}
 	}
 	setPolicyCount(p, policyCount(p)+1)
-	p.IntNums[policyStepIntNum] = price/policyPriceGold + 1
+	p.IntNums[policyStepIntNum] = nextPolicyPriceGold(p)/policyPriceGold + 1
+	_, next := e.policyPrice(p, p.RoomNumber)
 	e.SavePlayer(ctx, p)
 	return &CommandResult{
 		Messages: []string{
 			fmt.Sprintf("You just bought an insurance policy. You now have %d of them.", policyCount(p)),
-			fmt.Sprintf("This policy cost you %d gold crowns. Your next one will cost %d gold crowns.", price, nextPolicyPriceGold(p)),
+			fmt.Sprintf("This policy cost you %s. Your next one will cost %s.", formatCurrency(md, price), formatCurrency(md, next)),
 		},
 		RoomBroadcast: []string{fmt.Sprintf("%s signs a stack of papers for the agent.", p.DisplayNameCap())},
 		PlayerState:   p,
@@ -146,10 +179,46 @@ func (e *GameEngine) departDestination(room *gameworld.Room) (dest int, ok bool)
 // sellPolicyOnRequest answers "I want to buy a policy" said in the office
 // (the original's IFSAY I_want_to_buy_a_policy) by adding the sale to result.
 func (e *GameEngine) sellPolicyOnRequest(ctx context.Context, p *Player, msg string, result *CommandResult) {
-	if p.RoomNumber != eternityOfficeRoom || !isPolicyRequest(msg) {
+	if !eternityOffices[p.RoomNumber] || !isPolicyRequest(msg) {
 		return
 	}
 	sale := e.buyPolicy(ctx, p)
 	result.Messages = append(result.Messages, sale.Messages...)
 	result.RoomBroadcast = append(result.RoomBroadcast, sale.RoomBroadcast...)
+}
+
+// applyEternitySignPatch posts the policy sign in each Eternity office: the
+// original office's insurance policy (scripts-older/ITEM1.SCR item 203) is
+// gone from the current scripts, which leaves nothing in the room saying how
+// to buy one.
+func (e *GameEngine) applyEternitySignPatch() {
+	for office := range eternityOffices {
+		room := e.rooms[office]
+		if room == nil {
+			continue
+		}
+		ref, used := 0, map[int]bool{}
+		for _, ri := range room.Items {
+			used[ri.Ref] = true
+			if ri.Archetype == signItemArch {
+				ref = -1 // already posted
+			}
+		}
+		if ref < 0 {
+			continue
+		}
+		for used[ref] {
+			ref++
+		}
+		room.Items = append(room.Items, gameworld.RoomItem{Ref: ref, Archetype: signItemArch})
+		if room.ItemDescriptions == nil {
+			room.ItemDescriptions = map[string]string{}
+		}
+		text := e.policySignText(office)
+		room.ItemDescriptions[fmt.Sprintf("READ:%d", ref)] = text
+		room.ItemDescriptions[fmt.Sprintf("EXAMINE:%d", ref)] = text
+		if !strings.Contains(strings.ToLower(room.Description), "sign") {
+			room.Description = strings.TrimRight(room.Description, " ") + " A sign is posted on the wall beside the desk."
+		}
+	}
 }

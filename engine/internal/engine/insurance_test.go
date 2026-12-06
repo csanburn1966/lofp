@@ -129,3 +129,34 @@ func TestEternityInsurance(t *testing.T) {
 		}
 	}
 }
+
+func TestEternityOfficeSign(t *testing.T) {
+	e := loadFullEngine(t)
+	ctx := context.Background()
+	p := e.CreateNewPlayer(ctx, "Reader", "Test", RaceHuman, GenderMale, nil)
+	p.RoomNumber = eternityOfficeRoom
+	look := strings.Join(e.ProcessCommand(ctx, p, "look").Messages, "\n")
+	if !strings.Contains(look, "A sign is posted") {
+		t.Errorf("office description: %q", look)
+	}
+	read := strings.Join(e.ProcessCommand(ctx, p, "read sign").Messages, "\n")
+	for _, want := range []string{"BUY POLICY", "I want to buy a policy", "first policy costs 100 gold crowns", "100 gold crowns more", "more than five", "STAT"} {
+		if !strings.Contains(read, want) {
+			t.Errorf("sign lacks %q: %q", want, read)
+		}
+	}
+	if strings.Contains(read, "%c") {
+		t.Errorf("sign shows %%c: %q", read)
+	}
+	// Patching twice doesn't post a second sign.
+	e.applyEternitySignPatch()
+	n := 0
+	for _, ri := range e.rooms[eternityOfficeRoom].Items {
+		if ri.Archetype == signItemArch {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("%d signs in the office", n)
+	}
+}
