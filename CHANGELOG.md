@@ -1,5 +1,59 @@
 # Changelog
 
+## v15.20.0 — 2026-12-06
+
+Death has a price again. Eternity, Inc. sells insurance as it did in the original: every citizen holds five free policies, more cost 100 gold crowns and up, and DEPART uses one when your spirit goes to Eternity’s waiting room. Necromancers can raise the dead as ghouls with Raise Undead, and the dark and healing rites of necromancy can now shift alignment. Two Weapons, Legerdemain, Combat Maneuvering, Jeweler and Spellcraft now work as the manual describes, foraging follows the seasons, and a server crash and a fortune cookie that could disconnect you are fixed.
+
+### New: Eternity, Inc. insurance
+- Every character holds five free policies; existing characters receive theirs the next time they log in. No one may hold more than five
+- Buy more at Eternity, Inc. in the Fayd bazaar: say “I want to buy a policy” or type BUY POLICY. The first costs 100 gold crowns, and each one after costs 100 more than the last
+- A sign in the office explains how it works, and STAT shows how many policies you hold
+
+### Changed: DEPART
+- Your spirit goes to your region’s departing place instead of always the City Gate. A few places allow no departing at all
+- Departing to Eternity’s waiting room uses up a policy. Without one, you must wait for someone to raise you
+- You arrive as the original game had it: lying down, at 1 body point, with a long round time
+- Rooms with their own departing rules, such as the Deep Realms temple, apply them again
+- Ghouls who depart come back as ghouls
+
+### New: Raise Undead
+- Spell 352 (Necromancy, level 23) raises a dead player as an undead ghoul, with all the strengths and weaknesses of the undead. It takes deadly nightshade, used up when you prepare the spell
+- Ghouls rasp instead of saying. They keep their original race, and Breath of Life makes them living again
+- A ghoul who dies again needs another Raise Undead to rise as a ghoul
+
+### New: Necromancy and alignment
+- Raise Undead always lowers the caster’s alignment
+- Animate Skeleton and Animate Zombie have a 1 in 100 chance to lower it; Wight Animation, Control Undead I-III, Contagion, Poison, Wither Limb and Death Scythe a 1 in 50 chance
+- Turn Undead I-III, Destroy Undead I-III, Cure Poison, Cure Disease and Regeneration have a 1 in 50 chance to raise it. Summon Spectral Warrior and Speak with Dead are neutral
+- A spell that has no effect doesn’t count
+
+### Changed: Skills
+- CANT needs Legerdemain rank 6 (Climbing no longer counts), and learning Legerdemain needs Stealth
+- Two Weapons: blunt, missile, thrown and polearm weapons can’t be paired. Bows, guns and polearms need both hands, so no shield or second weapon
+- Combat Maneuvering adds 5 pounds of carrying capacity per rank. Moving while overloaded costs 1 fatigue
+- Jewelers set bonus charges in the spell-holding jewelry they make: 5-10, plus 1 per 5 ranks of Jeweler, or 2 per 5 ranks on an exceptional roll. Enchant an Item adds them
+- Wands and rods need Spellcraft to use. Magical jewelry still doesn’t
+
+### Changed: Foraging and reagents
+- Foraging follows the seasons: each season has its own finds, so mandrake root grows only in spring and summer
+- Deadly nightshade can be foraged in swamps in spring and summer, as rarely as mandrake root on the plains, and is sold in herb shops
+- Breath of Life and Charge Wand need mandrake root; babich root no longer passes for it
+
+### New: Items and scripts
+- The psi potion ritual works on potions in flasks and vials, and the potion keeps its ritual state when dropped and picked up
+- Spells cast at an item run the item’s own script: Commune with Nature grows the silvered manango berry, and the berry absorbs spells
+- Bite-counted foods run out as they should
+- Wielding a second weapon says it goes to your off hand, and scripts that check the wielded weapon, such as shaping creod with the eldritch hammer, now match it
+- Room flags reset when you enter a room, as the GM manual says
+
+### Fixed
+- The server no longer crashes every minute or so, logging everyone out, as it did after v15.19.0
+- Eating the last fortune cookie you carried no longer disconnects you, and fortunes reach the Game Masters again
+
+### New: For Game Masters
+- @who, @lwho and @num show player numbers
+- The statue in room 917 explains how to set @intnum3
+
 ## v15.19.0 — 2026-12-04
 
 The world has a pulse again. The original game ran a global script for every player every three seconds, and it now runs here too, bringing back the daily chance of finding creod in the Vith mines, the lich’s transformation, drug and ritual effects, and many other area hooks that had been silent. Damage done by traps, falls and other scripted dangers now wounds and can kill, as it did in the original. Items can be given Seek IDs so scripts can find them, and damaging psionics grow stronger with training.

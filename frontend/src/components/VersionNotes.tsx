@@ -9,6 +9,90 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.20.0 &mdash; December 6, 2026</h2>
+            <p className="text-gray-400 mb-3">Death has a price again. Eternity, Inc. sells insurance as it did in the original: every citizen holds five free policies, more cost 100 gold crowns and up, and DEPART uses one when your spirit goes to Eternity&rsquo;s waiting room. Necromancers can raise the dead as ghouls with Raise Undead, and the dark and healing rites of necromancy can now shift alignment. Two Weapons, Legerdemain, Combat Maneuvering, Jeweler and Spellcraft now work as the manual describes, foraging follows the seasons, and a server crash and a fortune cookie that could disconnect you are fixed.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Eternity, Inc. insurance</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Every character holds five free policies; existing characters receive theirs the next time they log in. No one may hold more than five</li>
+                  <li>Buy more at Eternity, Inc. in the Fayd bazaar: say &ldquo;I want to buy a policy&rdquo; or type BUY POLICY. The first costs 100 gold crowns, and each one after costs 100 more than the last</li>
+                  <li>A sign in the office explains how it works, and STAT shows how many policies you hold</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: DEPART</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Your spirit goes to your region&rsquo;s departing place instead of always the City Gate. A few places allow no departing at all</li>
+                  <li>Departing to Eternity&rsquo;s waiting room uses up a policy. Without one, you must wait for someone to raise you</li>
+                  <li>You arrive as the original game had it: lying down, at 1 body point, with a long round time</li>
+                  <li>Rooms with their own departing rules, such as the Deep Realms temple, apply them again</li>
+                  <li>Ghouls who depart come back as ghouls</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Raise Undead</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Spell 352 (Necromancy, level 23) raises a dead player as an undead ghoul, with all the strengths and weaknesses of the undead. It takes deadly nightshade, used up when you prepare the spell</li>
+                  <li>Ghouls rasp instead of saying. They keep their original race, and Breath of Life makes them living again</li>
+                  <li>A ghoul who dies again needs another Raise Undead to rise as a ghoul</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Necromancy and alignment</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Raise Undead always lowers the caster&rsquo;s alignment</li>
+                  <li>Animate Skeleton and Animate Zombie have a 1 in 100 chance to lower it; Wight Animation, Control Undead I-III, Contagion, Poison, Wither Limb and Death Scythe a 1 in 50 chance</li>
+                  <li>Turn Undead I-III, Destroy Undead I-III, Cure Poison, Cure Disease and Regeneration have a 1 in 50 chance to raise it. Summon Spectral Warrior and Speak with Dead are neutral</li>
+                  <li>A spell that has no effect doesn&rsquo;t count</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Skills</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>CANT needs Legerdemain rank 6 (Climbing no longer counts), and learning Legerdemain needs Stealth</li>
+                  <li>Two Weapons: blunt, missile, thrown and polearm weapons can&rsquo;t be paired. Bows, guns and polearms need both hands, so no shield or second weapon</li>
+                  <li>Combat Maneuvering adds 5 pounds of carrying capacity per rank. Moving while overloaded costs 1 fatigue</li>
+                  <li>Jewelers set bonus charges in the spell-holding jewelry they make: 5-10, plus 1 per 5 ranks of Jeweler, or 2 per 5 ranks on an exceptional roll. Enchant an Item adds them</li>
+                  <li>Wands and rods need Spellcraft to use. Magical jewelry still doesn&rsquo;t</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Foraging and reagents</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Foraging follows the seasons: each season has its own finds, so mandrake root grows only in spring and summer</li>
+                  <li>Deadly nightshade can be foraged in swamps in spring and summer, as rarely as mandrake root on the plains, and is sold in herb shops</li>
+                  <li>Breath of Life and Charge Wand need mandrake root; babich root no longer passes for it</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Items and scripts</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>The psi potion ritual works on potions in flasks and vials, and the potion keeps its ritual state when dropped and picked up</li>
+                  <li>Spells cast at an item run the item&rsquo;s own script: Commune with Nature grows the silvered manango berry, and the berry absorbs spells</li>
+                  <li>Bite-counted foods run out as they should</li>
+                  <li>Wielding a second weapon says it goes to your off hand, and scripts that check the wielded weapon, such as shaping creod with the eldritch hammer, now match it</li>
+                  <li>Room flags reset when you enter a room, as the GM manual says</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>The server no longer crashes every minute or so, logging everyone out, as it did after v15.19.0</li>
+                  <li>Eating the last fortune cookie you carried no longer disconnects you, and fortunes reach the Game Masters again</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: For Game Masters</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>@who, @lwho and @num show player numbers</li>
+                  <li>The statue in room 917 explains how to set @intnum3</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.19.0 &mdash; December 4, 2026</h2>
             <p className="text-gray-400 mb-3">The world has a pulse again. The original game ran a global script for every player every three seconds, and it now runs here too, bringing back the daily chance of finding creod in the Vith mines, the lich&rsquo;s transformation, drug and ritual effects, and many other area hooks that had been silent. Damage done by traps, falls and other scripted dangers now wounds and can kill, as it did in the original. Items can be given Seek IDs so scripts can find them, and damaging psionics grow stronger with training.</p>
 
