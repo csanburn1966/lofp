@@ -34,6 +34,14 @@ const (
 	struggleMaxRT     = 11
 	levitateCarryMult = 3 // with levitateCarryDiv: Levitate carries 50% more
 	levitateCarryDiv  = 2
+	// Combat Maneuvering (skill 10): each rank adds this many pounds before the
+	// struggle and too-heavy messages. LEGENDS.DOC gives the +5 lb per rank
+	// against combat fatigue and says it doesn't change overall capacity; the
+	// game owner chose to apply it to the carry limit.
+	cmCarryPerRank = 5
+	// overloadMoveFatigue is what each move costs a player carrying more than
+	// their capacity.
+	overloadMoveFatigue = 1
 )
 
 // carryCapacity is how many pounds p can carry.
@@ -43,7 +51,22 @@ func carryCapacity(p *Player) int {
 	if p.ActivePsi[2] { // Levitate
 		c = c * levitateCarryMult / levitateCarryDiv
 	}
-	return c
+	return c + p.Skills[cmSkillID]*cmCarryPerRank
+}
+
+const cmSkillID = 10 // Combat Maneuvering
+
+// overloadedMoveBlock charges an overloaded player the fatigue for one move.
+// It returns a refusal when they have no fatigue left to spend, else "".
+func (e *GameEngine) overloadedMoveBlock(p *Player) string {
+	if p.IsGM || e.playerLoad(p) <= carryCapacity(p) {
+		return ""
+	}
+	if p.Fatigue < overloadMoveFatigue {
+		return "You are too exhausted to move under the weight of all your equipment."
+	}
+	p.Fatigue -= overloadMoveFatigue
+	return ""
 }
 
 // playerLoad is the weight p carries: inventory, worn and held items, and

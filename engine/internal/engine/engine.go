@@ -586,7 +586,7 @@ type CommandResult struct {
 	// TelepathyMsg: telepathy message to send to telepathy-enabled players.
 	TelepathyMsg    string `json:"-"`
 	TelepathySender string `json:"-"`
-	// CantMsg: thieves' cant — delivered only to players with Stealth/Legerdemain.
+	// CantMsg: thieves' cant — delivered only to players with Legerdemain 6+ (CanCant).
 	CantMsg    string `json:"-"`
 	CantSender string `json:"-"`
 	// TargetNotFound: set by a spell-cast handler when it couldn't resolve a
@@ -604,6 +604,10 @@ type CommandResult struct {
 	// never sees a definitive "Success!" contradicted by a resist message
 	// right after it.
 	Resisted bool `json:"-"`
+	// SpellNoEffect: the spell went off but did nothing (a cure on someone not
+	// afflicted, a heal at full health, an undead-only spell on the living), so
+	// it earns no alignment shift (spellAlignmentShift).
+	SpellNoEffect bool `json:"-"`
 	// LogEvent: optional event to log (type, detail).
 	LogEventType   string `json:"-"`
 	LogEventDetail string `json:"-"`
@@ -816,6 +820,10 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 				verb, thirdVerb = "snarl", "snarls"
 			}
 		}
+		// An undead ghoul (Raise Undead) rasps instead of saying.
+		if player.speaksAsGhoul() && thirdVerb == "says" {
+			verb, thirdVerb = "rasp", "rasps"
+		}
 		// An unemoted mechanoid intones everything — statements, questions and
 		// exclamations alike (GM updates #22; captures: Warsprite intones, "do we
 		// have any other kind ?") — overriding any custom speech pattern.
@@ -868,6 +876,7 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 					e.scheduleScriptSegments(player, sc.DeferredSegments)
 				}
 			}
+			e.sellPolicyOnRequest(ctx, player, msg, result)
 			return result
 		}
 		roomLine := fmt.Sprintf("%s %s, \"%s\"", player.DisplayNameCap(), thirdVerb, msg)
@@ -915,6 +924,7 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 				e.scheduleScriptSegments(player, sc.DeferredSegments)
 			}
 		}
+		e.sellPolicyOnRequest(ctx, player, msg, result)
 		return result
 	}
 

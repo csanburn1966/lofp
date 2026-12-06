@@ -192,7 +192,7 @@ func (e *GameEngine) castWitherLimb(player *Player, spell *SpellDef, args []stri
 	}
 	if def.Discorporate || undeadTier(def) > 0 || len(can) == 0 {
 		line := fmt.Sprintf("%s%s seems unaffected.", capArticle(article), name)
-		return &CommandResult{Messages: []string{gestureSelf, line}, RoomBroadcast: []string{gestureRoom, line}}
+		return &CommandResult{Messages: []string{gestureSelf, line}, RoomBroadcast: []string{gestureRoom, line}, SpellNoEffect: true}
 	}
 	if magicResisted(player, castRoll, castChance, def.MagicResist) {
 		line := fmt.Sprintf("The %s resists the spell!", name)

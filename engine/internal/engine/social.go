@@ -309,6 +309,9 @@ func (e *GameEngine) doSayTo(player *Player, args []string, rawInput string) *Co
 		return &CommandResult{Messages: []string{"Say what to whom?"}}
 	}
 	verb, thirdVerb := "say", "says"
+	if player.speaksAsGhoul() {
+		verb, thirdVerb = "rasp", "rasps"
+	}
 	if player.IsUnemoted() {
 		verb, thirdVerb = "intone", "intones"
 	}
@@ -1259,8 +1262,7 @@ func (e *GameEngine) doCant(player *Player, args []string, rawInput string) *Com
 	if len(args) == 0 {
 		return &CommandResult{Messages: []string{"Cant what?"}}
 	}
-	// Requires Legerdemain (skill 21) rank 6+ or Stealth (skill 5)
-	if player.Skills[21] < 6 && player.Skills[5] < 1 && !player.IsGM {
+	if !CanCant(player) {
 		return &CommandResult{Messages: []string{"You don't know how to speak in cant."}}
 	}
 	// Keep the speaker's original case (args arrive upper-cased).
@@ -1275,6 +1277,12 @@ func (e *GameEngine) doCant(player *Player, args []string, rawInput string) *Com
 		CantMsg:    text,
 		CantSender: player.FirstName,
 	}
+}
+
+// CanCant reports whether p can speak and understand thieves' cant: LEGENDS.DOC
+// requires Legerdemain (skill 21) to rank 6 to send and receive it.
+func CanCant(p *Player) bool {
+	return p != nil && (p.IsGM || p.Skills[21] >= 6)
 }
 
 func (e *GameEngine) doSpeech(ctx context.Context, player *Player, args []string, rawInput string) *CommandResult {

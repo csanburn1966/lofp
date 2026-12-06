@@ -1132,7 +1132,7 @@ func (s *Server) dispatchCommandResult(session *Session, result *engine.CommandR
 		}
 		s.mu.RUnlock()
 	}
-	// Cant broadcast (thieves' cant — only to players with Stealth or Legerdemain 6+)
+	// Cant broadcast (thieves' cant — only to players with Legerdemain 6+)
 	if result.CantMsg != "" {
 		cantLines := []string{
 			fmt.Sprintf("%s cants, \"%s\"", result.CantSender, result.CantMsg),
@@ -1145,7 +1145,7 @@ func (s *Server) dispatchCommandResult(session *Session, result *engine.CommandR
 			if sess.Player.RoomNumber != session.Player.RoomNumber {
 				continue
 			}
-			if sess.Player.Skills[21] >= 6 || sess.Player.Skills[5] >= 1 || sess.Player.IsGM {
+			if engine.CanCant(sess.Player) {
 				s.sendBroadcast(sess, cantLines)
 			}
 		}

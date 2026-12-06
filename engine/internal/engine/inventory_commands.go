@@ -1040,6 +1040,7 @@ func (e *GameEngine) doStatus(player *Player) *CommandResult {
 		fmt.Sprintf("Quickness: %-3d  Constitution: %-3d  Strength: %-3d  Agility: %-3d", player.Quickness, player.Constitution, player.Strength, player.Agility),
 		fmt.Sprintf("Willpower: %-3d  Perception: %-3d  Empathy: %-3d", player.Willpower, player.Perception, player.Empathy),
 		fmt.Sprintf("Age: %-3d  Height: %d'%d  Weight: %-3d  Load: %d", player.Age, heightFeet, heightInches, player.Weight, loadWeight),
+		fmt.Sprintf("Eternity, Inc. policies: %d", policyCount(player)),
 		"",
 	)
 
@@ -1179,14 +1180,14 @@ func (e *GameEngine) doWield(ctx context.Context, player *Player, args []string)
 		// main-gauche) when the main hand already holds a weapon: Chandra's
 		// capture wields one beside a dagger with no Two Weapon skill.
 		shieldGrip := isWeapon(itemDef.Type) && containsFlag(itemDef.Flags, "SHIELDGRIP") &&
-			player.Wielded != nil && itemDef.Type != "TWOHAND_WEAPON"
+			player.Wielded != nil && !needsBothHands(itemDef)
 		if itemDef.Type == "SHIELD" || shieldGrip {
 			if msg := witheredArmMessage(player); msg != "" {
 				return &CommandResult{Messages: []string{msg}}
 			}
 			if player.Wielded != nil {
 				mainDef := e.items[player.Wielded.Archetype]
-				if mainDef != nil && mainDef.Type == "TWOHAND_WEAPON" {
+				if needsBothHands(mainDef) {
 					return &CommandResult{Messages: []string{"You need both hands to wield your current weapon."}}
 				}
 			}
@@ -1236,13 +1237,33 @@ func (e *GameEngine) doWield(ctx context.Context, player *Player, args []string)
 			return &CommandResult{Messages: []string{"You can't wield that."}}
 		}
 
+		// A two-handed weapon (polearm, missile weapon, TWOHAND_WEAPON) needs the
+		// off hand empty.
+		if needsBothHands(itemDef) && player.OffHand != nil {
+			offName := "your off-hand item"
+			if offDef := e.items[player.OffHand.Archetype]; offDef != nil {
+				offName = e.formatItemName(offDef, player.OffHand.Adj1, player.OffHand.Adj2, player.OffHand.Adj3, player.OffHand.Tail)
+			}
+			return &CommandResult{Messages: []string{fmt.Sprintf("You need both hands free to wield that. Unwield %s first.", offName)}}
+		}
+
 		// Main hand occupied — check Two Weapons skill for off-hand option
+		var pairNote string
 		if player.Wielded != nil {
 			mainDef := e.items[player.Wielded.Archetype]
-			if mainDef != nil && mainDef.Type == "TWOHAND_WEAPON" {
+			if needsBothHands(mainDef) {
 				return &CommandResult{Messages: []string{"You're using both hands to wield your current weapon."}}
 			}
 			twoWepSkill := player.Skills[1]
+			// Weapons that can't be paired just replace the main-hand weapon.
+			if twoWepSkill > 0 && !twoWeaponPairAllowed(mainDef, itemDef) {
+				group, barred := barredFromTwoWeapons(itemDef)
+				if !barred {
+					group, _ = barredFromTwoWeapons(mainDef)
+				}
+				pairNote = fmt.Sprintf("(%s can't be used with the Two Weapons skill.)", group)
+				twoWepSkill = 0
+			}
 			if twoWepSkill > 0 {
 				mainWeight := 0
 				if mainDef != nil {
@@ -1279,8 +1300,12 @@ func (e *GameEngine) doWield(ctx context.Context, player *Player, args []string)
 		player.Wielded = &wielded
 		e.SavePlayer(ctx, player)
 		fullName := e.formatItemName(itemDef, ii.Adj1, ii.Adj2, ii.Adj3, ii.Tail)
+		msgs := append([]string{fmt.Sprintf("You wield %s.", fullName)}, e.damagedWeaponWarning(itemDef, &wielded)...)
+		if pairNote != "" {
+			msgs = append(msgs, pairNote)
+		}
 		return &CommandResult{
-			Messages:      append([]string{fmt.Sprintf("You wield %s.", fullName)}, e.damagedWeaponWarning(itemDef, &wielded)...),
+			Messages:      msgs,
 			RoomBroadcast: []string{fmt.Sprintf("%s wields %s.", player.DisplayNameCap(), fullName)},
 		}
 	}
@@ -2698,6 +2723,9 @@ func (e *GameEngine) doBuy(ctx context.Context, player *Player, args []string) *
 		return &CommandResult{Messages: []string{"Buy what?"}}
 	}
 	target := strings.ToLower(strings.Join(args, " "))
+	if isPolicyItem(target) && player.RoomNumber == eternityOfficeRoom {
+		return e.buyPolicy(ctx, player)
+	}
 	target, ordSkip := parseOrdinal(target)
 	skip := ordSkip
 	room := e.rooms[player.RoomNumber]

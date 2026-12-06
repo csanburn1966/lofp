@@ -719,6 +719,11 @@ func shieldDefenseBonus(player *Player, items map[int]*gameworld.ItemDef) int {
 	if def == nil {
 		return 0
 	}
+	// A shield held beside a two-handed weapon (from before that was refused)
+	// gives nothing.
+	if player.Wielded != nil && needsBothHands(items[player.Wielded.Archetype]) {
+		return 0
+	}
 	if def.Type == "SHIELD" {
 		return def.Parameter1
 	}
@@ -1494,7 +1499,12 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 	isTwoWeapon := false
 	if player.OffHand != nil {
 		offHandDef = e.items[player.OffHand.Archetype]
-		if offHandDef != nil && isWeapon(offHandDef.Type) && player.Skills[1] > 0 {
+		var mainDef *gameworld.ItemDef
+		if player.Wielded != nil {
+			mainDef = e.items[player.Wielded.Archetype]
+		}
+		if offHandDef != nil && isWeapon(offHandDef.Type) && player.Skills[1] > 0 &&
+			twoWeaponPairAllowed(mainDef, offHandDef) {
 			isTwoWeapon = true
 		}
 	}
@@ -3362,40 +3372,73 @@ func (e *GameEngine) doDepart(player *Player) *CommandResult {
 	if !player.Dead {
 		return &CommandResult{Messages: []string{"You are not dead."}}
 	}
+	if player.Jailed { // Eternity, Inc. won't take someone out of the Lockup (LAWKEEP.SCR)
+		player.Dead = false
+		player.Unconscious = false
+		player.Position = 0
+		player.Bleeding = false
+		player.BodyPoints = max(1, player.MaxBodyPoints/4)
+		return &CommandResult{Messages: []string{"You will your spirit to depart your body, but Eternity, Inc. will not take someone from the Lockup. You wake in your cell."}}
+	}
+	ctx := context.Background()
+	fromRoom := player.RoomNumber
+	room := e.rooms[fromRoom]
+
+	// The room's own IFPREVERB/IFVERB DEPART -1 may refuse (the Bang! Arena, the
+	// Deep Realms crypt, the albescent claws in CHASSO.SCR).
+	if room != nil {
+		if sc := e.RunRoomVerbScripts(player, room, "DEPART"); sc.Blocked {
+			if len(sc.Messages) == 0 {
+				sc.Messages = []string{"You cannot depart from here."}
+			}
+			return &CommandResult{Messages: sc.Messages, RoomBroadcast: sc.RoomMsgs, GMBroadcast: sc.GMMsgs}
+		}
+	}
+	dest, ok := e.departDestination(room)
+	if !ok {
+		return &CommandResult{Messages: []string{"You will your spirit to depart, but nothing answers. No one can retrieve you from here."}}
+	}
+	// Eternity, Inc. takes only its policyholders.
+	var policyMsg string
+	if dest == eternityWaitingRoom {
+		if policyCount(player) < 1 {
+			return &CommandResult{Messages: []string{
+				"You will your spirit to depart, but Eternity, Inc. has no policy on file for you.",
+				"You must wait for someone to raise you. Policies are sold at Eternity, Inc. in Fayd.",
+			}}
+		}
+		setPolicyCount(player, policyCount(player)-1)
+		policyMsg = fmt.Sprintf("You have %d policies left.", policyCount(player))
+	}
 
 	player.Dead = false
 	player.Unconscious = false
 	player.Position = 0
 	player.Bleeding = false
-	if player.Jailed { // Eternity, Inc. won't take someone out of the Lockup (LAWKEEP.SCR)
-		player.BodyPoints = max(1, player.MaxBodyPoints/4)
-		return &CommandResult{Messages: []string{"You will your spirit to depart your body, but Eternity, Inc. will not take someone from the Lockup. You wake in your cell."}}
-	}
 	player.Stunned = false
 	player.Poisoned = false
 	player.PoisonLevel = 0
 	player.Diseased = false
 	player.DiseaseLevel = 0
-
-	player.BodyPoints = player.MaxBodyPoints / 4
-	if player.BodyPoints < 1 {
-		player.BodyPoints = 1
-	}
-
-	// Send to bump/depart room (201 City Gate), not start room (3950 tutorial)
-	if e.departRoom > 0 {
-		player.RoomNumber = e.departRoom
-	} else {
-		player.RoomNumber = e.startRoom
-	}
+	// An undead ghoul (Raise Undead) keeps the Undead flag: Eternity restores
+	// them as they were.
+	player.BodyPoints = max(1, player.MaxBodyPoints/4)
+	player.LastDepartRoom = fromRoom
+	player.RoomNumber = dest
 
 	result := e.doLook(player)
 	result.Messages = append([]string{
 		"Your spirit coalesces and you feel the sensation of being pulled back into the world...",
 		"",
 	}, result.Messages...)
+	if policyMsg != "" {
+		result.Messages = append(result.Messages, policyMsg)
+	}
 	result.RoomBroadcast = []string{fmt.Sprintf("%s's spirit has returned from Eternity.", player.DisplayName())}
-
+	if destRoom := e.rooms[dest]; destRoom != nil {
+		e.applyEntryScripts(ctx, player, destRoom, result)
+	}
+	e.SavePlayer(ctx, player)
 	return result
 }
 

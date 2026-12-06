@@ -135,6 +135,7 @@ func (e *GameEngine) CreateNewPlayer(ctx context.Context, firstName, lastName st
 		player.AccountID = accountID[0]
 	}
 
+	grantFreePolicies(player) // LEGENDS.DOC: "new citizens begin with five free treatments"
 	if e.db != nil {
 		coll := e.db.Collection("players")
 		res, err := coll.InsertOne(ctx, player)
@@ -218,6 +219,11 @@ func (e *GameEngine) LoadPlayer(ctx context.Context, firstName, lastName string)
 	}
 	// CyberTech purchases made before implants were installed (cyberware.go).
 	if e.migrateCyberwareItems(&player) {
+		needsSave = true
+	}
+	// Eternity, Inc.'s five free treatments for characters made before
+	// insurance was enforced (insurance.go).
+	if grantFreePolicies(&player) {
 		needsSave = true
 	}
 	if needsSave {

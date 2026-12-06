@@ -221,6 +221,7 @@ func init() {
 		{ID: 347, Name: "Divine Blessing", School: "Necromancy", Level: 10, ManaCost: 12, CastTime: 3, Effect: "buff"},
 		{ID: 354, Name: "Rorin's Fire", School: "Necromancy", Level: 17, ManaCost: 22, CastTime: 3, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: "heat"},
 		{ID: 305, Name: "Breath of Life", School: "Necromancy", Level: 14, ManaCost: 14, CastTime: 5, Effect: "utility"},
+		{ID: 352, Name: "Raise Undead", School: "Necromancy", Level: 23, ManaCost: 23, CastTime: 5, Effect: "utility"}, // castRaiseUndead
 		{ID: 306, Name: "Animate Skeleton", School: "Necromancy", Level: 6, ManaCost: 6, CastTime: 5, Effect: "utility"},
 		{ID: 307, Name: "Animate Zombie", School: "Necromancy", Level: 10, ManaCost: 10, CastTime: 5, Effect: "utility"},
 		{ID: 308, Name: "Control Undead I", School: "Necromancy", Level: 7, ManaCost: 7, CastTime: 4, Effect: "utility"},
@@ -1396,6 +1397,8 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 			result = e.castIdentifySpell(player, args)
 		case 305: // Breath of Life
 			result = e.castBreathOfLife(ctx, player, args)
+		case raiseUndeadSpellID: // Raise Undead
+			result = e.castRaiseUndead(ctx, player, args)
 		case 213: // Bend Space I
 			result = e.castBendSpaceI(ctx, player, args)
 		case 222: // Bend Space II
@@ -1468,6 +1471,10 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 	// spell successfully casting and then separately being resisted.
 	if result.Resisted {
 		successMsg = fmt.Sprintf("[Success: %d%%, Roll %d] Failure.", castChance, castRoll)
+	} else if !result.SpellNoEffect {
+		if msg := spellAlignmentShift(player, spell.ID); msg != "" {
+			result.Messages = append(result.Messages, msg)
+		}
 	}
 
 	// Prepend success roll message — insert right after the opening gesture line if
@@ -1775,6 +1782,7 @@ func (e *GameEngine) castDamageSpell(player *Player, spell *SpellDef, args []str
 		return &CommandResult{
 			Messages:      []string{fmt.Sprintf("You gesture and cast %s at a %s, but it has no effect — only the undead are vulnerable to this magic!", spell.Name, name)},
 			RoomBroadcast: []string{fmt.Sprintf("%s casts %s at a %s, but nothing happens.", player.DisplayName(), spell.Name, name)},
+			SpellNoEffect: true,
 		}
 	}
 
@@ -2198,6 +2206,53 @@ func (e *GameEngine) castChainLightningSpell(player *Player, spell *SpellDef, ar
 	return &CommandResult{Messages: msgs, RoomBroadcast: roomMsgs}
 }
 
+// necromancyAlignment is the game owner's table of necromancy spells that may
+// shift the caster's alignment each time one takes effect: the chance is 1 in
+// odds, and step is the shift. Fayd's laws (3SYSOP.SC6) call creating and
+// controlling undead "Major DARK Necromancy"; the cures and the spells that
+// destroy undead are their opposites. Body Destruction and Wail of the Banshee
+// (darkNecromancyCurse), Body Restoration (castHealSpell) and Breath of Life
+// (castBreathOfLife) have their own handling. Summon Spectral Warrior and Speak
+// With Dead are neutral: good necromancers used both.
+var necromancyAlignment = map[int]struct{ odds, step int }{
+	306: {100, -1}, // Animate Skeleton
+	307: {100, -1}, // Animate Zombie
+	336: {50, -1},  // Wight Animation
+	308: {50, -1},  // Control Undead I
+	309: {50, -1},  // Control Undead II
+	310: {50, -1},  // Control Undead III
+	320: {50, -1},  // Contagion
+	321: {50, -1},  // Poison
+	351: {50, -1},  // Wither Limb
+	322: {50, -1},  // Death Scythe
+	301: {50, 1},   // Turn Undead I
+	302: {50, 1},   // Turn Undead II
+	304: {50, 1},   // Turn Undead III
+	339: {50, 1},   // Destroy Undead I
+	340: {50, 1},   // Destroy Undead II
+	341: {50, 1},   // Destroy Undead III
+	303: {50, 1},   // Cure Poison
+	319: {50, 1},   // Cure Disease
+	343: {50, 1},   // Regeneration
+}
+
+// alignmentRoll is rand.Intn, swappable in tests.
+var alignmentRoll = rand.Intn
+
+// spellAlignmentShift rolls necromancyAlignment for a spell that took effect
+// and returns the caster's message when the shift lands, else "".
+func spellAlignmentShift(player *Player, spellID int) string {
+	a, ok := necromancyAlignment[spellID]
+	if !ok || alignmentRoll(a.odds) != 0 {
+		return ""
+	}
+	player.Alignment += a.step
+	if a.step < 0 {
+		return "You sense the displeasure of the gods as you call upon the forces of death."
+	}
+	return "You sense the pleasure of the gods as you call upon the forces of life."
+}
+
 // darkNecromancyCurse applies the alignment cost of Body Destruction I/II/III
 // (313/314/315) and Wail of the Banshee (312) — the "Minor Dark Necromancy"
 // spells per the Fayd warrant list (3SYSOP.SC6). They call upon the forces of
@@ -2551,6 +2606,7 @@ func (e *GameEngine) castHealSpell(ctx context.Context, player *Player, spell *S
 			return &CommandResult{
 				Messages:      []string{fmt.Sprintf("You gesture and cast %s on yourself, but you are already at full health.", spell.Name)},
 				RoomBroadcast: []string{fmt.Sprintf("%s gestures and casts %s.", player.DisplayName(), spell.Name)},
+				SpellNoEffect: true,
 			}
 		}
 		return &CommandResult{
@@ -2558,6 +2614,7 @@ func (e *GameEngine) castHealSpell(ctx context.Context, player *Player, spell *S
 			RoomBroadcast: []string{fmt.Sprintf("%s gestures and casts %s on %s.", player.DisplayName(), spell.Name, targetName)},
 			TargetName:    target.FirstName,
 			TargetMsg:     []string{fmt.Sprintf("%s casts %s on you, but you are already at full health.", player.FirstName, spell.Name)},
+			SpellNoEffect: true,
 		}
 	}
 
@@ -2726,10 +2783,11 @@ func (e *GameEngine) castCureSpell(player *Player, spell *SpellDef, args []strin
 
 	if !check(target) {
 		if target == player {
-			return &CommandResult{Messages: []string{fmt.Sprintf("You gesture and cast %s, but you are not %s.", spell.Name, condition)}}
+			return &CommandResult{Messages: []string{fmt.Sprintf("You gesture and cast %s, but you are not %s.", spell.Name, condition)}, SpellNoEffect: true}
 		}
 		return &CommandResult{
 			Messages: []string{fmt.Sprintf("You gesture and cast %s on %s, but %s is not %s.", spell.Name, targetName, targetName, condition)},
+			SpellNoEffect: true,
 		}
 	}
 	clear(target)
@@ -2770,6 +2828,10 @@ func (e *GameEngine) castBreathOfLife(ctx context.Context, player *Player, args 
 	if target.BodyPoints > target.MaxBodyPoints {
 		target.BodyPoints = target.MaxBodyPoints
 	}
+	// Breath of Life brings an undead ghoul (Raise Undead) back as the living
+	// member of their own race. Only the Undead flag goes: Race was never changed.
+	wasGhoul := target.Undead
+	target.Undead = false
 	e.SavePlayer(ctx, target)
 
 	// Breath of Life calls upon the forces of life just as Body Restoration does, but
@@ -2788,9 +2850,71 @@ func (e *GameEngine) castBreathOfLife(ctx context.Context, player *Player, args 
 			fmt.Sprintf("A few seconds later, %s rises from death!", target.FirstName),
 		},
 		TargetName: target.FirstName,
+		TargetMsg:   breathOfLifeTargetMsgs(player, wasGhoul),
+		PlayerState: target,
+	}
+}
+
+func breathOfLifeTargetMsgs(caster *Player, wasGhoul bool) []string {
+	msgs := []string{
+		fmt.Sprintf("%s kneels down and lays hands upon your body, chanting words of power.", caster.FirstName),
+		"You feel a sudden rush of vitality pull you back from the void!",
+	}
+	if wasGhoul {
+		msgs = append(msgs, "Warm blood courses through you once more. You are no longer undead.")
+	}
+	return msgs
+}
+
+// castRaiseUndead handles Raise Undead (352, Necromancy level 23; spells.html,
+// LEGENDS.DOC). Cast at a dead player's body, it raises them as an undead ghoul:
+// the Undead flag, which carries every undead trait (Player.IsUndead) and makes
+// their speech rasp, while their Race stays as it was so Breath of Life can later
+// return them to life as themselves. A ghoul killed again needs another Raise
+// Undead to rise undead. The dark mirror of Breath of Life, so it costs the
+// caster 2 alignment as that spell gives 2.
+func (e *GameEngine) castRaiseUndead(ctx context.Context, player *Player, args []string) *CommandResult {
+	if len(args) == 0 {
+		return &CommandResult{Messages: []string{"Cast Raise Undead on whom? Specify a dead player's body."}, TargetNotFound: true}
+	}
+	target := e.findPlayerInRoom(player, strings.ToLower(strings.Join(args, " ")))
+	if target == nil {
+		return &CommandResult{Messages: []string{"You don't see that here."}, TargetNotFound: true}
+	}
+	if !target.Dead {
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s is not dead.", target.FirstName)}, SpellNoEffect: true}
+	}
+
+	target.Dead = false
+	target.Unconscious = false
+	target.Undead = true
+	target.BodyPoints = rand.Intn(10) + 1
+	if target.BodyPoints > target.MaxBodyPoints {
+		target.BodyPoints = target.MaxBodyPoints
+	}
+	// The undead don't bleed, sicken or stay poisoned.
+	target.Bleeding = false
+	target.Poisoned, target.PoisonLevel = false, 0
+	target.Diseased, target.DiseaseLevel = false, 0
+	e.SavePlayer(ctx, target)
+
+	player.Alignment -= 2
+
+	return &CommandResult{
+		Messages: []string{
+			fmt.Sprintf("You kneel over %s's body and intone the words of unlife.", target.FirstName),
+			"A cold, dark force flows through you and into the corpse.",
+			fmt.Sprintf("A few seconds later, %s lurches to %s feet, an undead ghoul!", target.FirstName, target.Possessive()),
+			"You sense the displeasure of the gods as you call upon the forces of death.",
+		},
+		RoomBroadcast: []string{
+			fmt.Sprintf("%s kneels over %s's body and intones a chilling chant.", player.FirstName, target.FirstName),
+			fmt.Sprintf("A few seconds later, %s lurches to %s feet, an undead ghoul!", target.FirstName, target.Possessive()),
+		},
+		TargetName: target.FirstName,
 		TargetMsg: []string{
-			fmt.Sprintf("%s kneels down and lays hands upon your body, chanting words of power.", player.FirstName),
-			"You feel a sudden rush of vitality pull you back from the void!",
+			fmt.Sprintf("%s kneels over your body, chanting words of unlife.", player.FirstName),
+			"A cold, dark force drags you back from the void. Your body rises, but your heart does not beat. You are undead.",
 		},
 		PlayerState: target,
 	}

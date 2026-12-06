@@ -91,6 +91,9 @@ func (e *GameEngine) doMove(ctx context.Context, player *Player, dir string) *Co
 		dirName = strings.ToLower(dir)
 	}
 
+	if msg := e.overloadedMoveBlock(player); msg != "" {
+		return &CommandResult{Messages: []string{msg}}
+	}
 	player.RoomNumber = destNum
 	player.Submitting = false // moving clears submit state
 	e.disengageCombat(player) // moving clears any non-melee combat lock
@@ -782,6 +785,9 @@ func (e *GameEngine) doGoPortal(ctx context.Context, player *Player, room *gamew
 		return &CommandResult{Messages: []string{fmt.Sprintf("[Wait %d seconds...]", remaining)}}
 	}
 	if msg := e.meleeBlockMessage(player); msg != "" {
+		return &CommandResult{Messages: []string{msg}}
+	}
+	if msg := e.overloadedMoveBlock(player); msg != "" {
 		return &CommandResult{Messages: []string{msg}}
 	}
 	// Capture room before running scripts — MOVE in scripts can change player.RoomNumber directly.

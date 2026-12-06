@@ -114,6 +114,10 @@ type InventoryItem struct {
 	// vessel, whose own Val1 and Val5 mean other things (potion_scripts.go).
 	PotionVal1 int `bson:"potionVal1,omitempty" json:"potionVal1,omitempty"`
 	PotionVal5 int `bson:"potionVal5,omitempty" json:"potionVal5,omitempty"`
+	// EssenceCharges is the jeweler's "essence" in a freshly made spell-holding
+	// item (LEGENDS.DOC, Jeweler): extra charges Enchant an Item adds when it
+	// first charges the item, then cleared (jewelerEssenceCharges).
+	EssenceCharges int `bson:"essenceCharges,omitempty" json:"essenceCharges,omitempty"`
 	// ItemBits holds the 0-19 boolean flags documented as ITEMBIT(#) in MANUAL.DOC — a
 	// per-instance bitmask distinct from VAL1-5 (each of which already has its own
 	// documented meaning; see project_item_val_fields memory). Bit N corresponds to
@@ -282,6 +286,11 @@ type Player struct {
 	Sleeping          bool      `bson:"sleeping,omitempty" json:"sleeping,omitempty"`
 	Submitting        bool      `bson:"submitting,omitempty" json:"submitting,omitempty"`
 	Undead            bool      `bson:"undead,omitempty" json:"undead,omitempty"`
+	// FreePoliciesGranted: this character has had LEGENDS.DOC's five free Eternity,
+	// Inc. treatments (insurance.go). The policy count itself is INTNUM122.
+	FreePoliciesGranted bool `bson:"freePoliciesGranted,omitempty" json:"freePoliciesGranted,omitempty"`
+	// LastDepartRoom is the room the player last DEPARTed from (script DEPARTROOM).
+	LastDepartRoom int `bson:"lastDepartRoom,omitempty" json:"lastDepartRoom,omitempty"`
 	WolfForm          bool      `bson:"wolfForm,omitempty" json:"wolfForm,omitempty"`
 	SlimeForm         bool      `bson:"slimeForm,omitempty" json:"slimeForm,omitempty"`
 	MistForm          bool      `bson:"mistForm,omitempty" json:"mistForm,omitempty"`
@@ -951,6 +960,14 @@ func (p *Player) RaceName() string {
 // healing magic sears them, and undead-only spells work for them.
 func (p *Player) IsUndead() bool {
 	return p.Undead || p.Race == RaceUndead || p.Race == RaceVampire
+}
+
+// speaksAsGhoul reports whether p's plain speech is a rasp: a player raised as
+// an undead ghoul (Raise Undead), or one whose race is Undead. Vampires speak
+// normally. Wolf form, an unemoted mechanoid and a GM-set speech pattern still
+// take precedence where they apply.
+func (p *Player) speaksAsGhoul() bool {
+	return p.Undead || p.Race == RaceUndead
 }
 
 // RaceNameByID returns the race name for a given race ID.

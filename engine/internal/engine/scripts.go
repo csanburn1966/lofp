@@ -2162,7 +2162,9 @@ func (sc *ScriptContext) getVar(name string) int {
 		}
 		return 0
 	case "DEPARTROOM":
-		return 0 // TODO: track last departure room
+		// GMSCRIPT.DOC: "the last room the character departed" — from, as the
+		// depart rooms use it (EDDIE/DEEP1/ASTRAL: their corpse vanishes there).
+		return sc.Player.LastDepartRoom
 	case "WEALTH1", "WEALTH2", "WEALTH3", "WEALTH4", "WEALTH5", "WEALTH6", "WEALTH7", "WEALTH8", "WEALTH9":
 		// GMSCRIPT.DOC: "WEALTH1..WEALTH9 — the amount of wealth they have of a
 		// particular type" — money type n, i.e. MONEYDEF n (currency.go). Plain
@@ -3223,6 +3225,15 @@ func (sc *ScriptContext) doRoutine(args []string) {
 	}
 	if routineNum != 1 && routineNum != 2 {
 		return
+	}
+	// LEGENDS.DOC, Spellcraft: its "rudimentary incantations and gestures ...
+	// allow someone to use magical items such as wands". Game owner: wands and
+	// rods need it; amulets, rings and other magic jewelry don't.
+	if sc.ItemDef != nil && sc.Engine != nil && sc.Player != nil && !sc.Player.IsGM && sc.Player.Skills[23] < 1 {
+		if noun := sc.Engine.getItemNounName(sc.ItemDef); noun == "wand" || noun == "rod" {
+			sc.Messages = append(sc.Messages, fmt.Sprintf("Without training in Spellcraft, you cannot call forth the magic of the %s.", noun))
+			return
+		}
 	}
 
 	spellID := sc.ItemRef.Val3

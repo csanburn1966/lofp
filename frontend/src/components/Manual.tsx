@@ -1094,7 +1094,7 @@ Wolfling      30-100  40-110  40-110   30-100  40-110  30-100   30-100`}</pre>
 
               <SkillEntry name="Legerdemain" cost="12/4">
                 Sleight of hand, picking pockets and shoplifting. Higher levels improve
-                ability to determine item worth.
+                ability to determine item worth. CANT needs rank 6. Prerequisite: Stealth.
               </SkillEntry>
 
               <SkillEntry name="Lockpicking" cost="10/4">
@@ -1547,7 +1547,10 @@ gaze  glare  scowl  furrow (brow)  sing  recite  pace  comfort`}</pre>
               </p>
               <p>
                 If not raised, you may <span className="text-amber-300">DEPART</span>. Eternity, Inc. will restore you
-                (new citizens begin with five free treatments). Biological forms are
+                (new citizens begin with five free treatments). Each DEPART to Eternity uses one
+                policy; buy more at their offices in Fayd by saying "I want to buy a policy" or
+                with BUY POLICY. Each costs 100 gold crowns more than the last, and you may hold
+                five at most. STAT shows how many you have. Biological forms are
                 cloned; ephemerals are reintegrated; mechanoids are repaired. Your
                 possessions are returned.
               </p>

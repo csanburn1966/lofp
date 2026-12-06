@@ -233,6 +233,9 @@ func (e *GameEngine) castEnchantItemSpell(player *Player, spell *SpellDef, args 
 	if charges < 1 {
 		charges = 1
 	}
+	// A jeweler-made item adds the essence its maker left in it, once.
+	charges += item.EssenceCharges
+	item.EssenceCharges = 0
 	player.Mana = 0
 	player.Fatigue = 0
 	item.Val2 = charges

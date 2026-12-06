@@ -79,6 +79,7 @@ var SkillPrerequisites = map[int][]int{
 	27: {26},                        // Mind over Mind requires Psionics
 	28: {26},                        // Mind over Matter requires Psionics
 	34: {33},                        // Disguise requires Stealth
+	21: {33},                        // Legerdemain requires Stealth (house rule)
 	2:  {33},                        // Backstab requires Stealth (house rule; skills.txt lists none)
 }
 

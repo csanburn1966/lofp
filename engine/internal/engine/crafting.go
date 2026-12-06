@@ -3881,6 +3881,22 @@ func craftSkillRequirement(def *gameworld.ItemDef) (skillID int, skillName strin
 	return
 }
 
+// jewelerEssenceCharges rolls the bonus charges a jeweler's "essence" gives a
+// freshly made spell-holding item (LEGENDS.DOC, Jeweler: "a small amount of
+// magical power in the item that provides it with the initial charges available
+// should a powerful enchanter cast the Enchant an Item spell on it"). Game
+// owner's numbers: 5-10, plus 1 per 5 ranks of Jeweler, or 2 per 5 ranks on an
+// exceptional roll. An exceptional roll is 5% plus 1% per 5 ranks, at most 25%.
+func jewelerEssenceCharges(jewelerSkill int) (charges int, exceptional bool) {
+	steps := jewelerSkill / 5
+	exceptional = rand.Intn(100) < min(5+steps, 25)
+	perStep := 1
+	if exceptional {
+		perStep = 2
+	}
+	return 5 + rand.Intn(6) + steps*perStep, exceptional
+}
+
 // completeCraft creates the finished item for jewelry, weaving, or wood crafts and resets state.
 func (e *GameEngine) completeCraft(ctx context.Context, player *Player, completionMsg, broadcastMsg string) *CommandResult {
 	var craftDef *gameworld.ItemDef
@@ -3945,6 +3961,15 @@ func (e *GameEngine) completeCraft(ctx context.Context, player *Player, completi
 		Adj3:         player.CraftingAdj3,
 		CraftedValue: itemValue,
 	}
+	var essenceMsg string
+	if player.CraftingSkill == "jewelry" && isSpellHolderItem(craftDef) {
+		var exceptional bool
+		item.EssenceCharges, exceptional = jewelerEssenceCharges(player.Skills[0])
+		essenceMsg = "You sense a trace of your own essence lingering in your work."
+		if exceptional {
+			essenceMsg = "Your work is exceptional: a strong measure of your own essence flows into it."
+		}
+	}
 	if craftDef.Type == "AMMO" && craftDef.Parameter2 > 0 {
 		// Val3 = units in this freshly-crafted bundle — see the matching comment in
 		// doBuy. Without this, crafting arrows/bolts produced a "some arrows" stack
@@ -3967,7 +3992,11 @@ func (e *GameEngine) completeCraft(ctx context.Context, player *Player, completi
 	resetState()
 	e.SavePlayer(ctx, player)
 
-	msgs := []string{completionMsg, fmt.Sprintf("[Round: %d sec]", rt)}
+	msgs := []string{completionMsg}
+	if essenceMsg != "" {
+		msgs = append(msgs, essenceMsg)
+	}
+	msgs = append(msgs, fmt.Sprintf("[Round: %d sec]", rt))
 	if xpAward > 0 {
 		msgs = append(msgs, fmt.Sprintf("You have been awarded %d experience points.", xpAward))
 	}

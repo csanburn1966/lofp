@@ -305,12 +305,13 @@ func (e *GameEngine) castAfflictionSpell(player *Player, a *affliction, args []s
 	level := monsterAfflictionLevel(def, playerAfflictionSpellLevel(player))
 	if level < 1 {
 		line := fmt.Sprintf("%s%s seems unaffected.", capArticle(article), name)
-		return &CommandResult{Messages: []string{gestureSelf, line}, RoomBroadcast: []string{gestureRoom, line}}
+		return &CommandResult{Messages: []string{gestureSelf, line}, RoomBroadcast: []string{gestureRoom, line}, SpellNoEffect: true}
 	}
 	if !e.afflictMonster(inst.ID, a, level, player.FirstName) {
 		return &CommandResult{
 			Messages:      []string{gestureSelf, fmt.Sprintf("The %s already in %s%s is stronger than yours.", a.noun, article, name)},
 			RoomBroadcast: []string{gestureRoom},
+			SpellNoEffect: true,
 		}
 	}
 	line := fmt.Sprintf("%s%s is %s!", capArticle(article), name, a.adj)

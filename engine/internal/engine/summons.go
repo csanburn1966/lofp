@@ -16,7 +16,7 @@ import (
 // Summons a black cat (MNUMBER 7) or raven (MNUMBER 11) as the player's familiar.
 func (e *GameEngine) castSummonFamiliar(player *Player) *CommandResult {
 	if player.SummonedCreatureID != 0 {
-		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	mnumber := []int{7, 11}[rand.Intn(2)]
 	return e.spawnSummonedCreature(player, mnumber, true, "A shimmer of magical light coalesces into")
@@ -26,7 +26,7 @@ func (e *GameEngine) castSummonFamiliar(player *Player) *CommandResult {
 // Summons one of several small animals (cat, falcon, sparrow, owl, raven).
 func (e *GameEngine) castCallAnimal(player *Player) *CommandResult {
 	if player.SummonedCreatureID != 0 {
-		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	animalTypes := []int{7, 8, 9, 10, 11}
 	mnumber := animalTypes[rand.Intn(len(animalTypes))]
@@ -37,7 +37,7 @@ func (e *GameEngine) castCallAnimal(player *Player) *CommandResult {
 // Transforms a stick into a viper (MNUMBER 15) that serves the caster.
 func (e *GameEngine) castStickToSnake(player *Player) *CommandResult {
 	if player.SummonedCreatureID != 0 {
-		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	return e.spawnSummonedCreature(player, 15, true, "A stick nearby writhes and transforms into")
 }
@@ -46,7 +46,7 @@ func (e *GameEngine) castStickToSnake(player *Player) *CommandResult {
 // Reagents are consumed at PREPARE time; this function only needs to spawn.
 func (e *GameEngine) castSummonElemental(player *Player, spell *SpellDef) *CommandResult {
 	if player.SummonedCreatureID != 0 {
-		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	player.PreparedSpellReagentArch = 0
 
@@ -189,7 +189,7 @@ func (e *GameEngine) spawnSummonedCreature(player *Player, mnumber int, isFamili
 // control, exactly like a summoned elemental — permanent until dismissed.
 func (e *GameEngine) castAnimateUndead(player *Player, mnumber int, flavorPrefix string) *CommandResult {
 	if player.SummonedCreatureID != 0 {
-		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	return e.spawnSummonedCreature(player, mnumber, false, flavorPrefix)
 }
@@ -198,7 +198,7 @@ func (e *GameEngine) castAnimateUndead(player *Player, mnumber int, flavorPrefix
 // Requires ghoul dust (item 512 with Adj1 546) as a reagent, consumed at PREPARE time.
 func (e *GameEngine) castSummonSpectralWarrior(player *Player) *CommandResult {
 	if player.SummonedCreatureID != 0 {
-		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	player.PreparedSpellReagentArch = 0
 	return e.spawnSummonedCreature(player, 130, false, "Ghostly mist swirls and coalesces into")
@@ -209,7 +209,7 @@ func (e *GameEngine) castSummonSpectralWarrior(player *Player) *CommandResult {
 // lesser." Requires wight dust (item 512 with adjective 547), consumed at PREPARE time.
 func (e *GameEngine) castWightAnimation(player *Player) *CommandResult {
 	if player.SummonedCreatureID != 0 {
-		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	player.PreparedSpellReagentArch = 0
 	return e.spawnSummonedCreature(player, 53, false, "Grave dust swirls upward and knits itself into")
@@ -224,7 +224,7 @@ func (e *GameEngine) castWightAnimation(player *Player) *CommandResult {
 // lords. Control I takes class 3, Control II classes 3 and 2, Control III any undead.
 func (e *GameEngine) castControlUndead(player *Player, spell *SpellDef, args []string) *CommandResult {
 	if player.SummonedCreatureID != 0 {
-		return &CommandResult{Messages: []string{"You already have a summoned or controlled creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned or controlled creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	if len(args) == 0 {
 		return &CommandResult{Messages: []string{"Control which undead creature?"}, TargetNotFound: true}
@@ -235,13 +235,13 @@ func (e *GameEngine) castControlUndead(player *Player, spell *SpellDef, args []s
 		return &CommandResult{Messages: []string{fmt.Sprintf("You don't see '%s' here.", targetName)}, TargetNotFound: true}
 	}
 	if def.Race != 22 {
-		return &CommandResult{Messages: []string{"Your spell has no effect — that creature is not undead."}}
+		return &CommandResult{Messages: []string{"Your spell has no effect — that creature is not undead."}, SpellNoEffect: true}
 	}
 	if inst.IsSummoned {
-		return &CommandResult{Messages: []string{"That undead is already under someone's control."}}
+		return &CommandResult{Messages: []string{"That undead is already under someone's control."}, SpellNoEffect: true}
 	}
 	if undeadControlClass(def) < controlUndeadMinClass(spell.ID) {
-		return &CommandResult{Messages: []string{"This undead's malevolent will is too strong for you to dominate."}}
+		return &CommandResult{Messages: []string{"This undead's malevolent will is too strong for you to dominate."}, SpellNoEffect: true}
 	}
 
 	cname := strings.ToLower(FormatMonsterName(def, e.monAdjs))
@@ -335,7 +335,7 @@ func (e *GameEngine) castCommandSpell(player *Player, spell *SpellDef, args []st
 		return &CommandResult{Messages: []string{"This creature's will is too strong for you to dominate."}}
 	}
 	if player.SummonedCreatureID != 0 && !recasting {
-		return &CommandResult{Messages: []string{"You already have a summoned or controlled creature. Use COMMAND BEGONE to dismiss it first."}}
+		return &CommandResult{Messages: []string{"You already have a summoned or controlled creature. Use COMMAND BEGONE to dismiss it first."}, SpellNoEffect: true}
 	}
 	if inst.IsSummoned && !recasting {
 		return &CommandResult{Messages: []string{"That creature is already under someone's control."}}
