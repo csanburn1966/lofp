@@ -3195,7 +3195,7 @@ The ground is rocky, cracked and barren. Few plants can tolerate the harsh radia
 *DESCRIPTION_END
 EXIT N 2051
 EXIT NE 2054
-EXIT E 2054
+EXIT E 2057
 EXIT SE 2056
 EXIT S 2058
 EXIT SW 2055
@@ -3213,7 +3213,7 @@ The ground is rocky, cracked and barren. Few plants can tolerate the harsh radia
 EXIT N 2058
 EXIT NE 2057
 EXIT E 2056
-EXIT SE 2058
+EXIT SE 2053
 EXIT S 2050
 EXIT SW 2051
 EXIT W 2052
@@ -3229,7 +3229,7 @@ The ground is rocky, cracked and barren. Few plants can tolerate the harsh radia
 *DESCRIPTION_END
 EXIT N 2057
 EXIT NE 2054
-EXIT E 2015
+EXIT E 2051
 EXIT SE 2052
 EXIT S 2050
 EXIT SW 2053
