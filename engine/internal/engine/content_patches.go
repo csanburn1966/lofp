@@ -14,6 +14,54 @@ func (e *GameEngine) applyContentPatches() {
 	e.applyRoomXPatch()
 	e.applyIntNum3StatuePatch()
 	e.applyBrainFizzRoomXPatch()
+	e.applyFortuneCookieGMMsgPatch()
+}
+
+// applyFortuneCookieGMMsgPatch gives the fortune cookie (item 790) back its GM
+// messages. ITEM6.SCR's copy follows each fortune's ECHO PLAYER with
+// GMMSG %N's fortune is, "...", so GMs can see (or act on) what a player was
+// told. DEJOBAAN.SC1 redefines the item later in LEGENDS.CFG, which makes it the
+// copy that loads; it corrects the fortunes' spelling but has no GMMSG lines.
+// This adds one after every fortune, worded from the ECHO it follows.
+func (e *GameEngine) applyFortuneCookieGMMsgPatch() {
+	def := e.items[790]
+	if def == nil {
+		return
+	}
+	var patch func(steps []gameworld.ScriptStep) []gameworld.ScriptStep
+	patch = func(steps []gameworld.ScriptStep) []gameworld.ScriptStep {
+		for _, st := range steps {
+			if a := st.Action; a != nil && strings.EqualFold(a.Command, "GMMSG") {
+				return steps // already has its GM message
+			}
+		}
+		out := make([]gameworld.ScriptStep, 0, len(steps)+1)
+		for _, st := range steps {
+			out = append(out, st)
+			if b := st.Block; b != nil {
+				b.Body = patch(b.Body)
+				b.ElseBody = patch(b.ElseBody)
+				continue
+			}
+			a := st.Action
+			if a == nil || !strings.EqualFold(a.Command, "ECHO") || len(a.Args) < 2 || !strings.EqualFold(a.Args[0], "PLAYER") {
+				continue
+			}
+			text := strings.TrimSpace(strings.Join(a.Args[1:], " "))
+			if !strings.HasPrefix(text, "\"") {
+				continue // the cookie's narration, not a fortune
+			}
+			out = append(out, gameworld.ScriptStep{Action: &gameworld.ScriptAction{
+				Command: "GMMSG", Args: []string{"%N's fortune is, " + text}}})
+		}
+		return out
+	}
+	for i := range def.Scripts {
+		blk := &def.Scripts[i]
+		if blk.Type == "IFPREVERB" && len(blk.Args) > 0 && strings.EqualFold(blk.Args[0], "EAT") {
+			blk.Body = patch(blk.Body)
+		}
+	}
 }
 
 // applyBrainFizzRoomXPatch moves the psi ritual's "brain fizz" out of CEVENT 94

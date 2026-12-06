@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -1464,6 +1465,11 @@ func (e *GameEngine) runItemOwnPreverb(player *Player, room *gameworld.Room, ver
 	if !sc.Blocked {
 		return nil, sc
 	}
+	// The script took over the command: store what it changed on the player's
+	// items (SUBITEMVAL bite counts, REMOVEITEM of the last bite).
+	if sc.NeedsSave {
+		e.SavePlayer(context.Background(), player)
+	}
 	return &CommandResult{Messages: sc.Messages, RoomBroadcast: sc.RoomMsgs, GMBroadcast: sc.GMMsgs}, sc
 }
 
@@ -2557,9 +2563,18 @@ func (e *GameEngine) doEat(ctx context.Context, player *Player, args []string) *
 			// silently shadowed by the generic "you finish eating it" flow below. Neither
 			// RunItemScripts (IFVAR only) nor RunVerbScripts (IFVERB only) below ever
 			// reaches a top-level IFPREVERB EAT block on its own.
+			before := countInventoryCopies(player, ii)
 			res, preSC := e.runItemOwnPreverb(player, room, "EAT", ii)
 			if res != nil {
 				return res
+			}
+			// The script ate the item itself (REMOVEITEM -1 with no CLEARVERB, like the
+			// fortune cookie, item 790). Removing index i again below would drop the
+			// next carried item, or panic when the food was the last one.
+			if preSC != nil && countInventoryCopies(player, ii) < before {
+				e.SavePlayer(ctx, player)
+				return &CommandResult{Messages: preSC.Messages, RoomBroadcast: preSC.RoomMsgs,
+					GMBroadcast: preSC.GMMsgs, PlayerState: player}
 			}
 
 			// Run item scripts FIRST — they may set ITEMVAL3 based on adjective checks
@@ -2665,6 +2680,17 @@ func (e *GameEngine) doEat(ctx context.Context, player *Player, args []string) *
 		}
 	}
 	return &CommandResult{Messages: []string{"You don't have that."}}
+}
+
+// countInventoryCopies counts the player's carried items identical to ii.
+func countInventoryCopies(player *Player, ii InventoryItem) int {
+	n := 0
+	for _, it := range player.Inventory {
+		if reflect.DeepEqual(it, ii) {
+			n++
+		}
+	}
+	return n
 }
 
 func (e *GameEngine) doBuy(ctx context.Context, player *Player, args []string) *CommandResult {

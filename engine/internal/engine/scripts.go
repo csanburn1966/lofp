@@ -797,6 +797,10 @@ func (sc *ScriptContext) execAction(action gameworld.ScriptAction) {
 		sc.doAdd(action.Args)
 	case "SUB":
 		sc.doSub(action.Args)
+	case "SUBITEMVAL":
+		sc.doAddItemVal(action.Args, -1)
+	case "ADDITEMVAL":
+		sc.doAddItemVal(action.Args, 1)
 	case "SETITEMVAL":
 		sc.doSetItemVal(action.Args)
 	case "SETITEMADJ":
@@ -1288,6 +1292,44 @@ func (sc *ScriptContext) doSetItemVal(args []string) {
 			return
 		}
 	}
+}
+
+// doAddItemVal handles SUBITEMVAL ref n amount (sign -1) and ADDITEMVAL (sign 1):
+// change ITEMVALn of the script's own item (ref -1) or a room item by amount,
+// through doSetItemVal so the change is stored. Food scripts use SUBITEMVAL -1 2 1
+// to count bites down from PARAMETER1; a food item that hasn't been bitten yet
+// has Val2 0 here (doEat sets it on the first bite), so it starts from PARAMETER1.
+func (sc *ScriptContext) doAddItemVal(args []string, sign int) {
+	if len(args) < 3 {
+		return
+	}
+	ref, err1 := strconv.Atoi(args[0])
+	valIdx, err2 := strconv.Atoi(args[1])
+	if err1 != nil || err2 != nil || valIdx < 1 || valIdx > 5 {
+		return
+	}
+	var item *gameworld.RoomItem
+	if ref == -1 {
+		item = sc.ItemRef
+	} else if sc.Room != nil {
+		for i := len(sc.Room.Items) - 1; i >= 0; i-- {
+			if sc.Room.Items[i].Ref == ref {
+				item = &sc.Room.Items[i]
+				break
+			}
+		}
+	}
+	if item == nil {
+		return
+	}
+	cur := [...]int{0, item.Val1, item.Val2, item.Val3, item.Val4, item.Val5}[valIdx]
+	if valIdx == 2 && cur == 0 && sc.Engine != nil {
+		if def := sc.Engine.items[item.Archetype]; def != nil && def.Type == "FOOD" && def.Parameter1 > 0 {
+			cur = def.Parameter1
+		}
+	}
+	newVal := cur + sign*sc.resolveScriptArg(args[2])
+	sc.doSetItemVal([]string{args[0], args[1], strconv.Itoa(newVal)})
 }
 
 // doExtend handles the runtime EXTEND ref <text...> action — sets a room item's
