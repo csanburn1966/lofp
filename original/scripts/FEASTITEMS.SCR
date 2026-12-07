@@ -17,11 +17,15 @@
 ; mistletoe, ...) are reused by their existing numbers.
 ;
 ; ID ranges (the 96xx block is reserved for the Midwinter Feast):
-;   NOUNDEF 9600-9620    ADJDEF 9600-9624    MACRO 9600-9601
-;   INUMBER 9600-9606 food and drink         9610-9615 clothing
-;           9620-9624 jewelry                9630      gift-wrapped present
-;           9640-9650 trinkets (present prizes)
-;   FEASTSHOPS.SCR uses MACRO 9650-9659, CEVENT 9650-9659 and overrides 1568.
+;   NOUNDEF 9600-9624    ADJDEF 9600-9627    MACRO 9600-9606
+;   INUMBER 9600-9606 food and drink         9607-9609 Saloon drinks
+;           9610-9615 clothing               9620-9624 jewelry
+;           9630      gift-wrapped present   9640-9650 trinkets (present prizes)
+;           9660-9663 feast tree, its lights and star, the aelfen
+;   PVAL 9600-9633 and 9661-9673 the feast tree's decorations, 9640-9641 the aelfen
+;   INTNUM9626 the move on which a character last found the aelfen
+;   FEASTSHOPS.SCR uses MACRO 9650-9659, CEVENT 9650-9659 and overrides 1568
+;   and rooms 199, 359, 398 and 3176.
 ; =============================================================================
 
 ; ── Vocabulary ────────────────────────────────────────────────────────────────
@@ -47,6 +51,10 @@ NOUNDEF 9618 sleigh
 NOUNDEF 9619 snowflake
 ; 994 is "Stick" (capitalized) in ADJNOUN.SCR, so the peppermint stick gets its own.
 NOUNDEF 9620 stick
+NOUNDEF 9621 aelfen
+NOUNDEF 9622 rum
+NOUNDEF 9623 cordial
+NOUNDEF 9624 lights
 
 ADJDEF 9600 christmas
 ADJDEF 9601 holiday
@@ -73,6 +81,9 @@ ADJDEF 9621 snowman
 ADJDEF 9622 cocoa
 ADJDEF 9623 merry
 ADJDEF 9624 midwinter
+ADJDEF 9625 twinkling
+ADJDEF 9626 buttered
+ADJDEF 9627 emberfrost
 
 ; ── Food and drink (Aunt Emma's Bakery) ───────────────────────────────────────
 
@@ -715,3 +726,378 @@ SUBSTANCE STONE
 *DESCRIPTION_START EXAMINE
 A lump of black coal that leaves smudges on your fingers. Tied to it with a bit of string is a tiny card: "Better luck next year."
 *DESCRIPTION_END
+
+; ── Saloon drinks (FEASTSHOPS.SCR's Saloon, room 3176) ────────────────────────
+; Four sips each, and the effect comes with every sip.
+
+; Hot buttered rum: sold with ADJ1=162 ("some hot buttered rum").
+; Each sip restores 5 fatigue, 5 mana and 5 psi, up to the drinker's maximum.
+INUMBER 9607
+NAME 9622
+ADJECTIVE 9626
+ARTICLE SOME
+LIQUID
+PARAMETER1 4
+WEIGHT 1
+VOLUME 1
+*DESCRIPTION_START EXAMINE
+A thick glass mug of dark spiced rum, steaming, with a pat of butter melting into a swirl of honeyed cream on top. It smells of cinnamon and clove.
+*DESCRIPTION_END
+IFVERB DRINK -1
+  ECHO PLAYER A warming sensation starts in your stomach and spreads outward as you drink the dark spiced rum, mulled with cinnamon and clove beneath a swirl of honeyed cream.
+  ECHO OTHERS %N sips a steaming mug of hot buttered rum and sighs contentedly.
+  ADD FATPOINTS 5
+  IFVAR FATPOINTS > MAXFAT
+    EQUAL FATPOINTS MAXFAT
+  ENDIF
+  ADD MANAPOINTS 5
+  IFVAR MANAPOINTS > MAXMANA
+    EQUAL MANAPOINTS MAXMANA
+  ENDIF
+  ADD PSIPOINTS 5
+  IFVAR PSIPOINTS > MAXPSI
+    EQUAL PSIPOINTS MAXPSI
+  ENDIF
+ENDIF
+;
+; Sugarplum cordial: each sip casts Haste (210) on the drinker.
+INUMBER 9608
+NAME 9623
+ADJECTIVE 9616
+LIQUID
+PARAMETER1 4
+WEIGHT 1
+VOLUME 1
+*DESCRIPTION_START EXAMINE
+A small cut-crystal glass of deep violet liqueur, its rim crusted with crushed candied violets and dusted with edible gold.
+*DESCRIPTION_END
+IFVERB DRINK -1
+  ECHO PLAYER A sugar rush flows through your veins as you sip the deep violet liqueur. It tastes of plum, vanilla and a hint of something faintly magical.
+  ECHO OTHERS %N sips a glass of violet sugarplum cordial, and %h eyes go very bright.
+  SPELL 210
+ENDIF
+;
+; Emberfrost mead: each sip heals 10 body points and cures poison and disease.
+INUMBER 9609
+NAME 261
+ADJECTIVE 9627
+ARTICLE SOME
+LIQUID
+PARAMETER1 4
+WEIGHT 1
+VOLUME 1
+*DESCRIPTION_START EXAMINE
+A horn of shimmering golden mead. Faint curls of steam rise from it, yet the outside of the horn is beaded with frost.
+*DESCRIPTION_END
+IFVERB DRINK -1
+  ECHO PLAYER Vitality flows through your body as you drink the shimmering golden mead. It is warm on the tongue but leaves a cool, minty chill down your throat.
+  ECHO OTHERS %N drinks from a horn of shimmering golden mead, and the color comes back into %h cheeks.
+  ADD BODYPOINTS 10
+  IFVAR BODYPOINTS > MAXBODY
+    EQUAL BODYPOINTS MAXBODY
+  ENDIF
+  IFVAR POISONED = 1
+    SPELL 303
+  ENDIF
+  IFVAR DISEASED = 1
+    SPELL 319
+  ENDIF
+ENDIF
+
+
+; ── The feast tree (FEASTSHOPS.SCR puts it in Bazaar Center, room 206) ───────
+; Decorated by players, with no engine support beyond PUT: "PUT RED ORNAMENT ON
+; TREE" hangs one of 12 decorations, "PUT GOLD STAR ON TOP OF TREE" crowns it.
+; What hangs there is kept in PVALs, so it survives a restart:
+;   PVAL9600         how many decorations hang on the tree (0-12)
+;   PVAL9601-9612    each decoration's item number, in the order hung
+;   PVAL9621-9632    each decoration's ADJ1 (its color or metal, as a present gives it)
+;   PVAL9661-9672    each decoration's ADJ3 (where BUY puts the shop's adjective)
+;   PVAL9613/9633/9673  the star on top: item number, ADJ1 and ADJ3
+; Decorations: christmas ornament 9645, tinsel 9649, jingling bell 9646, candy
+; cane 9601, twinkling lights 9661. Tree-toppers: the star 9662.
+INUMBER 9660
+NAME 211
+ADJECTIVE 234
+MISC
+WEIGHT 1000
+VOLUME 1000
+SUBSTANCE WOOD
+IFPREVERB LOOK -1
+  CLEARVERB
+  CALL 9605
+ENDIF
+IFPREVERB GET -1
+  CLEARVERB
+  ECHO PLAYER The tree is twice your height and firmly planted. It stays.
+ENDIF
+IFPREVERB2 PUT -1
+  CLEARVERB
+  EQUAL DUMMY1 0
+  IFVAR ARCHNUM = 9645
+    EQUAL DUMMY1 1
+  ENDIF
+  IFVAR ARCHNUM = 9649
+    EQUAL DUMMY1 1
+  ENDIF
+  IFVAR ARCHNUM = 9646
+    EQUAL DUMMY1 1
+  ENDIF
+  IFVAR ARCHNUM = 9601
+    EQUAL DUMMY1 1
+  ENDIF
+  IFVAR ARCHNUM = 9661
+    EQUAL DUMMY1 1
+  ENDIF
+  IFVAR ARCHNUM = 9662
+    EQUAL DUMMY1 2
+  ENDIF
+  IFVAR DUMMY1 = 0
+    ECHO PLAYER That doesn't belong on a christmas tree. Try an ornament, tinsel, a bell, a candy cane or some lights.
+  ENDIF
+  IFVAR DUMMY1 = 1
+    CALL 9603
+  ENDIF
+  IFVAR DUMMY1 = 2
+    CALL 9604
+  ENDIF
+ENDIF
+;
+; MACRO 9603: hang a decoration in the next free place (1-12).
+MACRO 9603
+IFVAR PVAL9600 > 11
+  ECHO PLAYER There isn't a bare branch left on the tree. It can't hold another thing.
+ELSE
+  ADD PVAL9600 1
+  IFVAR PVAL9600 = 1
+    EQUAL PVAL9601 ARCHNUM
+    EQUAL PVAL9621 ITEMADJ1
+    EQUAL PVAL9661 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 2
+    EQUAL PVAL9602 ARCHNUM
+    EQUAL PVAL9622 ITEMADJ1
+    EQUAL PVAL9662 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 3
+    EQUAL PVAL9603 ARCHNUM
+    EQUAL PVAL9623 ITEMADJ1
+    EQUAL PVAL9663 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 4
+    EQUAL PVAL9604 ARCHNUM
+    EQUAL PVAL9624 ITEMADJ1
+    EQUAL PVAL9664 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 5
+    EQUAL PVAL9605 ARCHNUM
+    EQUAL PVAL9625 ITEMADJ1
+    EQUAL PVAL9665 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 6
+    EQUAL PVAL9606 ARCHNUM
+    EQUAL PVAL9626 ITEMADJ1
+    EQUAL PVAL9666 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 7
+    EQUAL PVAL9607 ARCHNUM
+    EQUAL PVAL9627 ITEMADJ1
+    EQUAL PVAL9667 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 8
+    EQUAL PVAL9608 ARCHNUM
+    EQUAL PVAL9628 ITEMADJ1
+    EQUAL PVAL9668 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 9
+    EQUAL PVAL9609 ARCHNUM
+    EQUAL PVAL9629 ITEMADJ1
+    EQUAL PVAL9669 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 10
+    EQUAL PVAL9610 ARCHNUM
+    EQUAL PVAL9630 ITEMADJ1
+    EQUAL PVAL9670 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 11
+    EQUAL PVAL9611 ARCHNUM
+    EQUAL PVAL9631 ITEMADJ1
+    EQUAL PVAL9671 ITEMADJ3
+  ENDIF
+  IFVAR PVAL9600 = 12
+    EQUAL PVAL9612 ARCHNUM
+    EQUAL PVAL9632 ITEMADJ1
+    EQUAL PVAL9672 ITEMADJ3
+  ENDIF
+  ECHO PLAYER You hang %a on a branch of the pine tree.
+  ECHO OTHERS %N hangs %a on a branch of the pine tree.
+  REMOVEITEM -1
+ENDIF
+;
+; MACRO 9604: crown the tree with a star.
+MACRO 9604
+IFVAR PVAL9613 > 0
+  ECHO PLAYER There is already a star on top of the tree.
+ELSE
+  EQUAL PVAL9613 ARCHNUM
+  EQUAL PVAL9633 ITEMADJ1
+  EQUAL PVAL9673 ITEMADJ3
+  ECHO PLAYER You stretch up on your toes and set %a on the very top of the pine tree.
+  ECHO OTHERS %N stretches up and sets %a on the very top of the pine tree.
+  REMOVEITEM -1
+ENDIF
+;
+; MACRO 9605: describe the tree. Builds "A, B, C and a gold star on the very
+; top" in %0: DUMMY2 is how many things there are to name, DUMMY1 counts them
+; off, and MACRO 9606 joins each one on with a comma or "and".
+MACRO 9605
+IFVAR DUMMY9 = 0
+  STRCPY 0 ""
+  EQUAL DUMMY1 0
+  EQUAL DUMMY2 PVAL9600
+  IFVAR PVAL9613 > 0
+    ADD DUMMY2 1
+  ENDIF
+  IFVAR PVAL9601 > 0
+    ITEMCVT 1 PVAL9601 PVAL9621 0 PVAL9661
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9602 > 0
+    ITEMCVT 1 PVAL9602 PVAL9622 0 PVAL9662
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9603 > 0
+    ITEMCVT 1 PVAL9603 PVAL9623 0 PVAL9663
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9604 > 0
+    ITEMCVT 1 PVAL9604 PVAL9624 0 PVAL9664
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9605 > 0
+    ITEMCVT 1 PVAL9605 PVAL9625 0 PVAL9665
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9606 > 0
+    ITEMCVT 1 PVAL9606 PVAL9626 0 PVAL9666
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9607 > 0
+    ITEMCVT 1 PVAL9607 PVAL9627 0 PVAL9667
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9608 > 0
+    ITEMCVT 1 PVAL9608 PVAL9628 0 PVAL9668
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9609 > 0
+    ITEMCVT 1 PVAL9609 PVAL9629 0 PVAL9669
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9610 > 0
+    ITEMCVT 1 PVAL9610 PVAL9630 0 PVAL9670
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9611 > 0
+    ITEMCVT 1 PVAL9611 PVAL9631 0 PVAL9671
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9612 > 0
+    ITEMCVT 1 PVAL9612 PVAL9632 0 PVAL9672
+    CALL 9606
+  ENDIF
+  IFVAR PVAL9613 > 0
+    ITEMCVT 1 PVAL9613 PVAL9633 0 PVAL9673
+    STRCAT 1 "_on_the_very_top"
+    CALL 9606
+  ENDIF
+  IFVAR DUMMY2 = 0
+    ECHO PLAYER You see a pine tree with no decorations.
+  ELSE
+    ECHO PLAYER You see a pine tree with %0.
+  ENDIF
+ENDIF
+;
+; MACRO 9606: add %1 to the list in %0.
+MACRO 9606
+IFVAR DUMMY9 = 0
+  ADD DUMMY1 1
+  IFVAR DUMMY1 = 1
+    STRCAT 0 "%1"
+  ENDIF
+  IFVAR DUMMY1 > 1
+    IFVAR DUMMY1 < DUMMY2
+      STRCAT 0 ",_%1"
+    ENDIF
+    IFVAR DUMMY1 = DUMMY2
+      STRCAT 0 "_and_%1"
+    ENDIF
+  ENDIF
+ENDIF
+;
+; Twinkling lights, for the tree (Randolphs).
+INUMBER 9661
+NAME 9624
+ADJECTIVE 9625
+ARTICLE SOME
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE GLASS
+*DESCRIPTION_START EXAMINE
+A long string of tiny glass beads, each holding a mote of soft enchanted light that winks on and off as if keeping time to a song only it can hear.
+*DESCRIPTION_END
+;
+; The star for the top of the tree, sold with a metal in ADJ1 ("a gold star").
+INUMBER 9662
+NAME 195
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE SOFTMETAL
+*DESCRIPTION_START EXAMINE
+A five-pointed star of hammered metal, as wide as your two hands, with a clip on the back for fixing it to the very top of a tree.
+*DESCRIPTION_END
+
+
+; ── The aelfen on a shelf ─────────────────────────────────────────────────────
+; A little felt aelfen that FEASTSHOPS.SCR moves to a different room in Fayd
+; every day (PVAL9640 is its room, PVAL9641 counts its moves). The first time a
+; character LOOKs at, GETs or TOUCHes it after each move, they are awarded
+; 25 experience per level. INTNUM9626 holds the move on which they last found it.
+INUMBER 9663
+NAME 9621
+ADJECTIVE 123
+MISC
+WEIGHT 1000
+VOLUME 1
+SUBSTANCE CLOTH
+IFPREVERB LOOK -1
+  CLEARVERB
+  ECHO PLAYER A little aelfen of red and green felt, no taller than your hand, with a pointed cap, a pointed nose, pointed ears and a smile that suggests it knows exactly what you did last summer.
+  CALL 9602
+ENDIF
+IFPREVERB GET -1
+  CLEARVERB
+  ECHO PLAYER As your hand closes on the little felt aelfen it squirms free, giggling, and scrambles back to its perch.
+  ECHO OTHERS %N reaches for the little felt aelfen, which squirms free, giggling.
+  CALL 9602
+ENDIF
+IFPREVERB TOUCH -1
+  CLEARVERB
+  ECHO PLAYER You poke the little felt aelfen. It sticks its tongue out at you.
+  CALL 9602
+ENDIF
+;
+; MACRO 9602: the character has found the aelfen.
+MACRO 9602
+IFVAR INTNUM9626 = PVAL9641
+  ECHO PLAYER The aelfen winks at you. You've already found it here; wait until it hides somewhere new.
+ELSE
+  EQUAL INTNUM9626 PVAL9641
+  ECHO PLAYER You found the aelfen! It claps its little felt hands in delight.
+  ECHO OTHERS %N has found the aelfen!
+  EQUAL DUMMY1 LEV
+  MUL DUMMY1 25
+  ADDEXP DUMMY1
+ENDIF

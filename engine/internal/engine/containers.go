@@ -641,6 +641,15 @@ func (e *GameEngine) doPut(ctx context.Context, player *Player, args []string) *
 		return &CommandResult{Messages: []string{"Put what in what? (usage: PUT <item> IN <container>)"}}
 	}
 
+	// "PUT STAR ON TOP OF TREE" (FEASTITEMS.SCR's feast tree) names the tree; the
+	// tree's PUT script decides that a star goes on top. A bare "on top" still
+	// means an item called a top.
+	for _, p := range []string{"the top of ", "top of "} {
+		if rest, ok := strings.CutPrefix(containerTarget, p); ok && rest != "" {
+			containerTarget = rest
+			break
+		}
+	}
 	itemTarget, _ = stripMyPrefix(itemTarget)
 	containerTarget, containerMine := stripMyPrefix(containerTarget)
 	itemTarget, itemSkip := parseOrdinal(itemTarget)

@@ -24,21 +24,34 @@
 ;   * The snowball (1568, original in ITEM2.SCR / KARHAD.SCR) is overridden
 ;     with an identical copy that also gives a glistening snowman pin ("I
 ;     balled!") the first time each character finishes a snowman this feast.
+;   * 3176 Saloon: three feast drinks (hot buttered rum, sugarplum cordial,
+;     emberfrost mead) on the drinks sign and for sale.
+;   * Randolphs also sells tree decorations: tinsel, lights and stars.
+;   * The feast tree in Bazaar Center (206) that players decorate, and the
+;     aelfen on a shelf, which hides in a different Fayd room each day and
+;     pays experience to whoever finds it (CEVENT 9651).
 ;   * Ambient CEVENT echoes: carolers, chestnut sellers, snowball fights.
 ;
-; GM switch (named variable, 0 when the file is first loaded):
+; GM switches (named variables, 0 when the file is first loaded):
 ;   @set FEASTQUIET 1    silence the ambience (0 = on, the default)
+;   @set TREERESET 1     take every decoration off the tree (within a minute)
+;   @set FEASTEND 1      before Disabling: removes the tree and the aelfen and
+;                        strips the tree for next year (within a minute)
 ;
 ; Yearly edit: the snowman pin is once per character per feast, recorded as
 ; INTNUM1225 = <year>. Change 2026 below to the new year each December (two
 ; places), or every character who already has a pin is skipped.
 ;
-; ID ranges for this file: MACRO 9650-9659 (none used yet), CEVENT 9650-9659,
-; override of INUMBER 1568.
+; ID ranges for this file: MACRO 9650-9659, CEVENT 9650-9659, override of
+; INUMBER 1568, rooms 199, 359, 398 and 3176. Room item refs 95 (the aelfen)
+; and 96 (the tree) are reserved in the rooms they visit.
 ; =============================================================================
 
 VARIABLE FEASTQUIET
 VARIABLE FEASTRND
+VARIABLE FEASTEND
+VARIABLE TREERESET
+VARIABLE AELFTICK
 
 ; ── Snowball (override of 1568) ───────────────────────────────────────────────
 ; Line for line the original from ITEM2.SCR / KARHAD.SCR, plus the pin award
@@ -163,6 +176,11 @@ ITEM 6 204
   Snowflake pendant (gold) .......................... 20 crowns
   Reindeer brooch (silver) .......................... 6 crowns
   Reindeer brooch (gold) ............................ 15 crowns
+  For the feast tree in the bazaar:
+  Tinsel (silver, gold) ............................. 3 shillings
+  Twinkling lights .................................. 5 shillings
+  Star for the top (gold) ........................... 2 crowns
+  Star for the top (silver) ......................... 1 crown
 *DESCRIPTION_END
 STOREITEM 9630 259 200
 STOREITEM 9630 152 200
@@ -179,6 +197,285 @@ STOREITEM 9620 292 800
 STOREITEM 9620 147 2000
 STOREITEM 9622 292 600
 STOREITEM 9622 147 1500
+STOREITEM 9649 292 30
+STOREITEM 9649 147 30
+STOREITEM 9661 -1 50
+STOREITEM 9662 147 200
+STOREITEM 9662 292 100
+;
+; 3176 — Saloon (SALOON.SCR). Copied whole; the feast adds a Yule log to the
+; description, three specials to the drinks sign (READ SIGN) and their
+; STOREITEMs. The drinks themselves are in FEASTITEMS.SCR (9607-9609).
+NUMBER 3176
+NAME Saloon
+CALL 33
+ITEM 9 693
+*DESCRIPTION_START
+This good-sized barroom is filled with the sounds of laughter and clinking
+glasses produced by the many patrons who occupy its round wooden tables and
+lean against the impressive, stained oak bar. The wall behind the bar is
+mostly occupied by a large, silvered mirror which seems to double the size
+of the room. A portrait hangs just between the mirror and a narrow wooden
+stairway. Also at the back of the room, on the east and west walls, a door
+and an archway face each other along the length of the bar, each made from
+the same type of fine, polished oak as the bar, the stairway and the tables.
+For the Midwinter Feast a fat Yule log burns in an iron cradle at the end of
+the bar, sprigs of holly are tucked behind the mirror, and a chalked board
+under the drinks sign lists the bartender's feast specials.
+*DESCRIPTION_END
+INDOOR_FLOOR
+FIXED_LIGHT
+ITEM 0 773 ADJ1=355 ADJ2=1064 VAL2=205
+EXTEND 0 that occupy only half of their doorway
+*DESCRIPTION_START ITEM EXAM 0
+The doors are made from frames of curving wood, filled out with unpainted
+slats which rest at an angle, letting sunlight fall to the floor near them
+in narrow bands but blocking the view of a casual passerby in the street.
+*DESCRIPTION_END
+ITEM 1 81 ADJ1=210 VAL2=3180
+*DESCRIPTION_START ITEM EXAM 1
+You guess that they just might lead up to the second floor...
+*DESCRIPTION_END
+
+ITEM 2 1127 ADJ1=771
+*DESCRIPTION_START ITEM EXAM 2
+The dart board is a circle of red, green and black wedges, numbered along
+the edges. You can never quite recall the rules of the game, of course, but
+you can simply RECALL BOARD for them.
+*DESCRIPTION_END
+IFVERB RECALL 2
+  ECHO PLAYER Look on the board for darts; if there are none, thump the board to get
+  ECHO PLAYER the bartender's attention and he will replace them. Take a dart and USE
+  ECHO PLAYER it to get a grip, then CAST it to cast it at the board. You may adjust
+  ECHO PLAYER your aim a little up or down by pulling and waving the dart, and if you
+  ECHO PLAYER gaze at the board you can assess your aim at the moment. You may ask the
+  ECHO PLAYER bartender for your score by pointing at the board. He'll understand.
+ENDIF
+PUT 2 13
+PUT 2 13
+PUT 2 13
+PUT 2 13
+PUT 2 13
+IFPREVERB POINT 2
+  IFVAR FLAG3 > 0
+    CLEARVERB
+    STRCVT 0 FLAG3
+    ECHO ALL The bartender says, "%N, you have %0 points."
+  ENDIF
+ENDIF
+IFVERB THUMP 2
+  ECHO ALL The bartender runs around and sticks a new round of five darts onto the dart board.
+  REMOVEITEM 2
+  NEWITEM 2 1127 ADJ1=771
+  NEWPUT 2 13
+  NEWPUT 2 13
+  NEWPUT 2 13
+  NEWPUT 2 13
+  NEWPUT 2 13
+ENDIF
+IFPREVERB USE -1
+  IFVAR ARCHNUM = 13
+    CLEARVERB
+    ECHO PLAYER You get a good grip on %a.
+    ECHO OTHERS %N gets a good grip on %a.
+    EQUAL FLAG1 100
+    RANDOM FLAG2 1 100 -50
+  ENDIF
+ENDIF
+IFPREVERB GAZE 2
+  IFVAR FLAG1 < 100
+    ECHO PLAYER You don't have a dart ready to throw, so you don't think you'll hit much.
+  ENDIF
+  IFVAR FLAG1 = 100
+    IFVAR FLAG2 <= 0
+      ECHO PLAYER You don't think you'll hit inside the outer circle. Perhaps a little more aiming.
+    ENDIF
+    IFVAR FLAG2 > 0
+      IFVAR FLAG2 < 25
+        ECHO PLAYER You think you'll hit inside the outer circle, for up to twenty points. You're not sure, though.
+      ENDIF
+      IFVAR FLAG2 > 24
+        ECHO PLAYER You're sure that you will hit within the outer circle, perhaps even the bullseye.
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+IFPREVERB PULL -1
+  IFVAR ARCHNUM = 13
+    IFVAR FLAG1 = 100
+      CLEARVERB
+      ECHO PLAYER You pull back slightly, going for a tad more altitude.
+      ECHO OTHERS %N pulls back on %a slightly, looking for a better throw.
+      IFVAR FLAG2 < 0
+        RANDOM DUMMY1 1 20 8
+        ADD FLAG2 DUMMY1
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+IFPREVERB WAVE -1
+  IFVAR ARCHNUM = 13
+    IFVAR FLAG1 = 100
+      CLEARVERB
+      ECHO PLAYER You waggle the dart a little to one side.
+      ECHO OTHERS %N waggles %a a little to one side.
+      IFVAR FLAG2 > 0
+        IFVAR FLAG2 < 25
+          RANDOM DUMMY1 1 20 8
+          ADD FLAG2 DUMMY1
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+IFPREVERB CAST -1
+  IFVAR ARCHNUM = 13
+    IFVAR FLAG1 = 100
+      CLEARVERB
+      ECHO PLAYER You cast the dart at the board.
+      ECHO OTHERS %N hurls %a at the dart board!
+      DIV FLAG2 2
+      SKILLCHECK 3 FLAG2 DUMMY1
+      IFVAR DUMMY1 < 0
+        ECHO ALL The dart misses entirely, thunking into the wall!
+        REMOVEITEM -1
+        NEWPUT 8 13
+      ENDIF
+      IFVAR DUMMY1 >= 0
+        IFVAR DUMMY1 < 10
+          ECHO ALL The dart thunks into the outer edge of the board, for five points.
+          REMOVEITEM -1
+          NEWPUT 2 13
+          ADD FLAG3 5
+        ENDIF
+      ENDIF
+      IFVAR DUMMY1 > 9
+        IFVAR DUMMY1 < 25
+          RANDOM DUMMY2 1 10 20
+          STRCVT 0 DUMMY2
+          ECHO ALL The dart thunks into the inner circle, for %0 points!
+          REMOVEITEM -1
+          NEWPUT 2 13
+          ADD FLAG3 DUMMY2
+        ENDIF
+      ENDIF
+      IFVAR DUMMY1 > 24
+        ECHO ALL Bullseye! 50 points!
+        REMOVEITEM -1
+        NEWPUT 2 13
+        ADD FLAG3 50
+      ENDIF
+      EQUAL FLAG1 0
+      EQUAL FLAG2 0
+    ENDIF
+  ENDIF
+ENDIF
+;
+EXIT E 3178
+EXIT W 3177
+ITEM 4 91 ADJ1=447
+*DESCRIPTION_START ITEM EXAM 4
+This table, like all of them in this room, is made from fine oak planks cut
+and fitted together into a great, thick circle. It is supported at the center
+by a massive wooden post which splits into four curving, carved lion paws.
+*DESCRIPTION_END
+ITEM 5 86
+*DESCRIPTION_START ITEM EXAM 5
+Every chair in the saloon is high-backed and made from good white pine, its
+four legs ending in the same carved lion's paws that grace the large round
+tables as well. Each has a breaking wave carved into its back.
+*DESCRIPTION_END
+ITEM 6 1342 ADJ1=308 ADJ2=447
+EXTEND 6 polished to a high lustre
+PUT 6 1279 ADJ1=32
+*DESCRIPTION_START ITEM EXAM 6
+The swirling grain of the good solid oak which was used to construct this bar
+has been brought to the surface to a stunning degree through the application
+of good, dark stain and many hours of polishing.
+*DESCRIPTION_END
+ITEM 8 204
+EXTEND 8 on the wall above the bar
+*DESCRIPTION_START ITEM EXAM 8
+The sign is a list of the drinks available here.
+*DESCRIPTION_END
+*DESCRIPTION_START ITEM READ 8
+Brew and wine       Price
+-------------       -----
+Ale                 16 Pennies
+Champagne            2 Crowns
+Emerald Wine        25 Shillings
+Grog                 7 Pennies
+Honey Mead           3 Shillings
+
+Hard stuff          Price
+----------          -----
+Effervescent Frappe 2 Crowns
+Shartan Toddy       3 Crowns
+Dragonslayer Tonic  3 Crowns
+Faydish Fizz        2 Crowns
+
+We have rolls! Chicken, beef and vegetable, 12 Shillings each!
+
+Midwinter Feast specials   Price
+------------------------   -----
+Hot Buttered Rum         2 Crowns
+  The fire on top keeps the fire inside. Order one before the Yule
+  log burns out.
+Sugarplum Cordial        3 Crowns
+  One sip is midnight magic. Two sips and you'll be dancing with the
+  sugarplum fairies.
+Emberfrost Mead          4 Crowns
+  Warm as a forge, cold as the grave: the drink that can't decide!
+*DESCRIPTION_END
+ITEM 7 420
+IFPREVERB LOOK 7
+  CLEARVERB
+  ECHO PLAYER The wall has three gaps in it, recently added. A curtain hangs from each, leading to three private booths.
+ENDIF
+PUT 7 1031 VAL2=1873
+PUT 7 1031 VAL2=1874
+PUT 7 1031 VAL2=1875
+;
+;
+;
+IFENTRY
+  IFVAR INTNUM3 ! 1
+    IFVAR INTNUM61 = 0
+      EQUAL INTNUM61 1
+      ECHO PLAYER The bartender asks, "What'cha have?"
+    ENDIF
+    IFVAR INTNUM61 = 79
+      ECHO OTHERS The bartender nods to %n and says, "Hi, Boss."
+      ECHO PLAYER The bartender nods to you and says, "Hi, Boss."
+    ENDIF
+  ENDIF
+ENDIF
+STOREITEM 1546 303 16
+STOREITEM 240 111 250
+STOREITEM 241 -1 200
+STOREITEM 242 387 30
+STOREITEM 243 -1 7
+STOREITEM 462 108 200
+STOREITEM 461 285 300
+STOREITEM 464 522 300
+STOREITEM 463 122 200
+STOREITEM 1585 779 120
+STOREITEM 1585 780 120
+STOREITEM 1585 781 120
+STOREITEM 9607 162 200
+STOREITEM 9608 -1 300
+STOREITEM 9609 -1 400
+;
+IFPREVERB OUT -1
+  IFVAR STANDING = 1
+    CLEARVERB
+    ECHO OTHERS %P goes out through the swinging doors.
+    MOVEGROUP 205
+    AFFECT 205
+    ECHO OTHGROUP %P comes out into the bazaar through some swinging doors.
+    AFFECT 3176
+  ENDIF
+ENDIF
 ;
 ; 359 — Tailor's Shop (FAYDINDR.SCR). Original stock unchanged; feast clothing
 ; added, and the price sign extended.
@@ -372,6 +669,167 @@ STOREITEM 9604 -1 3
 STOREITEM 9605 -1 4
 STOREITEM 9606 -1 3
 
+; ── The aelfen on a shelf ─────────────────────────────────────────────────────
+; The little felt aelfen (FEASTITEMS.SCR 9663) hides in one of the rooms below
+; and moves every 24 hours (CEVENT 9651). Its room is PVAL9640 and its move
+; count PVAL9641, both kept through restarts. It is always room item ref 95.
+;
+; MACRO 9650: pick its next room (DUMMY1 = 1-24) and hiding place (DUMMY2).
+MACRO 9650
+IFVAR DUMMY9 = 0
+  IFVAR DUMMY1 = 1
+    EQUAL PVAL9640 201
+  ENDIF
+  IFVAR DUMMY1 = 2
+    EQUAL PVAL9640 202
+  ENDIF
+  IFVAR DUMMY1 = 3
+    EQUAL PVAL9640 203
+  ENDIF
+  IFVAR DUMMY1 = 4
+    EQUAL PVAL9640 204
+  ENDIF
+  IFVAR DUMMY1 = 5
+    EQUAL PVAL9640 205
+  ENDIF
+  IFVAR DUMMY1 = 6
+    EQUAL PVAL9640 206
+  ENDIF
+  IFVAR DUMMY1 = 7
+    EQUAL PVAL9640 207
+  ENDIF
+  IFVAR DUMMY1 = 8
+    EQUAL PVAL9640 208
+  ENDIF
+  IFVAR DUMMY1 = 9
+    EQUAL PVAL9640 209
+  ENDIF
+  IFVAR DUMMY1 = 10
+    EQUAL PVAL9640 223
+  ENDIF
+  IFVAR DUMMY1 = 11
+    EQUAL PVAL9640 224
+  ENDIF
+  IFVAR DUMMY1 = 12
+    EQUAL PVAL9640 250
+  ENDIF
+  IFVAR DUMMY1 = 13
+    EQUAL PVAL9640 251
+  ENDIF
+  IFVAR DUMMY1 = 14
+    EQUAL PVAL9640 252
+  ENDIF
+  IFVAR DUMMY1 = 15
+    EQUAL PVAL9640 253
+  ENDIF
+  IFVAR DUMMY1 = 16
+    EQUAL PVAL9640 254
+  ENDIF
+  IFVAR DUMMY1 = 17
+    EQUAL PVAL9640 255
+  ENDIF
+  IFVAR DUMMY1 = 18
+    EQUAL PVAL9640 256
+  ENDIF
+  IFVAR DUMMY1 = 19
+    EQUAL PVAL9640 265
+  ENDIF
+  IFVAR DUMMY1 = 20
+    EQUAL PVAL9640 266
+  ENDIF
+  IFVAR DUMMY1 = 21
+    EQUAL PVAL9640 267
+  ENDIF
+  IFVAR DUMMY1 = 22
+    EQUAL PVAL9640 288
+  ENDIF
+  IFVAR DUMMY1 = 23
+    EQUAL PVAL9640 212
+  ENDIF
+  IFVAR DUMMY1 = 24
+    EQUAL PVAL9640 3176
+  ENDIF
+ENDIF
+;
+; MACRO 9651: put the aelfen in its room, if it isn't there already.
+MACRO 9651
+IFVAR DUMMY9 = 0
+  AFFECT PVAL9640
+  IFNOITEM 95
+    NEWITEM 95 9663
+    RANDOM DUMMY2 1 8
+    IFVAR DUMMY2 = 1
+      EXTEND 95 perched on a high window ledge, watching you
+    ENDIF
+    IFVAR DUMMY2 = 2
+      EXTEND 95 peeking out from behind a rain barrel
+    ENDIF
+    IFVAR DUMMY2 = 3
+      EXTEND 95 sitting on top of a lamp post, swinging its legs
+    ENDIF
+    IFVAR DUMMY2 = 4
+      EXTEND 95 tucked among the icicles under the eaves
+    ENDIF
+    IFVAR DUMMY2 = 5
+      EXTEND 95 sitting cross-legged on a shop sign
+    ENDIF
+    IFVAR DUMMY2 = 6
+      EXTEND 95 half-buried in a snowdrift, grinning
+    ENDIF
+    IFVAR DUMMY2 = 7
+      EXTEND 95 hanging by one hand from an awning
+    ENDIF
+    IFVAR DUMMY2 = 8
+      EXTEND 95 perched on a doorframe, keeping very still
+    ENDIF
+  ENDIF
+ENDIF
+;
+; MACRO 9652: take the tree's decorations off (TREERESET, FEASTEND).
+MACRO 9652
+IFVAR DUMMY9 = 0
+  EQUAL PVAL9600 0
+  EQUAL PVAL9601 0
+  EQUAL PVAL9602 0
+  EQUAL PVAL9603 0
+  EQUAL PVAL9604 0
+  EQUAL PVAL9605 0
+  EQUAL PVAL9606 0
+  EQUAL PVAL9607 0
+  EQUAL PVAL9608 0
+  EQUAL PVAL9609 0
+  EQUAL PVAL9610 0
+  EQUAL PVAL9611 0
+  EQUAL PVAL9612 0
+  EQUAL PVAL9613 0
+  EQUAL PVAL9621 0
+  EQUAL PVAL9622 0
+  EQUAL PVAL9623 0
+  EQUAL PVAL9624 0
+  EQUAL PVAL9625 0
+  EQUAL PVAL9626 0
+  EQUAL PVAL9627 0
+  EQUAL PVAL9628 0
+  EQUAL PVAL9629 0
+  EQUAL PVAL9630 0
+  EQUAL PVAL9631 0
+  EQUAL PVAL9632 0
+  EQUAL PVAL9633 0
+  EQUAL PVAL9661 0
+  EQUAL PVAL9662 0
+  EQUAL PVAL9663 0
+  EQUAL PVAL9664 0
+  EQUAL PVAL9665 0
+  EQUAL PVAL9666 0
+  EQUAL PVAL9667 0
+  EQUAL PVAL9668 0
+  EQUAL PVAL9669 0
+  EQUAL PVAL9670 0
+  EQUAL PVAL9671 0
+  EQUAL PVAL9672 0
+  EQUAL PVAL9673 0
+ENDIF
+
 ; ── Cyclic events ─────────────────────────────────────────────────────────────
 ; Keep these LAST: a CEVENT body runs until the next NUMBER/INUMBER/MNUMBER/
 ; CEVENT/MACRO line, so anything after one would be swallowed into it.
@@ -437,4 +895,54 @@ IFVAR FEASTQUIET = 0
     AFFECT 205
     ECHO ALL A street musician plays a merry tune on a battered fiddle while a small crowd claps along.
   ENDIF
+ENDIF
+
+; CEVENT 9651 (every minute): the aelfen and the feast tree.
+;   * Keeps the tree (room item 96, FEASTITEMS.SCR 9660) in Bazaar Center and
+;     the aelfen in its room. Room items made by a script are lost on a
+;     restart or a change of season, so they are put back within a minute;
+;     the tree's decorations and the aelfen's room are in PVALs and survive.
+;   * Moves the aelfen every 1440 minutes (AELFTICK, which restarts at 0 on a
+;     server restart, so a restart gives the current hiding place a longer day).
+;   * TREERESET 1 strips the tree; FEASTEND 1 takes the tree and the aelfen
+;     away and strips the tree, ready for next year (then FEASTEND reads 2).
+CEVENT 9651 20 206
+IFVAR FEASTEND = 0
+  IFVAR PVAL9640 = 0
+    EQUAL AELFTICK 1440
+  ENDIF
+  ADD AELFTICK 1
+  IFVAR AELFTICK > 1439
+    EQUAL AELFTICK 0
+    IFVAR PVAL9640 > 0
+      AFFECT PVAL9640
+      IFITEM 95
+        ECHO ALL You blink, and the little felt aelfen that was here is gone.
+        REMOVEITEM 95
+      ENDIF
+    ENDIF
+    RANDOM DUMMY1 1 24
+    CALL 9650
+    ADD PVAL9641 1
+  ENDIF
+  CALL 9651
+  AFFECT 206
+  IFNOITEM 96
+    NEWITEM 96 9660
+    EXTEND 96 standing beside the fountain, waiting to be decorated
+  ENDIF
+  IFVAR TREERESET = 1
+    CALL 9652
+    EQUAL TREERESET 0
+  ENDIF
+ENDIF
+IFVAR FEASTEND = 1
+  IFVAR PVAL9640 > 0
+    AFFECT PVAL9640
+    REMOVEITEM 95
+  ENDIF
+  AFFECT 206
+  REMOVEITEM 96
+  CALL 9652
+  EQUAL FEASTEND 2
 ENDIF

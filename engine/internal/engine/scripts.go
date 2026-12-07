@@ -783,6 +783,10 @@ func (sc *ScriptContext) execAction(action gameworld.ScriptAction) {
 		sc.doDamageAll(action.Args)
 	case "AWARD":
 		sc.doAward(action.Args)
+	case "ADDEXP":
+		sc.doAddExp(action.Args)
+	case "ITEMCVT":
+		sc.doItemCvt(action.Args)
 	case "STRCVT":
 		sc.doStrCvt(action.Args)
 	case "ADJCVT":
@@ -2090,6 +2094,16 @@ func (sc *ScriptContext) getVar(name string) int {
 			return 1
 		}
 		return 0
+	case "POISONED": // read-only: lets a drink cure only what ails you (FEASTITEMS.SCR)
+		if sc.Player.Poisoned {
+			return 1
+		}
+		return 0
+	case "DISEASED":
+		if sc.Player.Diseased {
+			return 1
+		}
+		return 0
 	case "DISGUISED":
 		if sc.Player.Disguised {
 			return 1
@@ -2900,6 +2914,53 @@ func (sc *ScriptContext) doAward(args []string) {
 	sc.Messages = append(sc.Messages, fmt.Sprintf("You have been awarded %d experience points.", amount))
 }
 
+// doAddExp handles ADDEXP <amount>: experience that can be given again and
+// again, unlike AWARD, which pays each award number only once per character.
+// The amount may be a variable (FEASTITEMS.SCR's aelfen pays 25 x LEV each time
+// it is found). Level-ups are applied and announced as for any other XP.
+func (sc *ScriptContext) doAddExp(args []string) {
+	if len(args) < 1 || sc.Player == nil || sc.Player.FirstName == "" {
+		return
+	}
+	amount := sc.resolveScriptArg(args[0])
+	if amount <= 0 {
+		return
+	}
+	sc.Player.Experience += amount
+	sc.Messages = append(sc.Messages, fmt.Sprintf("You have been awarded %d experience points.", amount))
+	if sc.Engine != nil {
+		sc.Messages = append(sc.Messages, sc.Engine.applyXPChange(sc.Player)...)
+	}
+	sc.NeedsSave = true
+}
+
+// doItemCvt stores an item's full name, article included, in a string variable:
+// ITEMCVT <digit> <archetype> [adj1] [adj2] [adj3]. Each may be a number or a
+// variable, so a script can name things it has only recorded as numbers, e.g.
+// the decorations hung on the feast tree (FEASTITEMS.SCR): "a red christmas
+// ornament". An unknown archetype stores an empty string.
+func (sc *ScriptContext) doItemCvt(args []string) {
+	if len(args) < 2 {
+		return
+	}
+	digit, err := strconv.Atoi(args[0])
+	if err != nil || digit < 0 || digit > 9 {
+		return
+	}
+	if sc.StrVars == nil {
+		sc.StrVars = make(map[int]string)
+	}
+	var adj [3]int
+	for i := 0; i < 3 && i+2 < len(args); i++ {
+		adj[i] = sc.resolveScriptArg(args[i+2])
+	}
+	name := ""
+	if def := sc.Engine.items[sc.resolveScriptArg(args[1])]; def != nil {
+		name = sc.Engine.formatItemName(def, adj[0], adj[1], adj[2], "")
+	}
+	sc.StrVars[digit] = name
+}
+
 // doStrCvt converts a variable to a string for %0-%9 substitution.
 func (sc *ScriptContext) doStrCvt(args []string) {
 	if len(args) < 2 {
@@ -2957,7 +3018,11 @@ func (sc *ScriptContext) doStrCpy(args []string) {
 	sc.StrVars[digit] = text
 }
 
-// doStrCat appends to a string variable: STRCAT <digit> "<text>"
+// doStrCat appends to a string variable: STRCAT <digit> "<text>". As in
+// STRCPY, underscores stand for spaces; the text's % codes (%N, %0-%9, ...) are
+// expanded as it is appended, so a list can be built up one entry at a time,
+// e.g. ITEMCVT 1 ... then STRCAT 0 ",_%1" (FEASTITEMS.SCR's feast tree). No
+// original script uses STRCAT.
 func (sc *ScriptContext) doStrCat(args []string) {
 	if len(args) < 2 {
 		return
@@ -2968,6 +3033,8 @@ func (sc *ScriptContext) doStrCat(args []string) {
 	}
 	text := strings.Join(args[1:], " ")
 	text = strings.Trim(text, "\"")
+	text = strings.ReplaceAll(text, "_", " ")
+	text = sc.expandScriptText(text)
 	if sc.StrVars == nil {
 		sc.StrVars = make(map[int]string)
 	}
