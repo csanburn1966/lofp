@@ -1,0 +1,717 @@
+; FEASTITEMS.SCR — permanent definitions for the Midwinter Feast (Christmas week)
+; =============================================================================
+; Loaded from LEGENDS.CFG (unlike FEASTSHOPS.SCR, which is hot-loaded only for
+; the holiday). Everything players can buy, unwrap or be given during the feast
+; is defined here, so those items keep their names, descriptions and scripts
+; after the event file is disabled and the server restarts.
+; Shop rooms, ambience and the snowman-pin award stay in FEASTSHOPS.SCR.
+; See original/FEAST_RUNBOOK.md.
+;
+; Vocabulary: the 1990s game's GM item lists (original/GMDOCS/gmadj.txt and
+; gmnouns.txt, dumped from the live server) include holiday words that never
+; made it into the surviving scripts -- christmas, holiday, reindeer,
+; gift-wrapped, peppermint, cocoa, frosted, eggnog, ornament, tinsel, wreath,
+; icicle. GMs of the time made holiday items from them by hand. They are
+; defined here, plus the extra words the feast goods need. Words that already
+; exist (candy, toy, stocking, snow, mittens, earmuffs, scarf, globe, bell,
+; mistletoe, ...) are reused by their existing numbers.
+;
+; ID ranges (the 96xx block is reserved for the Midwinter Feast):
+;   NOUNDEF 9600-9620    ADJDEF 9600-9624    MACRO 9600-9601
+;   INUMBER 9600-9606 food and drink         9610-9615 clothing
+;           9620-9624 jewelry                9630      gift-wrapped present
+;           9640-9650 trinkets (present prizes)
+;   FEASTSHOPS.SCR uses MACRO 9650-9659, CEVENT 9650-9659 and overrides 1568.
+; =============================================================================
+
+; ── Vocabulary ────────────────────────────────────────────────────────────────
+NOUNDEF 9600 present
+NOUNDEF 9601 gift
+NOUNDEF 9602 ornament
+NOUNDEF 9603 tinsel
+NOUNDEF 9604 wreath
+NOUNDEF 9605 eggnog
+NOUNDEF 9606 cocoa
+NOUNDEF 9607 fruitcake
+NOUNDEF 9608 stocking
+NOUNDEF 9609 soldier
+NOUNDEF 9610 coal
+NOUNDEF 9611 reindeer
+NOUNDEF 9612 nutcracker
+NOUNDEF 9613 sled
+NOUNDEF 9614 drum
+NOUNDEF 9615 icicle
+NOUNDEF 9616 chestnuts
+NOUNDEF 9617 garland
+NOUNDEF 9618 sleigh
+NOUNDEF 9619 snowflake
+; 994 is "Stick" (capitalized) in ADJNOUN.SCR, so the peppermint stick gets its own.
+NOUNDEF 9620 stick
+
+ADJDEF 9600 christmas
+ADJDEF 9601 holiday
+ADJDEF 9602 reindeer
+ADJDEF 9603 gift-wrapped
+ADJDEF 9604 peppermint
+ADJDEF 9605 frosted
+ADJDEF 9606 feast
+ADJDEF 9607 snowflake
+ADJDEF 9608 holly
+ADJDEF 9609 gingerbread
+ADJDEF 9610 jolly
+ADJDEF 9611 knitted
+ADJDEF 9612 woolen
+ADJDEF 9613 candied
+ADJDEF 9614 sugared
+ADJDEF 9615 evergreen
+ADJDEF 9616 sugarplum
+ADJDEF 9617 mulled
+ADJDEF 9618 roasted
+ADJDEF 9619 jingling
+ADJDEF 9620 yule
+ADJDEF 9621 snowman
+ADJDEF 9622 cocoa
+ADJDEF 9623 merry
+ADJDEF 9624 midwinter
+
+; ── Food and drink (Aunt Emma's Bakery) ───────────────────────────────────────
+
+; Gingerbread man.
+INUMBER 9600
+NAME 1436
+ADJECTIVE 9609
+FOOD
+WEIGHT 1
+VOLUME 1
+PARAMETER1 3
+SUBSTANCE INSUBSTANTIAL
+*DESCRIPTION_START EXAMINE
+A little man of spiced gingerbread with currant eyes, three icing buttons and a crooked icing smile. He looks worried, and with good reason.
+*DESCRIPTION_END
+IFVERB EAT -1
+  ECHO PLAYER You bite the head off the gingerbread man first. It seems kindest.
+  ECHO OTHERS %N bites the head off a gingerbread man.
+ENDIF
+;
+; Candy cane (also a present prize).
+INUMBER 9601
+NAME 524
+ADJECTIVE 933
+FOOD
+WEIGHT 1
+VOLUME 1
+PARAMETER1 4
+SUBSTANCE INSUBSTANTIAL
+*DESCRIPTION_START EXAMINE
+A shepherd's crook of hard peppermint candy, striped red and white.
+*DESCRIPTION_END
+IFVERB EAT -1
+  ECHO PLAYER The candy cane crunches between your teeth, cool and sharp with peppermint.
+ENDIF
+IFPREVERB LICK -1
+  CLEARVERB
+  ECHO PLAYER You lick the candy cane, slowly whittling its stripes to a sticky point.
+  ECHO OTHERS %N licks a candy cane, slowly whittling it to a sticky point.
+ENDIF
+;
+; Peppermint stick (also a present prize).
+INUMBER 9602
+NAME 9620
+ADJECTIVE 9604
+FOOD
+WEIGHT 1
+VOLUME 1
+PARAMETER1 3
+SUBSTANCE INSUBSTANTIAL
+*DESCRIPTION_START EXAMINE
+A finger-long stick of pink and white peppermint, twisted like a rope.
+*DESCRIPTION_END
+IFVERB EAT -1
+  ECHO PLAYER The peppermint stick fills your mouth with a cold, clean sweetness.
+ENDIF
+;
+; Fruitcake. Ten bites, and it outlasts most adventurers.
+INUMBER 9603
+NAME 9607
+FOOD
+WEIGHT 2
+VOLUME 1
+PARAMETER1 10
+SUBSTANCE INSUBSTANTIAL
+*DESCRIPTION_START EXAMINE
+A dense brick of dark cake studded with candied fruit and nuts, glazed and soaked in something that smells strongly of brandy. It is heavy enough to stop an arrow, and rumor says one has.
+*DESCRIPTION_END
+IFVERB EAT -1
+  ECHO PLAYER You chew a slice of fruitcake. And chew. And chew. It is, you have to admit, rather good.
+  ECHO OTHERS %N chews determinedly on a slice of fruitcake.
+ENDIF
+;
+; Roasted chestnuts.
+INUMBER 9604
+NAME 9616
+ADJECTIVE 9618
+FOOD
+ARTICLE SOME
+PLURAL
+WEIGHT 1
+VOLUME 1
+PARAMETER1 4
+SUBSTANCE INSUBSTANTIAL
+*DESCRIPTION_START EXAMINE
+A twist of brown paper filled with chestnuts, their shells split and blackened from the fire. They are still too hot to hold for long.
+*DESCRIPTION_END
+IFVERB EAT -1
+  ECHO PLAYER You peel a hot chestnut and pop it into your mouth. It is sweet, smoky and soft.
+ENDIF
+;
+; Eggnog.
+INUMBER 9605
+NAME 9605
+LIQUID
+ARTICLE SOME
+PARAMETER1 4
+WEIGHT 1
+VOLUME 1
+IFVERB DRINK -1
+  ECHO PLAYER The eggnog is thick, cold and creamy, with a dusting of nutmeg on top. You are left with a pale moustache.
+  ECHO OTHERS %N drinks some eggnog and is left with a pale moustache.
+ENDIF
+;
+; Hot cocoa.
+INUMBER 9606
+NAME 9606
+ADJECTIVE 162
+LIQUID
+ARTICLE SOME
+PARAMETER1 4
+WEIGHT 1
+VOLUME 1
+IFVERB DRINK -1
+  ECHO PLAYER The hot cocoa is rich and dark and sweet, and warms your hands as much as your insides.
+ENDIF
+
+; ── Clothing (Tailor's Shop) ──────────────────────────────────────────────────
+; Slots copied from the existing sweater (1446), cap (259), mittens (441),
+; scarf (1236) and earmuffs (489). The tailor sells them in several colors via
+; the store adjective.
+
+; Holiday sweater. Sold red, green, white -- and "ugly".
+INUMBER 9610
+NAME 1035
+ADJECTIVE 9601
+WEIGHT 1
+VOLUME 1
+WORN_TORSO3
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A thick knitted sweater with a band of prancing reindeer across the chest, snowflakes on the sleeves, and a fir tree on the back whose star has been worked in shiny gold thread. It is very warm and very loud.
+*DESCRIPTION_END
+;
+; Stocking cap ("a red stocking cap").
+INUMBER 9611
+NAME 40
+ADJECTIVE 520
+MISC
+WORN_HEAD
+WEIGHT 1
+VOLUME 1
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A long, floppy knitted cap that ends in a fat woolly pom-pom. Worn properly, the pom-pom hangs somewhere around your shoulder.
+*DESCRIPTION_END
+IFPREVERB TAP -1
+  CLEARVERB
+  ECHO PLAYER You flick the pom-pom on your stocking cap and watch it bounce.
+  ECHO OTHERS %N flicks the pom-pom on %h stocking cap and watches it bounce.
+ENDIF
+;
+; Knitted mittens (also a present prize).
+INUMBER 9612
+NAME 623
+ADJECTIVE 9611
+WORN_HANDS
+WEIGHT 1
+VOLUME 1
+ARTICLE SOME
+PLURAL
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A pair of thick knitted mittens joined by a long string, so that you cannot lose one without losing both.
+*DESCRIPTION_END
+;
+; Woolen scarf.
+INUMBER 9613
+NAME 651
+ADJECTIVE 9612
+MISC
+WORN_DON
+WEIGHT 1
+VOLUME 1
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A long, soft scarf of heavy wool with a fringe at each end, long enough to wind around your neck twice and still flap behind you in the wind.
+*DESCRIPTION_END
+;
+; Fuzzy earmuffs ("some white fuzzy earmuffs").
+INUMBER 9614
+NAME 685
+ADJECTIVE 566
+WORN_DON
+WEIGHT 1
+VOLUME 1
+ARTICLE SOME
+PLURAL
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+Two round puffs of fluffy fur joined by a curved band. They make the world pleasantly quiet and your ears pleasantly warm.
+*DESCRIPTION_END
+;
+; Holiday stocking — a small container. Stuff it with gifts and hand it over.
+; (Also a present prize.)
+INUMBER 9615
+NAME 9608
+ADJECTIVE 9601
+MISC
+CONTAINER IN
+INTERIOR 5
+WEIGHT 1
+VOLUME 2
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A big felt stocking with a fluffy white cuff and a loop for hanging it by the fire. There is plenty of room inside for small gifts. (PUT something IN it, then GIVE it to someone.)
+*DESCRIPTION_END
+
+; ── Jewelry (Randolphs) ───────────────────────────────────────────────────────
+
+; Snowflake pendant ("a silver snowflake pendant"). Also a rare present prize.
+INUMBER 9620
+NAME 156
+ADJECTIVE 9607
+MISC
+WORN_DON
+WEIGHT 1
+VOLUME 1
+SUBSTANCE SOFTMETAL
+*DESCRIPTION_START EXAMINE
+A six-pointed snowflake, delicate as lace, hanging from a fine chain. Each arm is set with a chip of clear crystal that catches the light like frost.
+*DESCRIPTION_END
+;
+; Holly pin ("an enamelled holly pin").
+INUMBER 9621
+NAME 318
+ADJECTIVE 9608
+WORN_DON
+WEIGHT 1
+VOLUME 1
+SUBSTANCE SOFTMETAL
+*DESCRIPTION_START EXAMINE
+A small pin in the shape of two glossy green holly leaves around a cluster of three bright red berries.
+*DESCRIPTION_END
+;
+; Reindeer brooch ("a gold reindeer brooch").
+INUMBER 9622
+NAME 36
+ADJECTIVE 9602
+MISC
+WORN_DON
+WEIGHT 1
+VOLUME 1
+SUBSTANCE SOFTMETAL
+*DESCRIPTION_START EXAMINE
+A leaping reindeer, its antlers spread wide, with a tiny red garnet for a nose.
+*DESCRIPTION_END
+IFPREVERB RUB -1
+  CLEARVERB
+  ECHO PLAYER You rub the reindeer's garnet nose for luck. It glows, just for a moment.
+  ECHO OTHERS %N rubs the nose of a reindeer brooch. It glows, just for a moment.
+ENDIF
+;
+; Snowman pin — GM award only, a tribute to the 1990s pin a player wore with
+; "I balled!" written on it (original/legends/WHO.TXT). FEASTSHOPS.SCR gives
+; one to each character who builds a snowman during the feast; GMs can also
+; @additem 9624 adj1=944 ("a glistening snowman pin") and @give it.
+INUMBER 9624
+NAME 318
+ADJECTIVE 9621
+WORN_DON
+WEIGHT 1
+VOLUME 1
+SUBSTANCE BRITTLE
+*DESCRIPTION_START EXAMINE
+A glistening pin in the shape of a snowman, cold to the touch and never quite melting. Across his round belly, "I balled!" is written in ice.
+*DESCRIPTION_END
+
+; ── Gift-wrapped present (Randolphs; GMs can @additem 9630 adj1=<color>) ──────
+; OPEN, UNWRAP or RIP it for a random holiday trinket; SHAKE it for a hint.
+; Sold as "a red/green/gold/silver gift-wrapped present".
+INUMBER 9630
+NAME 9600
+ADJECTIVE 9603
+MISC
+WEIGHT 1
+VOLUME 2
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A box wrapped in bright paper and tied with a curling ribbon that ends in an extravagant bow. A little tag reads, "Merry Midwinter! Do not open until the Feast." (OPEN or UNWRAP it. Or SHAKE it, if you can't wait.)
+*DESCRIPTION_END
+IFPREVERB OPEN -1
+  CLEARVERB
+  CALL 9600
+ENDIF
+IFPREVERB UNWRAP -1
+  CLEARVERB
+  CALL 9600
+ENDIF
+IFPREVERB RIP -1
+  CLEARVERB
+  CALL 9600
+ENDIF
+IFPREVERB SHAKE -1
+  CLEARVERB
+  RANDOM DUMMY6 1 4
+  IFVAR DUMMY6 = 1
+    ECHO PLAYER You shake the present next to your ear. Something inside rattles mysteriously.
+  ENDIF
+  IFVAR DUMMY6 = 2
+    ECHO PLAYER You shake the present. Something inside goes thump. Hopefully it wasn't fragile.
+  ENDIF
+  IFVAR DUMMY6 = 3
+    ECHO PLAYER You shake the present and hear a faint, tinkling jingle.
+  ENDIF
+  IFVAR DUMMY6 = 4
+    ECHO PLAYER You shake the present. It makes no sound at all, which is somehow worse.
+  ENDIF
+  ECHO OTHERS %N shakes a present beside %h ear, trying to guess what's inside.
+ENDIF
+;
+; MACRO 9600: unwrap a present. Wrapped in an always-true IFVAR so every action
+; parses as part of a block (bare top-level macro lines only accept a whitelist).
+; 20 equal chances; the pendant and the coal are the rare ones (1 in 20 each).
+MACRO 9600
+IFVAR DUMMY9 = 0
+  ECHO PLAYER You tear away the paper and ribbon and lift the lid...
+  RANDOM DUMMY5 1 20
+  IFVAR DUMMY5 <= 2
+    ECHO PLAYER Inside is a snow globe! (Try SHAKE GLOBE.)
+    ECHO OTHERS %N unwraps a present and finds a snow globe inside.
+    NEWITEM -1 9640
+  ENDIF
+  IFVAR DUMMY5 = 3
+    ECHO PLAYER Inside is a tin soldier!
+    ECHO OTHERS %N unwraps a present and finds a tin soldier inside.
+    NEWITEM -1 9641
+  ENDIF
+  IFVAR DUMMY5 = 4
+    ECHO PLAYER Inside is a wooden nutcracker!
+    ECHO OTHERS %N unwraps a present and finds a wooden nutcracker inside.
+    NEWITEM -1 9642
+  ENDIF
+  IFVAR DUMMY5 = 5
+    ECHO PLAYER Inside is a painted top!
+    ECHO OTHERS %N unwraps a present and finds a painted top inside.
+    NEWITEM -1 9643
+  ENDIF
+  IFVAR DUMMY5 = 6
+    ECHO PLAYER Inside is a plush reindeer!
+    ECHO OTHERS %N unwraps a present and finds a plush reindeer inside.
+    NEWITEM -1 9644
+  ENDIF
+  IFVAR DUMMY5 = 7
+    ECHO PLAYER Inside is a red christmas ornament!
+    ECHO OTHERS %N unwraps a present and finds a red christmas ornament inside.
+    NEWITEM -1 9645 ADJ1=259
+  ENDIF
+  IFVAR DUMMY5 = 8
+    ECHO PLAYER Inside is a gold christmas ornament!
+    ECHO OTHERS %N unwraps a present and finds a gold christmas ornament inside.
+    NEWITEM -1 9645 ADJ1=147
+  ENDIF
+  IFVAR DUMMY5 = 9
+    ECHO PLAYER Inside is a jingling bell!
+    ECHO OTHERS %N unwraps a present and finds a jingling bell inside.
+    NEWITEM -1 9646 ADJ1=292
+  ENDIF
+  IFVAR DUMMY5 = 10
+    ECHO PLAYER Inside is a music box!
+    ECHO OTHERS %N unwraps a present and finds a music box inside.
+    NEWITEM -1 9647
+  ENDIF
+  IFVAR DUMMY5 = 11
+    ECHO PLAYER Inside is a toy drum!
+    ECHO OTHERS %N unwraps a present and finds a toy drum inside.
+    NEWITEM -1 9648
+  ENDIF
+  IFVAR DUMMY5 = 12
+    ECHO PLAYER Inside is a gingerbread man!
+    ECHO OTHERS %N unwraps a present and finds a gingerbread man inside.
+    NEWITEM -1 9600
+  ENDIF
+  IFVAR DUMMY5 = 13
+    ECHO PLAYER Inside is a candy cane!
+    ECHO OTHERS %N unwraps a present and finds a candy cane inside.
+    NEWITEM -1 9601
+  ENDIF
+  IFVAR DUMMY5 = 14
+    ECHO PLAYER Inside is some silver tinsel!
+    ECHO OTHERS %N unwraps a present and finds some silver tinsel inside.
+    NEWITEM -1 9649 ADJ1=292
+  ENDIF
+  IFVAR DUMMY5 = 15
+    ECHO PLAYER Inside are some red knitted mittens!
+    ECHO OTHERS %N unwraps a present and finds some red knitted mittens inside.
+    NEWITEM -1 9612 ADJ1=259
+  ENDIF
+  IFVAR DUMMY5 = 16
+    ECHO PLAYER Inside is a sprig of mistletoe! Hold it high and see who notices.
+    ECHO OTHERS %N unwraps a present and finds some mistletoe inside.
+    NEWITEM -1 1500
+  ENDIF
+  IFVAR DUMMY5 = 17
+    ECHO PLAYER Inside is a green holiday stocking!
+    ECHO OTHERS %N unwraps a present and finds a green holiday stocking inside.
+    NEWITEM -1 9615 ADJ1=152
+  ENDIF
+  IFVAR DUMMY5 = 18
+    ECHO PLAYER Inside, nestled in tissue, is a silver snowflake pendant!
+    ECHO OTHERS %N unwraps a present and lifts out a silver snowflake pendant.
+    NEWITEM -1 9620 ADJ1=292
+  ENDIF
+  IFVAR DUMMY5 = 19
+    ECHO PLAYER Inside is a peppermint stick!
+    ECHO OTHERS %N unwraps a present and finds a peppermint stick inside.
+    NEWITEM -1 9602
+  ENDIF
+  IFVAR DUMMY5 = 20
+    ECHO PLAYER Inside is... some sooty coal. Someone thinks you've been naughty.
+    ECHO OTHERS %N unwraps a present and finds some sooty coal inside. Oh dear.
+    NEWITEM -1 9650
+  ENDIF
+  REMOVEITEM -1
+ENDIF
+
+; ── Trinkets (present prizes; GMs can @additem them too) ──────────────────────
+
+; Snow globe.
+INUMBER 9640
+NAME 1542
+ADJECTIVE 510
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE BRITTLE
+*DESCRIPTION_START EXAMINE
+A glass dome full of water set on a polished wooden base. Inside, a tiny Fayd stands in miniature: the gatehouse, the bazaar, and the marble fountain no bigger than a seed.
+*DESCRIPTION_END
+IFPREVERB SHAKE -1
+  CLEARVERB
+  ECHO PLAYER You shake the snow globe. A blizzard swirls over tiny Fayd, then settles slowly, flake by flake, over the rooftops.
+  ECHO OTHERS %N shakes a snow globe and watches the snow swirl down over a tiny city.
+ENDIF
+;
+; Tin soldier.
+INUMBER 9641
+NAME 9609
+ADJECTIVE 744
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE SOFTMETAL
+*DESCRIPTION_START EXAMINE
+A little soldier of painted tin in a red coat and a tall black hat, standing stiffly to attention with a musket on his shoulder. There is a key in his back.
+*DESCRIPTION_END
+IFPREVERB PLAY -1
+  CLEARVERB
+  ECHO PLAYER You wind the key in the tin soldier's back and set him down. He marches a few stiff steps, salutes, and topples over.
+  ECHO OTHERS %N winds up a tin soldier, which marches a few stiff steps, salutes, and topples over.
+ENDIF
+IFPREVERB TURN -1
+  CLEARVERB
+  ECHO PLAYER You wind the key in the tin soldier's back and set him down. He marches a few stiff steps, salutes, and topples over.
+  ECHO OTHERS %N winds up a tin soldier, which marches a few stiff steps, salutes, and topples over.
+ENDIF
+;
+; Wooden nutcracker.
+INUMBER 9642
+NAME 9612
+ADJECTIVE 355
+MISC
+WEIGHT 1
+VOLUME 2
+SUBSTANCE WOOD
+*DESCRIPTION_START EXAMINE
+A wooden nutcracker carved and painted as a soldier-king, with a fierce moustache, a crown, and an enormous square jaw worked by a lever in his back.
+*DESCRIPTION_END
+IFPREVERB PULL -1
+  CLEARVERB
+  ECHO PLAYER You work the lever on the nutcracker. Its jaw snaps shut with a loud, wooden CLACK.
+  ECHO OTHERS %N works the nutcracker's jaw. CLACK!
+ENDIF
+IFPREVERB PLAY -1
+  CLEARVERB
+  ECHO PLAYER You work the lever on the nutcracker. Its jaw snaps shut with a loud, wooden CLACK.
+  ECHO OTHERS %N works the nutcracker's jaw. CLACK!
+ENDIF
+;
+; Painted top.
+INUMBER 9643
+NAME 1515
+ADJECTIVE 227
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE WOOD
+*DESCRIPTION_START EXAMINE
+A wooden spinning top painted in bright rings of red, green and gold. (PLAY with it to spin it.)
+*DESCRIPTION_END
+IFPREVERB PLAY -1
+  CLEARVERB
+  ECHO PLAYER You give the top a twist and set it spinning. Its colors blur into a single humming gold, then it wobbles, staggers, and falls over.
+  ECHO OTHERS %N sets a painted top spinning. It hums and blurs, then wobbles and falls over.
+ENDIF
+;
+; Plush reindeer.
+INUMBER 9644
+NAME 9611
+ADJECTIVE 239
+MISC
+WEIGHT 1
+VOLUME 2
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A soft brown reindeer stuffed with wool, with felt antlers and a shiny red button nose. One ear is sewn on slightly crooked, which only makes it more lovable.
+*DESCRIPTION_END
+IFPREVERB HUG -1
+  CLEARVERB
+  ECHO PLAYER You hug the plush reindeer tightly. Everything is, for the moment, fine.
+  ECHO OTHERS %N hugs a plush reindeer tightly.
+ENDIF
+;
+; Christmas ornament — given/sold with a color in ADJ1 ("a red christmas ornament").
+INUMBER 9645
+NAME 9602
+ADJECTIVE 9600
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE BRITTLE
+*DESCRIPTION_START EXAMINE
+A round ornament of thin blown glass, light as a soap bubble, with a little silver cap and a loop of ribbon for hanging. Your own face looks back at you from it, comically stretched.
+*DESCRIPTION_END
+;
+; Jingling bell — given/sold with a metal in ADJ1 ("a silver jingling bell").
+INUMBER 9646
+NAME 781
+ADJECTIVE 9619
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE SOFTMETAL
+*DESCRIPTION_START EXAMINE
+A round sleigh bell on a loop of red ribbon. A little ball rattles inside it.
+*DESCRIPTION_END
+IFPREVERB SHAKE -1
+  CLEARVERB
+  ECHO PLAYER You shake the bell. Jingle, jingle, jingle!
+  ECHO OTHERS %N shakes a little bell. Jingle, jingle, jingle!
+ENDIF
+IFPREVERB PLAY -1
+  CLEARVERB
+  ECHO PLAYER You shake the bell. Jingle, jingle, jingle!
+  ECHO OTHERS %N shakes a little bell. Jingle, jingle, jingle!
+ENDIF
+IFPREVERB TAP -1
+  CLEARVERB
+  ECHO PLAYER You tap the bell, and it gives a bright little jingle.
+  ECHO OTHERS %N taps a little bell, and it gives a bright little jingle.
+ENDIF
+;
+; Music box. OPEN or PLAY it. Five tunes.
+INUMBER 9647
+NAME 363
+ADJECTIVE 991
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE WOOD
+*DESCRIPTION_START EXAMINE
+A small box of polished cherrywood with a tiny dancer in a white gown standing on its lid. A brass key is set into its side. (OPEN it or PLAY it.)
+*DESCRIPTION_END
+IFPREVERB OPEN -1
+  CLEARVERB
+  CALL 9601
+ENDIF
+IFPREVERB PLAY -1
+  CLEARVERB
+  CALL 9601
+ENDIF
+;
+; MACRO 9601: the music box plays.
+MACRO 9601
+IFVAR DUMMY9 = 0
+  ECHO PLAYER You open the music box, and its little dancer begins to turn.
+  ECHO OTHERS %N opens a music box, and its little dancer begins to turn.
+  RANDOM DUMMY6 1 5
+  IFVAR DUMMY6 = 1
+    ECHO ALL A slow, tinkling waltz plays as the tiny dancer turns round and round.
+  ENDIF
+  IFVAR DUMMY6 = 2
+    ECHO ALL A bright, quick carol tinkles out of the music box, and the dancer spins to keep up.
+  ENDIF
+  IFVAR DUMMY6 = 3
+    ECHO ALL A soft lullaby plays, so gentle that for a moment no one says anything at all.
+  ENDIF
+  IFVAR DUMMY6 = 4
+    ECHO ALL An old Fayd drinking song plays, which seems an odd choice for a music box.
+  ENDIF
+  IFVAR DUMMY6 = 5
+    ECHO ALL The music box plays three notes, hiccups, and plays them again, slower. Someone needs to wind it.
+  ENDIF
+ENDIF
+;
+; Toy drum.
+INUMBER 9648
+NAME 9614
+ADJECTIVE 950
+MISC
+WEIGHT 1
+VOLUME 2
+SUBSTANCE WOOD
+*DESCRIPTION_START EXAMINE
+A little drum painted red with gold zigzags, with a pair of wooden sticks tucked under its cord. It is exactly loud enough to annoy everyone nearby.
+*DESCRIPTION_END
+IFPREVERB PLAY -1
+  CLEARVERB
+  ECHO PLAYER You beat out a rousing marching rhythm on the toy drum. Rat-a-tat-tat!
+  ECHO OTHERS %N beats out a rousing marching rhythm on a toy drum. Rat-a-tat-tat!
+ENDIF
+IFPREVERB TAP -1
+  CLEARVERB
+  ECHO PLAYER You beat out a rousing marching rhythm on the toy drum. Rat-a-tat-tat!
+  ECHO OTHERS %N beats out a rousing marching rhythm on a toy drum. Rat-a-tat-tat!
+ENDIF
+;
+; Tinsel — wearable ("some silver tinsel").
+INUMBER 9649
+NAME 9603
+ARTICLE SOME
+MISC
+WORN_DON
+WEIGHT 1
+VOLUME 1
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A long, glittering rope of tinsel that sheds sparkles on everything it touches. Worn draped about the shoulders, it is extremely festive and impossible to take seriously.
+*DESCRIPTION_END
+;
+; Sooty coal — the booby prize.
+INUMBER 9650
+NAME 9610
+ADJECTIVE 301
+ARTICLE SOME
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE STONE
+*DESCRIPTION_START EXAMINE
+A lump of black coal that leaves smudges on your fingers. Tied to it with a bit of string is a tiny card: "Better luck next year."
+*DESCRIPTION_END

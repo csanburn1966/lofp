@@ -1630,10 +1630,10 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 			return result
 		}
 		return e.doRoomVerbScriptsThenEmote(player, verb, args)
-	case "POP", "RIP", "LIFT", "PRY":
+	case "POP", "RIP", "LIFT", "PRY", "UNWRAP":
 		// Script-only verbs: they do nothing on their own, but items define IFPREVERB
-		// blocks for them (the balloon's RIP in ITEM1.SCR, FALLFEST.SCR's POP, and
-		// HALLOWEEN2026.SCR's LIFT/PRY SLAB). A trailing "with <tool>" ("pry slab with
+		// blocks for them (the balloon's RIP in ITEM1.SCR, FALLFEST.SCR's POP,
+		// HALLOWEEN2026.SCR's LIFT/PRY SLAB, and FEASTITEMS.SCR's UNWRAP PRESENT). A trailing "with <tool>" ("pry slab with
 		// prybar") is dropped — the scripts check IFCARRY for the tool themselves.
 		for i, a := range args {
 			if strings.EqualFold(a, "with") && i > 0 {
@@ -2245,7 +2245,7 @@ var allVerbs = []string{
 	"BRIEF", "FULL", "PROMPT", "WHO", "SKILLS", "WEALTH",
 	"QUIT", "HELP", "ADVICE", "ASSIST", "ANSWER", "ACT", "EMOTE", "RECITE", "READ", "CLIMB",
 	"PULL", "PUSH", "TURN", "TWIST", "RUB", "TAP", "TOUCH", "SEARCH", "DIG", "RECALL", "USE", "PRAY",
-	"POP", "RIP", "LIFT", "PRY",
+	"POP", "RIP", "LIFT", "PRY", "UNWRAP",
 	"CAST", "CONCENTRATE", "BUY", "SELL", "NOSELL", "PAY",
 	"DRINK", "SIP", "LIGHT", "EXTINGUISH", "DOUSE",
 	"FLIP", "LATCH", "UNLATCH",
@@ -2343,6 +2343,8 @@ var stunAllowedVerbs = map[string]bool{
 var verbAliases = map[string]string{
 	"L": "LOOK", "I": "INVENTORY", "Q": "QUIT", "X": "QUIT",
 	"INV": "INVENTORY", "STAT": "STATUS", "UNUSE": "UNWIELD",
+	// UNWRAP shares UNWIELD's prefix; keep the short forms meaning UNWIELD.
+	"UNW": "UNWIELD",
 	"DON": "WEAR", "EXIT": "QUIT", "SKILL": "SKILLS",
 	"WHI": "WHISPER", "THIN": "THINK", "CONTA": "CONTACT",
 	// Keep these abbreviations working now that BUZZ/CLICK (mechanoid emotes) share their prefixes.
