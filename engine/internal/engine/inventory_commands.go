@@ -1557,15 +1557,19 @@ func (e *GameEngine) doWear(ctx context.Context, player *Player, args []string) 
 			if max, ok := wornSlotMax[slot]; ok {
 				maxInSlot = max
 			}
-			count := 0
+			var inSlot []string // names of what's already worn in this slot
 			for _, w := range player.Worn {
 				if w.WornSlot == slot {
-					count++
+					name := "something"
+					if wd := e.items[w.Archetype]; wd != nil {
+						name = e.formatItemName(wd, w.Adj1, w.Adj2, w.Adj3, w.Tail)
+					}
+					inSlot = append(inSlot, name)
 				}
 			}
-			if count >= maxInSlot {
+			if len(inSlot) >= maxInSlot {
 				if conflictMsg == "" {
-					conflictMsg = fmt.Sprintf("You already have something worn %s.", slotDisplayName(slot))
+					conflictMsg = fmt.Sprintf("You already have %s worn %s.", joinWithAnd(inSlot), slotDisplayName(slot))
 				}
 				continue
 			}
