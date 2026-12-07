@@ -140,7 +140,7 @@ ENDIF
 ; ── Rooms ─────────────────────────────────────────────────────────────────────
 
 ; 199 — Randolphs (FAYD.SCR). Original unchanged except a feast display, a
-; price card, and STOREITEMs (the original shop had none).
+; price sign, and STOREITEMs (the original shop had none).
 NUMBER 199
 NAME Randolphs
 FIXED_LIGHT
@@ -155,7 +155,7 @@ reflected in the spotless glass counters encircling the room. A distinquished
 tuxcedo clad gentlemen standing between a pair of white marble columns carved
 with heroic scenes, waits to assist you. For the Midwinter Feast, garlands of
 holly wind around the columns, a small fir tree hung with glass ornaments
-stands in the corner above a pile of gift-wrapped presents, and a card on the
+stands in the corner above a pile of gift-wrapped presents, and a sign on the
 counter lists the feast offerings.
 *DESCRIPTION_END
 ITEM 0 350 VAL2=266
