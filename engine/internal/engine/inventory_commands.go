@@ -248,8 +248,8 @@ func (e *GameEngine) doItemInteraction(ctx context.Context, player *Player, verb
 			// Run root IFVAR blocks (preamble for any verb)
 			sc0 := e.RunItemScripts(player, room, verb, scriptRI, scriptDef)
 			result.Messages = append(result.Messages, sc0.Messages...)
-			// Run IFPREVERB blocks (item-level only; room scripts excluded for inventory items)
-			sc1 := e.RunPreverbScripts(player, room, verb, scriptRI, scriptDef)
+			// Run IFPREVERB blocks: the item's, and the room's catch-all IFPREVERB <verb> -1
+			sc1 := e.RunCarriedPreverbScripts(player, room, verb, scriptRI, scriptDef)
 			result.Messages = append(result.Messages, sc1.Messages...)
 			// Run IFVERB blocks
 			sc2 := e.RunVerbScripts(player, room, verb, scriptRI, scriptDef)
@@ -421,6 +421,16 @@ func (e *GameEngine) doBreak(ctx context.Context, player *Player, args []string)
 	return result
 }
 
+// putItemOrNil is the Item for an item_remove change when a player takes ri:
+// set only for something PUT on a room item, so other machines remove that and
+// not the item it sat on (see the item_remove case in ApplyRoomChange).
+func putItemOrNil(ri gameworld.RoomItem) *gameworld.RoomItem {
+	if !ri.IsPut {
+		return nil
+	}
+	return &ri
+}
+
 // pickupEcho selects what onlookers see when doGetFloor picks an item up.
 type pickupEcho int
 
@@ -554,7 +564,11 @@ func (e *GameEngine) doGetFloor(ctx context.Context, player *Player, verb string
 		// because REMOVEITEM may have shifted every later index in room.Items.
 		curIdx := -1
 		for j, r2 := range room.Items {
-			if r2.Ref == ri.Ref {
+			// Match the kind of item too, not just the ref: things PUT on a room item
+			// share its ref (the Saloon's darts are ref 2, like the dart board they
+			// sit on, SALOON.SCR), so matching the ref alone picked up a dart and
+			// deleted the board.
+			if r2.Ref == ri.Ref && r2.IsPut == ri.IsPut && r2.PutIn == ri.PutIn && r2.Archetype == ri.Archetype {
 				curIdx = j
 				break
 			}
@@ -625,7 +639,7 @@ func (e *GameEngine) doGetFloor(ctx context.Context, player *Player, verb string
 			}
 			player.Inventory = append(player.Inventory, newItem)
 			room.Items = append(room.Items[:curIdx], room.Items[curIdx+1:]...)
-			e.notifyRoomChange(RoomChange{RoomNumber: player.RoomNumber, Type: "item_remove", ItemRef: ri.Ref})
+			e.notifyRoomChange(RoomChange{RoomNumber: player.RoomNumber, Type: "item_remove", ItemRef: ri.Ref, Item: putItemOrNil(ri)})
 			outcome.set(fullName, fmt.Sprintf("You pick up %s.", fullName))
 			e.SavePlayer(ctx, player)
 			return &CommandResult{
@@ -645,7 +659,7 @@ func (e *GameEngine) doGetFloor(ctx context.Context, player *Player, verb string
 
 		// Remove from room
 		room.Items = append(room.Items[:curIdx], room.Items[curIdx+1:]...)
-		e.notifyRoomChange(RoomChange{RoomNumber: player.RoomNumber, Type: "item_remove", ItemRef: ri.Ref})
+		e.notifyRoomChange(RoomChange{RoomNumber: player.RoomNumber, Type: "item_remove", ItemRef: ri.Ref, Item: putItemOrNil(ri)})
 		outcome.set(fullName, fmt.Sprintf("You pick up %s.", fullName))
 		e.SavePlayer(ctx, player)
 		return &CommandResult{

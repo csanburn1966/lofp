@@ -22,6 +22,13 @@ func (e *GameEngine) doEmoteWithScripts(ctx context.Context, player *Player, ver
 		if result := e.runVerbScriptsForTarget(ctx, player, room, verb, target); result != nil {
 			return result
 		}
+		// "POINT AT BOARD" names the board, as "POINT BOARD" does (the Saloon's
+		// dart board tells you your score when you point at it, SALOON.SCR).
+		if rest, ok := strings.CutPrefix(target, "at "); ok && rest != "" {
+			if result := e.runVerbScriptsForTarget(ctx, player, room, verb, rest); result != nil {
+				return result
+			}
+		}
 	}
 	return e.doRoomVerbScriptsThenEmote(player, verb, args)
 }

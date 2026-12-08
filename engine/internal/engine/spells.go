@@ -7662,6 +7662,71 @@ func (e *GameEngine) castImprisonSpell(ctx context.Context, player *Player, spel
 	}
 }
 
+// tryCastCarriedItem handles CAST <item> [AT <target>] as throwing something
+// you carry, when a script says so: SALOON.SCR room 3176 has the player CAST a
+// dart at the dart board through a room-level IFPREVERB CAST -1 block that
+// checks ARCHNUM = 13. The room's CAST -1 blocks and the item's own run with the
+// carried item as the script's item (Ref -1, so REMOVEITEM -1 takes it from the
+// player). Returns nil, so the caller casts a spell as usual, when nothing
+// carried is named, neither has a CAST script, or the scripts didn't react.
+func (e *GameEngine) tryCastCarriedItem(ctx context.Context, player *Player, args []string) *CommandResult {
+	if len(args) == 0 {
+		return nil
+	}
+	words := args
+	for i, a := range args {
+		if i > 0 && strings.EqualFold(a, "at") {
+			words = args[:i]
+			break
+		}
+	}
+	room := e.rooms[player.RoomNumber]
+	if room == nil {
+		return nil
+	}
+	invItem, roomItem, def := e.findMutableItemTarget(player, strings.Join(words, " "))
+	if invItem == nil || roomItem != nil || def == nil {
+		return nil
+	}
+	roomHasCast := false
+	for _, b := range room.Scripts {
+		if b.Type == "IFPREVERB" && len(b.Args) >= 2 && strings.EqualFold(b.Args[0], "CAST") && b.Args[1] == "-1" {
+			roomHasCast = true
+			break
+		}
+	}
+	if !roomHasCast && !hasPreverbBlock(def.Scripts, "CAST") {
+		return nil
+	}
+	tempRI := gameworld.RoomItem{
+		Ref: -1, Archetype: invItem.Archetype,
+		Adj1: invItem.Adj1, Adj2: invItem.Adj2, Adj3: invItem.Adj3,
+		Val1: invItem.Val1, Val2: invItem.Val2, Val3: invItem.Val3, Val4: invItem.Val4, Val5: invItem.Val5, CraftedValue: invItem.CraftedValue,
+		ItemBits: invItem.ItemBits, State: invItem.State,
+	}
+	sc := &ScriptContext{Player: player, Room: room, Engine: e, ItemRef: &tempRI, ItemDef: def,
+		activeVerb: "CAST", activeRef: "-1", preverbOnly: true}
+	for _, b := range room.Scripts {
+		if b.Type == "IFPREVERB" && len(b.Args) >= 2 && strings.EqualFold(b.Args[0], "CAST") && b.Args[1] == "-1" {
+			sc.execBlock(b)
+		}
+	}
+	for _, b := range def.Scripts {
+		switch b.Type {
+		case "IFPREVERB", "IFVAR", "IFITEM", "IFNOITEM", "IFCARRY":
+			sc.execBlock(b)
+		}
+	}
+	if len(sc.DeferredSegments) > 0 {
+		e.scheduleScriptSegments(player, sc.DeferredSegments)
+	}
+	if !sc.Blocked && len(sc.Messages) == 0 && len(sc.RoomMsgs) == 0 {
+		return nil
+	}
+	e.SavePlayer(ctx, player)
+	return &CommandResult{Messages: sc.Messages, RoomBroadcast: sc.RoomMsgs, GMBroadcast: sc.GMMsgs, PlayerState: player}
+}
+
 // namesItemWithCastScript reports whether args name an item (carried, worn, held
 // or in the room) whose script reacts to CAST with an IFPREVERB CAST block.
 func (e *GameEngine) namesItemWithCastScript(player *Player, args []string) bool {

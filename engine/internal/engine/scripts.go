@@ -245,6 +245,21 @@ func (sc *ScriptContext) matchesSayText(args []string) bool {
 // RunPreverbScripts executes IFPREVERB blocks for a specific verb and item ref.
 // Returns the script context. Check sc.Blocked to see if the action should be cancelled.
 func (e *GameEngine) RunPreverbScripts(player *Player, room *gameworld.Room, verb string, ri *gameworld.RoomItem, def *gameworld.ItemDef) *ScriptContext {
+	return e.runPreverbScripts(player, room, verb, ri, def, false)
+}
+
+// RunCarriedPreverbScripts is RunPreverbScripts for something the player
+// carries (Ref -1) used with an action verb, which also runs the room's
+// catch-all IFPREVERB <verb> -1 blocks with that item as the script's item.
+// Those blocks act on whatever is used in the room and filter by ARCHNUM:
+// SALOON.SCR's darts are taken off the board, then USEd, PULLed and WAVEd in
+// the player's hand. Used by doItemInteraction only, not by LOOK or other
+// paths that merely show a carried item.
+func (e *GameEngine) RunCarriedPreverbScripts(player *Player, room *gameworld.Room, verb string, ri *gameworld.RoomItem, def *gameworld.ItemDef) *ScriptContext {
+	return e.runPreverbScripts(player, room, verb, ri, def, true)
+}
+
+func (e *GameEngine) runPreverbScripts(player *Player, room *gameworld.Room, verb string, ri *gameworld.RoomItem, def *gameworld.ItemDef, roomCatchAll bool) *ScriptContext {
 	refStr := fmt.Sprintf("%d", ri.Ref)
 	verb = strings.ToUpper(verb)
 
@@ -295,6 +310,15 @@ func (e *GameEngine) RunPreverbScripts(player *Player, room *gameworld.Room, ver
 		// Run room-level IFTOUCH blocks; execBlock filters by activeVerb and activeRef.
 		for _, block := range room.Scripts {
 			if block.Type == "IFTOUCH" {
+				sc.execBlock(block)
+			}
+		}
+	}
+
+	if roomCatchAll && ri.Ref < 0 && room != nil {
+		for _, block := range room.Scripts {
+			if block.Type == "IFPREVERB" && len(block.Args) >= 2 &&
+				verbsMatch(strings.ToUpper(block.Args[0]), verb) && block.Args[1] == "-1" {
 				sc.execBlock(block)
 			}
 		}
@@ -1434,18 +1458,52 @@ func (sc *ScriptContext) doRemoveItem(args []string) {
 		return
 	}
 	if ref >= 0 && sc.Room != nil {
-		// Remove the item with the given ref slot from the current room.
+		// Remove the item with the given ref slot from the current room, and what
+		// was PUT in or on it. Things PUT there share its ref, so the item itself
+		// (not IsPut) is the one meant: SALOON.SCR's THUMP BOARD removed a dart
+		// instead of the dart board once a dart sat ahead of it. Every original
+		// script that removes a container puts a fresh one back with fresh
+		// contents (the Saloon's darts, LAWKEEP's coffee pot, CARTIN's ale glass,
+		// STURM's fire), so the old contents go with it; a persistent container
+		// (ITEMBIT19) keeps its saved contents.
+		idx := -1
 		for i, ri := range sc.Room.Items {
-			if ri.Ref == ref {
-				sc.Room.Items = append(sc.Room.Items[:i], sc.Room.Items[i+1:]...)
-				sc.Engine.notifyRoomChange(RoomChange{
-					RoomNumber: sc.Room.Number,
-					Type:       "item_remove",
-					ItemRef:    ref,
-				})
-				return
+			if ri.Ref == ref && !ri.IsPut {
+				idx = i
+				break
 			}
 		}
+		if idx < 0 {
+			for i, ri := range sc.Room.Items {
+				if ri.Ref == ref {
+					idx = i
+					break
+				}
+			}
+		}
+		if idx < 0 {
+			return
+		}
+		removed := sc.Room.Items[idx]
+		sc.Room.Items = append(sc.Room.Items[:idx], sc.Room.Items[idx+1:]...)
+		if !removed.IsPut {
+			kept := sc.Room.Items[:0]
+			for _, ri := range sc.Room.Items {
+				if !(ri.IsPut && ri.PutIn == ref) {
+					kept = append(kept, ri)
+				}
+			}
+			sc.Room.Items = kept
+			if !sc.Engine.isPersistentContainerRef(sc.Room.Number, ref) {
+				sc.Engine.roomContainerDelete(sc.Room.Number, ref)
+			}
+		}
+		sc.Engine.notifyRoomChange(RoomChange{
+			RoomNumber: sc.Room.Number,
+			Type:       "item_remove",
+			ItemRef:    ref,
+			Item:       &removed,
+		})
 		return
 	}
 	if ref == -1 && sc.ItemRef != nil {

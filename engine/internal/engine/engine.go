@@ -394,11 +394,31 @@ func (e *GameEngine) ApplyRoomChange(change RoomChange) {
 			room.Items = append(room.Items, *change.Item)
 		}
 	case "item_remove":
+		// Something PUT on a room item shares that item's ref (the Saloon's darts
+		// on the dart board), so a removal that carries the item says which kind
+		// went: an IsPut one is matched by what it is, never the item under it.
+		putGone := change.Item != nil && change.Item.IsPut
 		for i := range room.Items {
-			if room.Items[i].Ref == change.ItemRef && !room.Items[i].IsPut {
-				room.Items = append(room.Items[:i], room.Items[i+1:]...)
-				break
+			ri := room.Items[i]
+			if ri.Ref != change.ItemRef || ri.IsPut != putGone {
+				continue
 			}
+			if putGone && (ri.Archetype != change.Item.Archetype || ri.PutIn != change.Item.PutIn) {
+				continue
+			}
+			room.Items = append(room.Items[:i], room.Items[i+1:]...)
+			// A script's REMOVEITEM of a container takes what was PUT on it too
+			// (doRemoveItem); mirror that here.
+			if !putGone && change.Item != nil {
+				kept := room.Items[:0]
+				for _, r := range room.Items {
+					if !(r.IsPut && r.PutIn == change.ItemRef) {
+						kept = append(kept, r)
+					}
+				}
+				room.Items = kept
+			}
+			break
 		}
 	case "named_var":
 		// Sync a named variable from another machine: "VARNAME=VALUE"
@@ -1965,6 +1985,9 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 	case "PREPARE", "INVOKE":
 		return e.doPrepareSpell(player, args)
 	case "CAST":
+		if result := e.tryCastCarriedItem(ctx, player, args); result != nil {
+			return result
+		}
 		return e.doCastSpell(ctx, player, args)
 	case "PSI":
 		return e.doPreparePsi(player, args)
