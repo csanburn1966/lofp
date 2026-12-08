@@ -179,7 +179,7 @@ func (e *GameEngine) findMonsterInRoomForTarget(player *Player, target string) (
 	anyMatch := false
 	for i := range monsters {
 		d := e.monsters[monsters[i].DefNumber]
-		if d == nil {
+		if d == nil || monsters[i].Hidden {
 			continue
 		}
 		name := strings.ToLower(FormatMonsterName(d, e.monAdjs))

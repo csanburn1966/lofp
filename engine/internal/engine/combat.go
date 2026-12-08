@@ -2401,6 +2401,13 @@ func (e *GameEngine) monsterAttackPlayer(inst *MonsterInstance, def *gameworld.M
 	// Normal attack
 	monWeaponName := e.monsterWeaponName(def)
 	monVerb, monDmgNoun := monsterAttackVerb(def, e.items)
+	// A backstab from hiding (monster_hiding.go): "A ravager backstabs at
+	// Elarin. Miss." HIDESKILL is also the creature's backstab skill, so it
+	// adds to the attack rating; the blow does double damage.
+	backstab := inst.BackstabNext
+	if backstab {
+		monVerb = monsterBackstabVerb
+	}
 
 	playerMsgs = append(playerMsgs, fmt.Sprintf("%s%s %s %s with its %s.", capArt, name, monVerb, player.FirstName, monWeaponName))
 
@@ -2421,6 +2428,9 @@ func (e *GameEngine) monsterAttackPlayer(inst *MonsterInstance, def *gameworld.M
 		}
 	}
 	atk := monsterEffectiveAttack(def, inst) + wMod
+	if backstab {
+		atk += def.HideSkill / monsterBackstabToHitDivisor
+	}
 	if inst.ConfusedNext { // Confuse: -40 on its next roll
 		atk -= confusePenalty
 		e.updateMonster(inst.ID, func(m *MonsterInstance) { m.ConfusedNext = false })
@@ -2463,6 +2473,9 @@ func (e *GameEngine) monsterAttackPlayer(inst *MonsterInstance, def *gameworld.M
 		}
 
 		dmg := monsterDamage(def)
+		if backstab {
+			dmg *= 2
+		}
 		if openEndedBonus > 0 {
 			dmg = dmg * (100 + openEndedBonus) / 100
 		}
@@ -3462,6 +3475,7 @@ func (e *GameEngine) damageMonster(monsterID int, dmg int, attackerName string) 
 			if attackerName != "" {
 				e.monsterMgr.instances[i].LastAttacker = attackerName
 			}
+			e.monsterMgr.instances[i].Hidden = false // a wound drags it out of hiding
 			if e.monsterMgr.instances[i].Sleeping {
 				e.monsterMgr.instances[i].Sleeping = false
 				e.monsterMgr.instances[i].SleepExpiry = time.Time{}
@@ -4675,23 +4689,45 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 		return
 	}
 
+	// HIDESKILL (monster_hiding.go): a hidden creature comes out of the shadows
+	// with a backstab; one in a fight may break off and slip back into hiding,
+	// which takes it out of melee until it strikes again.
+	ambush := false
+	if inst.Hidden {
+		inst.Hidden = false
+		inst.BackstabNext = true
+		ambush = true
+	} else if monsterCanHide(def, inst) && rand.Intn(100) < monsterCombatHideChance {
+		if e.monsterTryHide(inst, def) {
+			e.clearCombatForMonster(inst.ID)
+		}
+		return
+	}
+
 	e.monsterMgr.mu.Unlock()
+	if ambush {
+		reveal := e.monsterRevealLine(def)
+		e.broadcastCombatRoom(inst.RoomNumber, target, []string{reveal})
+		if e.sendToPlayer != nil {
+			e.sendToPlayer(target.FirstName, []string{reveal})
+		}
+	}
 	// Silenced monsters can't incant a spell unless SILENCEIGNORE (GMSCRIPT.DOC:
 	// "the Silence spell will not affect the creature's ability to cast a spell").
 	startedCast := false
-	if !inst.Silenced || def.SilenceIgnore {
+	if !ambush && (!inst.Silenced || def.SilenceIgnore) {
 		startedCast = e.monsterTryStartCast(inst, def)
 	}
 	// Psi attacks aren't gated by Silenced — psionics are a mental discipline, not an
 	// incantation (see monsterTryStartPsi).
 	startedPsi := false
-	if !startedCast {
+	if !startedCast && !ambush {
 		startedPsi = e.monsterTryStartPsi(inst, def)
 	}
 	var playerMsgs, roomMsgs []string
 	var defender *Player
 	handled := startedCast || startedPsi
-	if !handled {
+	if !handled && !ambush {
 		if specMsgs, specRoomMsgs, specDefender, used := e.monsterTrySpecialAttack(inst, def); used {
 			playerMsgs, roomMsgs, defender = specMsgs, specRoomMsgs, specDefender
 			handled = true
@@ -4705,6 +4741,7 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 		playerMsgs, roomMsgs, defender = e.monsterAttackPlayer(inst, def, target)
 	}
 	e.monsterMgr.mu.Lock()
+	inst.BackstabNext = false
 
 	// defender is who actually took the attack — it differs from target when
 	// the attack was redirected to a guard, and the detailed [ToHit/Roll]
@@ -4869,6 +4906,9 @@ func (e *GameEngine) monsterCheckAggro(player *Player, roomNum int) {
 			break
 		}
 		inst.Target = player.FirstName
+		if inst.Hidden {
+			break // waits in the shadows; its first blow is a backstab (monster_hiding.go)
+		}
 		name := FormatMonsterName(def, e.monAdjs)
 		article := capArticle(articleFor(name, def.Unique))
 		// Same "advances towards" wording as monsters.go's periodic hostile-aggro

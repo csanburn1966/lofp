@@ -37,6 +37,11 @@ type MonsterInstance struct {
 	KnockedDown       bool      `json:"-"` // knocked off its feet; must stand up before acting
 	KnockedDownExpiry time.Time `json:"-"`
 	Skinned           bool      `json:"-"` // already skinned
+	// Hidden: a HIDESKILL creature lying in ambush (monster_hiding.go). It is
+	// left out of room listings and player targeting; its next attack reveals
+	// it and lands as a backstab (BackstabNext).
+	Hidden       bool `json:"-"`
+	BackstabNext bool `json:"-"`
 	// CoinType/CoinTypeSet: which currency this creature carries (0 = base
 	// gold/silver/copper, else a MONEYDEF type), decided once by
 	// monsterCurrency so its death drop, SEARCH and ROB all agree.
@@ -453,7 +458,7 @@ func (e *GameEngine) spawnForRoom(roomNum int) {
 		// Attempt at most one spawn per check so population builds up gradually
 		// toward MaxCount across repeated entries/ticks, rather than filling
 		// the room in a single burst the moment a player first arrives.
-		spawned := 0
+		spawned, spawnedHidden := 0, 0
 		if existingCount < ml.MaxCount && (ml.Probability <= 0 || rand.Intn(100) < ml.Probability) {
 			hp := def.Body
 			if def.ExtraBody > 0 {
@@ -470,6 +475,12 @@ func (e *GameEngine) spawnForRoom(roomNum int) {
 				CurrentMana:  def.Mana,
 				CurrentPsi:   def.Psi,
 			}
+			// A hiding creature can spawn already in the shadows, so its
+			// ambush is waiting when a player walks in (no "appears" line).
+			if monsterCanHide(def, &inst) && monsterHideRoll(def) {
+				inst.Hidden = true
+				spawnedHidden++
+			}
 			idx := len(e.monsterMgr.instances)
 			e.monsterMgr.instances = append(e.monsterMgr.instances, inst)
 			e.monsterMgr.monstersByRoom[roomNum] = append(e.monsterMgr.monstersByRoom[roomNum], idx)
@@ -478,7 +489,7 @@ func (e *GameEngine) spawnForRoom(roomNum int) {
 		}
 		e.monsterMgr.mu.Unlock()
 
-		if spawned > 0 {
+		if spawned > spawnedHidden {
 			name := FormatMonsterName(def, e.monAdjs)
 			genText := def.TextOverrides["TEXG"]
 			if genText != "" {
@@ -672,7 +683,7 @@ func (e *GameEngine) monsterNamesInRoom(roomNum int) []string {
 	var names []string
 	for _, inst := range monsters {
 		def := e.monsters[inst.DefNumber]
-		if def == nil {
+		if def == nil || (inst.Alive && inst.Hidden) {
 			continue
 		}
 		name := FormatMonsterName(def, e.monAdjs)
@@ -1188,6 +1199,13 @@ func (e *GameEngine) monsterTick(tick int) {
 			continue
 		}
 
+		// A HIDESKILL creature with nothing to fight slips into the shadows to
+		// wait in ambush (monster_hiding.go). The attempt uses its action.
+		if !inst.Hidden && inst.Target == "" && monsterCanHide(def, inst) && rand.Intn(100) < monsterIdleHideChance {
+			e.monsterTryHide(inst, def)
+			continue
+		}
+
 		// Hostile monsters without a target — look for players in room (skip summoned
 		// creatures and GUARDIAN-flagged monsters, which never aggro players on sight —
 		// see the Guardian block below instead).
@@ -1210,7 +1228,7 @@ func (e *GameEngine) monsterTick(tick int) {
 						// while someone's guarding them. Skip to the next candidate rather
 						// than picking a target, so an unguarded player in the room can
 						// still be aggro'd this same pass.
-						if guard := e.guardianOf(p); guard != nil {
+						if guard := e.guardianOf(p); guard != nil && !inst.Hidden {
 							e.broadcastCombatRoom(inst.RoomNumber, nil, []string{fmt.Sprintf("%s%s tries to advance towards %s, but is blocked by %s!", capArticle(article), name, p.DisplayName(), guard.DisplayName())})
 							delete(inst.PendingAggro, p.FirstName)
 							continue
@@ -1237,6 +1255,11 @@ func (e *GameEngine) monsterTick(tick int) {
 							break
 						}
 						inst.Target = p.FirstName
+						// A hidden creature picks its victim silently; its
+						// first attack reveals it as a backstab instead.
+						if inst.Hidden {
+							break
+						}
 						// "A stone ogre advances towards Wolfbane." — the monster's own
 						// version of the player ADVANCE command's room broadcast (see
 						// doAdvance in advance.go), matching shirla.cap exactly: hostile
@@ -1287,7 +1310,7 @@ func (e *GameEngine) monsterTick(tick int) {
 		}
 
 		// Random text (TEX1-4): ~8% chance per action tick (skip summoned creatures)
-		if !inst.IsSummoned && rand.Intn(100) < 8 {
+		if !inst.IsSummoned && !inst.Hidden && rand.Intn(100) < 8 {
 			var texts []string
 			for _, key := range []string{"TEX1", "TEX2", "TEX3", "TEX4"} {
 				if t, ok := def.TextOverrides[key]; ok && t != "" {

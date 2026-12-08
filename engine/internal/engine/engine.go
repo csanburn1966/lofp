@@ -1631,12 +1631,14 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 				msgs = append(msgs, fmt.Sprintf("You discover %s hiding here!", name))
 			}
 		}
+		// Hidden creatures (HIDESKILL) can be found the same way.
+		monMsgs, roomBroadcast := e.exposeHiddenMonsters(player, false)
+		msgs = append(msgs, monMsgs...)
 		// Run room bare-verb SEARCH scripts (e.g. IFVERB SEARCH -1 to echo hidden items)
-		var roomBroadcast []string
 		if room := e.rooms[player.RoomNumber]; room != nil {
 			sc := e.RunRoomVerbScripts(player, room, "SEARCH")
 			msgs = append(msgs, sc.Messages...)
-			roomBroadcast = sc.RoomMsgs
+			roomBroadcast = append(roomBroadcast, sc.RoomMsgs...)
 		}
 		return &CommandResult{Messages: msgs, RoomBroadcast: roomBroadcast}
 	case "RUB":

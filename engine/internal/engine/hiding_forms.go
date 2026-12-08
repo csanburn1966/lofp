@@ -144,6 +144,10 @@ func (e *GameEngine) castSeeHiddenSpell(player *Player, spell *SpellDef) *Comman
 			result.Messages = append(result.Messages, fmt.Sprintf("You see %s.", p.DisplayName()))
 		}
 	}
+	// See Hidden finds hiding creatures too, and drags them out of the shadows.
+	monMsgs, monRoom := e.exposeHiddenMonsters(player, true)
+	result.Messages = append(result.Messages, monMsgs...)
+	result.RoomBroadcast = append(result.RoomBroadcast, monRoom...)
 	if len(result.Messages) == 1 {
 		result.Messages = append(result.Messages, "You sense nothing hidden nearby.")
 	}

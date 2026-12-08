@@ -702,7 +702,7 @@ func (e *GameEngine) findMonsterInRoomPreferring(player *Player, target string, 
 	}
 	for i := range monsters {
 		def := e.monsters[monsters[i].DefNumber]
-		if def == nil {
+		if def == nil || (monsters[i].Alive && monsters[i].Hidden) {
 			continue
 		}
 		name := strings.ToLower(FormatMonsterName(def, e.monAdjs))
