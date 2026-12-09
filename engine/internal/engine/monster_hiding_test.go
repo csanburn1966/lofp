@@ -44,6 +44,16 @@ func TestMonsterHideBackstab(t *testing.T) {
 		t.Errorf("hidden thug announced itself: %s", b.sent["Elarin"])
 	}
 
+	// An unseen stalker doesn't hold the player in melee: HIDE, movement and
+	// RETREAT all behave as if nothing were there, and RETREAT doesn't shake it.
+	if b.e.isEngagedInMelee(p) {
+		t.Error("hidden thug's lock-on counts as melee")
+	}
+	b.want(b.do(p, "retreat"), "You aren't engaged with anyone.")
+	if mon().Target != "Elarin" {
+		t.Error("retreat cleared the hidden thug's target")
+	}
+
 	// Reveal and backstab.
 	b.e.monsterMgr.mu.Lock()
 	b.e.monsterCombatTick(mon(), def)
@@ -94,4 +104,28 @@ func TestMonsterHideBackstab(t *testing.T) {
 	if mon().Hidden {
 		t.Error("damage didn't reveal the thug")
 	}
+}
+
+// TestGMSeesConcealed: a GM's room listing shows hidden creatures and
+// concealed players with a tag; a player's doesn't show them at all.
+func TestGMSeesConcealed(t *testing.T) {
+	b := newBatchEnv(t)
+	gm, pl := b.player("Gamemaster"), b.player("Plain")
+	gm.IsGM = true
+	h, i, ph, gi := b.player("Shade"), b.player("Ghost"), b.player("Wisp"), b.player("Overseer")
+	h.Hidden, i.Invisible, ph.PhantomForm, gi.GMInvis = true, true, true, true
+	m := b.monster(23, batchForest) // thief
+	m.Hidden = true
+
+	got := b.do(gm, "look")
+	for _, want := range []string{"Shade(H)", "Ghost(I)", "Wisp(P)", "Overseer(G)", "a thief(H)", "Plain"} {
+		b.want(got, want)
+	}
+	got = b.do(pl, "look")
+	for _, hidden := range []string{"Shade", "Ghost", "Wisp", "Overseer", "thief", "(H)"} {
+		if strings.Contains(got, hidden) {
+			t.Errorf("player sees %q:\n%s", hidden, got)
+		}
+	}
+	b.want(got, "Gamemaster")
 }

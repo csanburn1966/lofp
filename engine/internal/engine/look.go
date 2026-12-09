@@ -135,7 +135,9 @@ func (e *GameEngine) doLook(player *Player) *CommandResult {
 			if p.FirstName == player.FirstName && p.LastName == player.LastName {
 				continue
 			}
-			if p.Hidden || p.Invisible || p.PhantomForm || p.GMInvis {
+			// GMs see everyone, tagged with how they're concealed (gmConcealTags).
+			tags := gmConcealTags(p)
+			if tags != "" && !player.IsGM {
 				continue
 			}
 			posDesc := ""
@@ -159,7 +161,10 @@ func (e *GameEngine) doLook(player *Player) *CommandResult {
 			if p.CarriedBy != "" {
 				posDesc += fmt.Sprintf(" (carried by %s)", p.CarriedBy)
 			}
-			playersHere = append(playersHere, p.DisplayName()+posDesc)
+			if !player.IsGM {
+				tags = ""
+			}
+			playersHere = append(playersHere, p.DisplayName()+tags+posDesc)
 		}
 	}
 
@@ -214,7 +219,7 @@ func (e *GameEngine) doLook(player *Player) *CommandResult {
 	}
 	var peopleHere []string
 	if !dark {
-		peopleHere = append(playersHere, e.monsterNamesInRoom(player.RoomNumber)...)
+		peopleHere = append(playersHere, e.monsterNamesInRoomFor(player.RoomNumber, player.IsGM)...)
 	}
 	if len(peopleHere) > 0 {
 		msgs = append(msgs, "You see "+joinList(peopleHere)+".")
@@ -1655,4 +1660,24 @@ func (e *GameEngine) weaponsmithAppraisalLines(player *Player, def *gameworld.It
 	}
 	hardness := e.weaponHardnessFor(def, adj1, adj2, adj3, val2, hardnessMod)
 	return []string{fmt.Sprintf("Your Weaponsmithing expertise reveals: non-magical bonus %+d, magical bonus %+d, hardness rating %d.", sharpness, val2, hardness)}
+}
+
+// gmConcealTags is what a GM sees after a concealed player's name in a room
+// listing: (H) hidden, (I) Invisibility, (P) Phantom Form, (G) a GM's @invis.
+// Empty when the player is in plain view.
+func gmConcealTags(p *Player) string {
+	var tags string
+	if p.Hidden {
+		tags += "(H)"
+	}
+	if p.Invisible {
+		tags += "(I)"
+	}
+	if p.PhantomForm {
+		tags += "(P)"
+	}
+	if p.GMInvis {
+		tags += "(G)"
+	}
+	return tags
 }

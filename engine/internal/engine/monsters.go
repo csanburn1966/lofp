@@ -673,6 +673,12 @@ func FormatMonsterName(def *gameworld.MonsterDef, monAdjs map[int]string) string
 // MonsterLookLines (which wraps these into their own "You also see" sentence)
 // and doLook (which merges them into the same sentence as players present).
 func (e *GameEngine) monsterNamesInRoom(roomNum int) []string {
+	return e.monsterNamesInRoomFor(roomNum, false)
+}
+
+// monsterNamesInRoomFor is monsterNamesInRoom for a viewer; a GM also sees
+// hidden creatures, tagged "(H)" like "a thief(H)".
+func (e *GameEngine) monsterNamesInRoomFor(roomNum int, gm bool) []string {
 	if e.monsterMgr == nil {
 		return nil
 	}
@@ -683,10 +689,13 @@ func (e *GameEngine) monsterNamesInRoom(roomNum int) []string {
 	var names []string
 	for _, inst := range monsters {
 		def := e.monsters[inst.DefNumber]
-		if def == nil || (inst.Alive && inst.Hidden) {
+		if def == nil || (inst.Alive && inst.Hidden && !gm) {
 			continue
 		}
 		name := FormatMonsterName(def, e.monAdjs)
+		if inst.Alive && inst.Hidden {
+			name += "(H)"
+		}
 		if !inst.Alive {
 			name += " (dead)"
 		} else if inst.Imprisoned {

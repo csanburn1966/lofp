@@ -67,7 +67,9 @@ func (e *GameEngine) isEngagedInMelee(player *Player) bool {
 		e.monsterMgr.mu.RLock()
 		for i := range e.monsterMgr.instances {
 			inst := &e.monsterMgr.instances[i]
-			if inst.Alive && inst.RoomNumber == player.RoomNumber && inst.Target == player.FirstName {
+			// A hidden creature that has picked this player out hasn't closed
+			// to melee yet; it's waiting to backstab (monster_hiding.go).
+			if inst.Alive && !inst.Hidden && inst.RoomNumber == player.RoomNumber && inst.Target == player.FirstName {
 				e.monsterMgr.mu.RUnlock()
 				return true
 			}
@@ -269,7 +271,7 @@ func (e *GameEngine) breakAllMeleeEngagements(player *Player) {
 		e.monsterMgr.mu.Lock()
 		for i := range e.monsterMgr.instances {
 			inst := &e.monsterMgr.instances[i]
-			if inst.RoomNumber == player.RoomNumber && inst.Target == player.FirstName {
+			if inst.RoomNumber == player.RoomNumber && inst.Target == player.FirstName && !inst.Hidden {
 				inst.Target = ""
 			}
 		}
