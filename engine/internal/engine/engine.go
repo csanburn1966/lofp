@@ -20,7 +20,7 @@ import (
 
 // GameVersion is the release version reported by the VERSION command and the
 // telnet GMCP Core.Hello. Keep in sync with MainMenu.tsx / VersionNotes.tsx.
-const GameVersion = "15.20.0"
+const GameVersion = "15.21.0"
 
 var validNamePattern = regexp.MustCompile(`^[a-zA-Z][a-zA-Z'-]{2,19}$`) // min 3 chars total
 
@@ -1974,8 +1974,10 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 		return e.doAllow(ctx, player, args)
 	case "UNALLOW":
 		return e.doUnallow(ctx, player, args)
-	case "BERSERK", "FRENZY":
+	case "BERSERK":
 		return e.doStance(player, StanceBerserk)
+	case "FRENZY":
+		return e.doFrenzy(player)
 	case "DEFENSIVE":
 		return e.doStance(player, StanceDefensive)
 	case "OFFENSIVE":
@@ -2027,10 +2029,10 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 		return e.doUnlearn(ctx, player, args)
 	case "LEARN":
 		return e.doLearn(ctx, player, args)
-	case "ANOINT":
+	case "ANOINT", "POISON": // LEGENDS.DOC: POISON, synonym ANOINT
 		return e.doAnoint(ctx, player, args)
 	case "TRAP":
-		return &CommandResult{Messages: []string{"[Trap setting coming soon.]"}} // TODO: place trap on container
+		return e.doSetTrap(ctx, player, args)
 	case "SURVEY":
 		return e.doSurvey(ctx, player)
 	case "SPLIT":

@@ -1,5 +1,42 @@
 # Changelog
 
+## v15.21.0 — 2026-12-09
+
+The Midwinter Feast comes to Fayd for Christmas week, with feast goods and gift-wrapped presents in the shops, holiday drinks in the Saloon, a feast tree to decorate and an aelfen on a shelf to find. Thieves, thugs and other skulkers hide in the shadows and backstab again, as they did in the original. TRAP, POISON, FRENZY and new COMMAND orders now work as the manual describes.
+
+### New: Midwinter Feast (Christmas week)
+- Randolphs, the Tailor’s Shop and Aunt Emma’s Bakery stock feast goods: gift-wrapped presents, ornaments, holiday sweaters, stocking caps, gingerbread men, eggnog and more. READ SIGN in each shop
+- OPEN, UNWRAP or RIP a gift-wrapped present to find one of 20 surprises. SHAKE it first for a hint
+- The Saloon pours hot buttered rum, sugarplum cordial and emberfrost mead, each with its own effect on every sip
+- A feast tree stands by the fountain in Bazaar Center. PUT ornaments, tinsel or lights ON TREE (up to 12) and a star ON TOP OF TREE
+- An aelfen on a shelf hides somewhere in Fayd and moves every day. Find it (LOOK, GET or TOUCH) for 25 experience per level, once per hiding place
+- Build your first snowman of the year (GET SNOW, then PUSH SNOWBALL) to earn a snowman pin
+- Holiday items you keep go on working all year
+
+### New: Creatures that hide
+- Creatures the original game gave a hiding skill, such as thieves, thugs, ravagers and stalkers, hide in the shadows again. A hidden creature isn’t listed in the room and can’t be targeted
+- It strikes from hiding with a backstab (“A thief reveals itself.” then “A thief backstabs at you”), with a better chance to hit and double damage. In a fight it may slip back into the shadows
+- SEARCH can find one, See Hidden always does, and any damage drives it out
+
+### New: Traps and poison (Trap & Poison Lore)
+- TRAP <container> WITH <trap> sets a poison needle, black needle or gas vent (sold in the chest shops) on a closed container. Whoever opens it or picks its lock sets it off. The black needle needs rank 2 and the gas vent rank 5
+- Disarming a trap a player set gives no experience
+- POISON or ANOINT <weapon> WITH <potion>: a sip of a Body Destruction I, II or III potion coats your wielded weapon with a level 1, 2 or 3 poison. Your skill rank must be at least the poison’s level
+
+### Changed: Combat and commands
+- FRENZY is for the Murg only, as the manual says. A frenzied Murg fights in the berserk stance and stays on their feet at 0 body points until the next blow kills them. Any other stance ends the frenzy
+- COMMAND: summoned and controlled creatures also take KILL (same as ATTACK), ECHO (same as SAY) and a direction, such as COMMAND NORTH
+- WEAR in a full slot names what you’re already wearing there
+
+### Fixed
+- The Saloon darts work as RECALL BOARD describes: taking a dart no longer removes the board, THUMP BOARD clears it, CAST DART throws, POINT AT BOARD works, and a dart reads “a dart”
+- Three exits in the western wasteland maze led to the wrong rooms
+- OFFENSIVE now reads “You adopt an offensive combat stance.”
+
+### New: For Game Masters
+- Room listings show GMs hidden and invisible players and creatures, tagged (H) hidden, (I) Invisibility, (P) Phantom Form or (G) @invis
+- The Midwinter Feast runbook is in original/FEAST_RUNBOOK.md. Scripts gain ADDEXP, ITEMCVT, POISONED and DISEASED, and STRCAT expands % codes
+
 ## v15.20.0 — 2026-12-06
 
 Death has a price again. Eternity, Inc. sells insurance as it did in the original: every citizen holds five free policies, more cost 100 gold crowns and up, and DEPART uses one when your spirit goes to Eternity’s waiting room. Necromancers can raise the dead as ghouls with Raise Undead, and the dark and healing rites of necromancy can now shift alignment. Two Weapons, Legerdemain, Combat Maneuvering, Jeweler and Spellcraft now work as the manual describes, foraging follows the seasons, and a server crash and a fortune cookie that could disconnect you are fixed.
