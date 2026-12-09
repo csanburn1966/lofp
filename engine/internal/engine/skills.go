@@ -427,32 +427,69 @@ func (e *GameEngine) doSelfTrain(ctx context.Context, player *Player, args []str
 
 // ---- ANOINT (apply poison to weapon) ----
 
+// poisonPotionLevels maps the potions that can coat a weapon, by bound spell
+// (VAL3), to the poison level they give: Body Destruction I, II and III are
+// level 1, 2 and 3 poisons. No poison potion survives in the original data
+// (LEGENDS.DOC's "ANOINT <weapon> WITH <poison potion>" names none), so these
+// were chosen as the game's poisons.
+var poisonPotionLevels = map[int]int{313: 1, 314: 2, 315: 3}
+
+// doAnoint handles ANOINT/POISON <weapon> WITH <potion> (Trap & Poison Lore,
+// skill #12). One sip of a poison potion coats the wielded weapon; the
+// weapon's VAL4 holds the poison (51-100 = level 1-50, see weaponPoisonLevel).
+// skills.txt: "every level of skill provides you with the ability to place a
+// level higher poison on the weapon", so the potion's level can't exceed the
+// skill rank.
 func (e *GameEngine) doAnoint(ctx context.Context, player *Player, args []string) *CommandResult {
 	trapSkill := player.Skills[12] // Trap & Poison Lore
 	if trapSkill < 1 {
 		return &CommandResult{Messages: []string{"You have no training in Trap & Poison Lore."}}
 	}
-	if player.Wielded == nil {
-		return &CommandResult{Messages: []string{"You must be wielding a weapon to anoint it."}}
+	weaponName, potionName := parseWithClause(strings.ToLower(strings.Join(args, " ")))
+	if weaponName == "" || potionName == "" {
+		return &CommandResult{Messages: []string{"Anoint what with what? (ANOINT <weapon> WITH <poison potion>)"}}
 	}
-	// Poison level = trap skill rank
-	poisonLevel := trapSkill
-	if poisonLevel > 50 {
-		poisonLevel = 50
+	weapon, _, weaponDef := e.findMutableItemTarget(player, weaponName)
+	if weapon == nil || (weapon != player.Wielded && weapon != player.OffHand) {
+		return &CommandResult{Messages: []string{"You must be wielding the weapon you want to anoint."}}
 	}
-	// Set VAL4 on wielded weapon (51-100 = poison level 1-50)
-	player.Wielded.Val4 = 50 + poisonLevel
+	if weaponDef == nil || !isWeaponItemType(weaponDef.Type) {
+		return &CommandResult{Messages: []string{"You can only anoint a weapon."}}
+	}
+	if weapon.Val4 != 0 && weaponPoisonLevel(weapon) == 0 {
+		return &CommandResult{Messages: []string{"Something about that weapon won't take a poison."}}
+	}
+	potion, _, potionDef := e.findMutableItemTarget(player, potionName)
+	if potion == nil || potion == weapon {
+		return &CommandResult{Messages: []string{"You don't have that."}}
+	}
+	level := poisonPotionLevels[potion.Val3]
+	if level == 0 || potion.Val2 <= 0 {
+		return &CommandResult{Messages: []string{"That isn't a poison you can use on a weapon."}}
+	}
+	if level > trapSkill {
+		return &CommandResult{Messages: []string{"You don't know enough about poisons to handle one that potent."}}
+	}
+
+	potion.Val2--
+	potionMsg := ""
+	if potion.Val2 <= 0 {
+		potion.Val2, potion.Val3, potion.Val4 = 0, 0, 0
+		clearPotionState(potion)
+		potionMsg = " That was the last of it."
+	}
+	weapon.Val4 = 50 + level
 	e.SavePlayer(ctx, player)
 
-	wepDef := e.items[player.Wielded.Archetype]
-	wepName := "weapon"
-	if wepDef != nil {
-		wepName = e.getItemNounName(wepDef)
+	wepName := e.getItemNounName(weaponDef)
+	vessel := "potion"
+	if potionDef != nil {
+		vessel = e.getItemNounName(potionDef)
 	}
 	return &CommandResult{
-		Messages: []string{fmt.Sprintf("You carefully apply a level %d poison to your %s.", poisonLevel, wepName)},
-		RoomBroadcast: []string{fmt.Sprintf("%s applies something to %s weapon.", player.FirstName, player.Possessive())},
-		PlayerState: player,
+		Messages:      []string{fmt.Sprintf("You carefully coat your %s with poison from the %s. (a level %d poison)%s", wepName, vessel, level, potionMsg)},
+		RoomBroadcast: []string{fmt.Sprintf("%s applies something to %s %s.", player.DisplayNameCap(), player.Possessive(), wepName)},
+		PlayerState:   player,
 	}
 }
 

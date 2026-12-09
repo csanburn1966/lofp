@@ -166,9 +166,11 @@ func (e *GameEngine) playerAfflictionTick(p *Player, a *affliction, wasUnconscio
 	p.BodyPoints = max(p.BodyPoints-lvl, 0)
 	msgs := []string{fmt.Sprintf("%s [-%d BP, %d/%d]", a.tickMsg, lvl, p.BodyPoints, p.MaxBodyPoints)}
 	if p.BodyPoints == 0 {
-		p.Unconscious = true
-		p.Position = 2
-		msgs = append(msgs, "You collapse, unconscious!")
+		if collapseAtZero(p) {
+			msgs = append(msgs, "You collapse, unconscious!")
+		} else {
+			msgs = append(msgs, "You stagger, but your frenzy keeps you on your feet!")
+		}
 	}
 	*lvlp = lvl - 1
 	if *lvlp <= 0 {

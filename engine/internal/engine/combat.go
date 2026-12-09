@@ -3299,8 +3299,9 @@ func (e *GameEngine) resolveDirectHitOutcome(player *Player, rawBP int, killerNa
 	}
 	if rawBP == 0 {
 		player.BodyPoints = 0
-		player.Unconscious = true
-		player.Position = 2
+		if !collapseAtZero(player) {
+			return []string{fmt.Sprintf(" %s staggers, but fights on in a frenzy!", player.FirstName)}, false
+		}
 		return []string{fmt.Sprintf(" %s collapses, unconscious.", player.FirstName)}, false
 	}
 	return e.handlePlayerDeath(player, killerName), true
@@ -3322,6 +3323,7 @@ func wakeFromUnconscious(p *Player) string {
 
 func (e *GameEngine) handlePlayerDeath(player *Player, killerName string) []string {
 	player.Unconscious = false
+	player.Frenzied = false
 	player.Dead = true
 	player.LawCrime, player.LawHaul = 0, false
 	player.CombatTarget = nil
@@ -4146,10 +4148,62 @@ func (e *GameEngine) clearCombatForMonster(monsterID int) {
 
 func (e *GameEngine) doStance(player *Player, stance int) *CommandResult {
 	player.Stance = stance
-	return &CommandResult{
-		Messages:      []string{fmt.Sprintf("You adopt a %s combat stance.", stanceNames[stance])},
-		RoomBroadcast: []string{fmt.Sprintf("%s adopts a %s combat stance.", player.DisplayNameCap(), stanceNames[stance])},
+	stanceName := stanceNames[stance]
+	article := articleFor(stanceName, false)
+	result := &CommandResult{
+		Messages:      []string{fmt.Sprintf("You adopt %s%s combat stance.", article, stanceName)},
+		RoomBroadcast: []string{fmt.Sprintf("%s adopts %s%s combat stance.", player.DisplayNameCap(), article, stanceName)},
 	}
+	if player.Frenzied {
+		player.Frenzied = false
+		// Only the frenzy was keeping them on their feet.
+		if player.BodyPoints <= 0 && !player.Dead && !player.Unconscious {
+			player.Unconscious, player.Position = true, 2
+			result.Messages = append(result.Messages, "Your frenzy fades and you collapse, unconscious!")
+			result.RoomBroadcast = append(result.RoomBroadcast, fmt.Sprintf("%s collapses, unconscious.", player.DisplayNameCap()))
+		}
+	}
+	return result
+}
+
+// doFrenzy handles FRENZY. LEGENDS.DOC: "Causes a Murg character to enter
+// battle frenzy. This makes them even easier to hit but increases their chance
+// of damaging an enemy. In addition, a frenzied Murg will remain conscious even
+// after they have accumulated enough damage to make them collapse normally."
+// The race text adds that they "fight on until they literally die standing
+// up". The fighting side is the berserk stance; staying up is Frenzied (see
+// collapseAtZero).
+func (e *GameEngine) doFrenzy(player *Player) *CommandResult {
+	if player.Race != RaceMurg {
+		return &CommandResult{Messages: []string{"Only the Murg can work themselves into a battle frenzy."}}
+	}
+	if player.Frenzied {
+		return &CommandResult{Messages: []string{"You are already in a battle frenzy!"}}
+	}
+	player.Stance = StanceBerserk
+	player.Frenzied = true
+	return &CommandResult{
+		Messages:      []string{"You work yourself into a battle frenzy!"},
+		RoomBroadcast: []string{fmt.Sprintf("%s works %sself into a battle frenzy!", player.DisplayNameCap(), player.Objective())},
+	}
+}
+
+// collapseAtZero knocks out a player whose body points just reached 0, unless
+// a Murg's frenzy keeps them standing. It reports whether they collapsed.
+func collapseAtZero(p *Player) bool {
+	if p.Frenzied {
+		return false
+	}
+	p.Unconscious = true
+	p.Position = 2
+	return true
+}
+
+// downAtZero reports whether a player at 0 body points is out of the fight
+// for good: unconscious, or a frenzied Murg still standing on nothing. The
+// next damage of any kind kills them.
+func downAtZero(p *Player) bool {
+	return (p.Unconscious || p.Frenzied) && p.BodyPoints <= 0
 }
 
 // ---- Search Dead Monster for Loot ----

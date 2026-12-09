@@ -235,16 +235,18 @@ func (e *GameEngine) damagingSnarePlayerTick(ds *damagingSnare) {
 		}
 
 		msgs := []string{ds.tickMsg}
-		if p.Unconscious && p.BodyPoints <= 0 {
+		if downAtZero(p) {
 			removeEntangle(p, ds.spellID)
 			msgs = append(msgs, e.handlePlayerDeath(p, ds.killer)...)
 		} else {
 			p.BodyPoints -= rand.Intn(spell.DmgMax-spell.DmgMin+1) + spell.DmgMin
 			if p.BodyPoints <= 0 {
 				p.BodyPoints = 0
-				p.Unconscious = true
-				p.Position = 2
-				msgs = append(msgs, "You collapse, unconscious!")
+				if collapseAtZero(p) {
+					msgs = append(msgs, "You collapse, unconscious!")
+				} else {
+					msgs = append(msgs, "You stagger, but your frenzy keeps you on your feet!")
+				}
 			}
 		}
 		e.SavePlayer(context.Background(), p)

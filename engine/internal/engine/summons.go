@@ -413,7 +413,7 @@ func (e *GameEngine) doCommand(ctx context.Context, player *Player, args []strin
 		return &CommandResult{Messages: []string{"You have no summoned creature to command."}}
 	}
 	if len(args) == 0 {
-		return &CommandResult{Messages: []string{"Command it to do what? (FOLLOW ME, FOLLOW <name>, STAY, BEGONE, WATCH, GUARD ME, GUARD <name>, UNGUARD ME, UNGUARD <name>, ATTACK <name>, LOOK, SAY <message>)"}}
+		return &CommandResult{Messages: []string{"Command it to do what? (FOLLOW ME, FOLLOW <name>, STAY, BEGONE, WATCH, GUARD ME, GUARD <name>, UNGUARD ME, UNGUARD <name>, ATTACK/KILL <name>, LOOK, SAY/ECHO <message>, or a direction)"}}
 	}
 
 	// Locate the summoned creature in the manager
@@ -446,6 +446,14 @@ func (e *GameEngine) doCommand(ctx context.Context, player *Player, args []strin
 	capCname := capArticle(carticle) + cname
 
 	sub := strings.ToLower(args[0])
+	// LEGENDS.DOC's COMMAND list: KILL <victim> and ECHO ("The creature
+	// repeats what you speak") are the manual's names for ATTACK and SAY.
+	switch sub {
+	case "kill":
+		sub = "attack"
+	case "echo":
+		sub = "say"
+	}
 	rest := ""
 	if len(args) > 1 {
 		rest = strings.ToLower(strings.Join(args[1:], " "))
@@ -474,6 +482,11 @@ func (e *GameEngine) doCommand(ctx context.Context, player *Player, args []strin
 		}
 		msgs = append(msgs, fmt.Sprintf("%s says, \"I command you to %s!\"", speakerName, commandText))
 		return msgs
+	}
+
+	// COMMAND <direction>: "Move in a direction, e.g. NORTH, WEST, etc."
+	if dir, ok := scriptDirections[strings.ToUpper(sub)]; ok && rest == "" {
+		return e.commandCreatureMove(player, instID, dir, capCname, commandBroadcast)
 	}
 
 	switch sub {
@@ -914,7 +927,7 @@ func (e *GameEngine) doCommand(ctx context.Context, player *Player, args []strin
 		}
 
 	default:
-		return &CommandResult{Messages: []string{"Unknown command. Options: FOLLOW ME, FOLLOW <name>, STAY, BEGONE, WATCH, GUARD ME, GUARD <name>, UNGUARD ME, UNGUARD <name>, ATTACK <name>, LOOK, SAY <message>"}}
+		return &CommandResult{Messages: []string{"Unknown command. Options: FOLLOW ME, FOLLOW <name>, STAY, BEGONE, WATCH, GUARD ME, GUARD <name>, UNGUARD ME, UNGUARD <name>, ATTACK/KILL <name>, LOOK, SAY/ECHO <message>, or a direction"}}
 	}
 }
 
@@ -1065,4 +1078,60 @@ func (e *GameEngine) clearPlayerFromGuards(playerName string) {
 		inst.GuardingPlayers = next
 	}
 	e.monsterMgr.mu.Unlock()
+}
+
+// commandCreatureMove sends a summoned or controlled creature through one of
+// its room's exits (COMMAND <direction>). It stops following or guarding — it
+// was told to go somewhere else — and a watching familiar watches its new room.
+func (e *GameEngine) commandCreatureMove(player *Player, instID int, dir, capCname string, commandBroadcast func(string) []string) *CommandResult {
+	dirName := directionNames[dir]
+	e.monsterMgr.mu.Lock()
+	idx := e.monsterMgr.indexOfID(instID)
+	if idx < 0 || !e.monsterMgr.instances[idx].Alive {
+		e.monsterMgr.mu.Unlock()
+		return &CommandResult{Messages: []string{"Your summoned creature is gone."}}
+	}
+	inst := &e.monsterMgr.instances[idx]
+	fromRoom := inst.RoomNumber
+	room := e.rooms[fromRoom]
+	dest := 0
+	if room != nil {
+		dest = room.Exits[dir]
+	}
+	switch {
+	case dest <= 0 || e.rooms[dest] == nil:
+		e.monsterMgr.mu.Unlock()
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s can't go %s from where it is.", capCname, dirName)}}
+	case inst.Target != "" || inst.MonsterTargetID > 0:
+		e.monsterMgr.mu.Unlock()
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s is too busy fighting to go anywhere.", capCname)}}
+	case inst.heldInPlace() || inst.Sleeping || inst.Webbed || inst.Tentacled || inst.Stunned || inst.KnockedDown || inst.Immobilized || inst.Imprisoned:
+		e.monsterMgr.mu.Unlock()
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s can't move right now.", capCname)}}
+	}
+	inst.FollowTarget = ""
+	inst.GuardingPlayers = nil
+	watching := inst.WatchMode
+	e.monsterMgr.moveMonster(idx, dest)
+	e.moveMonsterStalkers(instID, fromRoom, dest)
+	e.monsterMgr.mu.Unlock()
+	if watching {
+		e.setWatching(player.FirstName, dest)
+	}
+
+	leaveMsg := fmt.Sprintf("%s goes %s.", capCname, dirName)
+	arriveMsg := fmt.Sprintf("%s arrives.", capCname)
+	result := &CommandResult{Messages: []string{fmt.Sprintf("%s acknowledges your command and goes %s.", capCname, dirName)}}
+	if fromRoom == player.RoomNumber {
+		result.RoomBroadcast = append(commandBroadcast("go "+dirName), leaveMsg)
+	} else {
+		result.RoomBroadcast = commandBroadcast("go " + dirName)
+		if e.localRoomBroadcast != nil {
+			e.localRoomBroadcast(fromRoom, []string{leaveMsg})
+		}
+	}
+	if e.localRoomBroadcast != nil {
+		e.localRoomBroadcast(dest, []string{arriveMsg})
+	}
+	return result
 }

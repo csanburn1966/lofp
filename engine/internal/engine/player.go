@@ -304,6 +304,10 @@ type Player struct {
 
 	// Combat
 	Stance        int           `bson:"-" json:"-"` // StanceNormal..StanceBerserk
+	// Frenzied: a Murg's battle FRENZY (berserk stance, and stays conscious at
+	// 0 body points until killed outright; see doFrenzy). Ends with any other
+	// stance, like Stance itself it isn't saved.
+	Frenzied bool `bson:"-" json:"-"`
 	CombatTarget  *CombatTarget `bson:"-" json:"-"` // current combat target
 	Targets       []int         `bson:"-" json:"-"` // TARGET command: up to 9 monster instance IDs for multi-target spells (see maxTargets in target.go)
 	TargetPlayers []string      `bson:"-" json:"-"` // TARGET command: player FirstNames; counts toward maxTargets alongside Targets

@@ -62,7 +62,7 @@ func (e *GameEngine) regenTick() {
 		// conditions ticking in the same minute (e.g. both poisoned and bleeding) can only
 		// ever knock a previously-conscious player out once, never stack into a same-tick
 		// kill.
-		wasUnconsciousAtZero := p.Unconscious && p.BodyPoints <= 0
+		wasUnconsciousAtZero := downAtZero(p)
 		died := false
 
 		// Fatigue regen
@@ -193,13 +193,16 @@ func (e *GameEngine) regenTick() {
 					p.BodyPoints -= total
 					if p.BodyPoints <= 0 {
 						p.BodyPoints = 0
-						p.Unconscious = true
-						p.Position = 2
+						collapsed := collapseAtZero(p)
 						changed = true
 						if e.sendToPlayer != nil {
+							down := "You collapse, unconscious!"
+							if !collapsed {
+								down = "You stagger, but your frenzy keeps you on your feet!"
+							}
 							e.sendToPlayer(p.FirstName, []string{
 								fmt.Sprintf("Your wounds bleed! [-%d BP, %d/%d]", total, p.BodyPoints, p.MaxBodyPoints),
-								"You collapse, unconscious!",
+								down,
 							})
 						}
 					} else {

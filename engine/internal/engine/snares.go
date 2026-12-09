@@ -214,9 +214,11 @@ func (e *GameEngine) thornsTearPlayer(p *Player) []string {
 	msgs := []string{fmt.Sprintf("The thorns tear at you as you fight your way through them! [%d Damage]", dmg)}
 	if p.BodyPoints <= 0 {
 		p.BodyPoints = 0
-		p.Unconscious = true
-		p.Position = 2
-		msgs = append(msgs, "You collapse, unconscious!")
+		if collapseAtZero(p) {
+			msgs = append(msgs, "You collapse, unconscious!")
+		} else {
+			msgs = append(msgs, "You stagger, but your frenzy keeps you on your feet!")
+		}
 	}
 	return msgs
 }

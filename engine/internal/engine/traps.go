@@ -180,36 +180,15 @@ func (e *GameEngine) doDisarm(ctx context.Context, player *Player, args []string
 		remaining := int(time.Until(player.RoundTimeExpiry).Seconds()) + 1
 		return &CommandResult{Messages: []string{fmt.Sprintf("[Wait %d seconds...]", remaining)}}
 	}
-	target := strings.ToLower(strings.Join(args, " "))
-	target, mine := stripMyPrefix(target)
-	target, skip := parseOrdinal(target)
 	room := e.rooms[player.RoomNumber]
 	if room == nil {
 		return &CommandResult{Messages: []string{"You can't do that here."}}
 	}
-
-	// Carried, then worn, then (unless "my") on the floor — same order as doOpen.
-	var items *[]InventoryItem
-	idx, roomIdx := -1, -1
-	for _, list := range []*[]InventoryItem{&player.Inventory, &player.Worn} {
-		for i, ii := range *list {
-			if d := e.items[ii.Archetype]; d != nil && matchesTargetOrdinal(e.getItemNounName(d), target, &skip, e.getAdjName(ii.Adj1), e.getAdjName(ii.Adj2), e.getAdjName(ii.Adj3)) {
-				items, idx = list, i
-				break
-			}
-		}
-		if items != nil {
-			break
-		}
+	tt, ok := e.findTrapTarget(player, room, strings.Join(args, " "))
+	if !ok {
+		return &CommandResult{Messages: []string{"You don't see that here."}}
 	}
-	if items == nil && !mine {
-		for i, ri := range room.Items {
-			if d := e.items[ri.Archetype]; d != nil && matchesTargetOrdinal(e.getItemNounName(d), target, &skip, e.getAdjName(ri.Adj1), e.getAdjName(ri.Adj2), e.getAdjName(ri.Adj3)) {
-				roomIdx = i
-				break
-			}
-		}
-	}
+	items, idx, roomIdx := tt.items, tt.idx, tt.roomIdx
 
 	var def *gameworld.ItemDef
 	var name string
@@ -262,7 +241,9 @@ func (e *GameEngine) doDisarm(ctx context.Context, player *Player, args []string
 			room.Items[roomIdx].Val4, room.Items[roomIdx].TrapFound, room.Items[roomIdx].TrapLevel = 0, false, 0
 			notifyRoom()
 		}
-		player.Experience += disarmXP(trapLevel)
+		if trapLevel != playerTrapLevel { // no experience for a player-set trap
+			player.Experience += disarmXP(trapLevel)
+		}
 		e.SavePlayer(ctx, player)
 		return &CommandResult{
 			Messages:      []string{fmt.Sprintf("[Success: %d%%, Roll: %d] Success!", chance, roll), fmt.Sprintf("You disarm %s.", name), rtMsg},
@@ -282,6 +263,209 @@ func (e *GameEngine) doDisarm(ctx context.Context, player *Player, args []string
 		}
 		msgs = append(msgs, trapMsgs...)
 		broadcast = append(broadcast, fmt.Sprintf("%s sets off a trap!", player.DisplayNameCap()))
+	}
+	msgs = append(msgs, rtMsg)
+	e.SavePlayer(ctx, player)
+	return &CommandResult{Messages: msgs, RoomBroadcast: broadcast, PlayerState: player}
+}
+
+// ---- TRAP <container> WITH <trap> ----
+//
+// LEGENDS.DOC: "TRAP <object> WITH <object>: Place a trap on a container."
+// Trap & Poison Lore is "knowledge in the finding, setting, and disarming of
+// traps. The higher the skill rank, the more complex the traps a character can
+// set." The trap items (TYPE TRAP, sold beside the chests in the Fayd and
+// Addams chest shops) carry the VAL4 trap code in PARAMETER2 — poison needle
+// 190 = 1, black needle 244 = 13, gas vent 245 = 12 — and PARAMETER1, read
+// here as the skill rank needed to set it (1, 2, 5). Setting it arms the
+// closed container's VAL4; opening or picking it springs the trap on whoever
+// does it, and DISARM finds and removes it, exactly as for a treasure chest.
+
+const (
+	setTrapRoundTime = 5
+	// playerTrapLevel marks a trap a player set (TrapLevel), so disarming one
+	// pays no experience: otherwise buying needles to set and disarm on your
+	// own chest would be an experience farm.
+	playerTrapLevel = -1
+)
+
+// trapTarget is a container found for TRAP or DISARM: a carried or worn item
+// (items/idx) or a top-level room item (roomIdx).
+type trapTarget struct {
+	items   *[]InventoryItem
+	idx     int
+	roomIdx int
+}
+
+// findTrapTarget finds the named container — carried, then worn, then
+// (unless "my") on the floor, the same order as doOpen.
+func (e *GameEngine) findTrapTarget(player *Player, room *gameworld.Room, raw string) (trapTarget, bool) {
+	target, mine := stripMyPrefix(strings.ToLower(raw))
+	target, skip := parseOrdinal(target)
+	for _, list := range []*[]InventoryItem{&player.Inventory, &player.Worn} {
+		for i, ii := range *list {
+			if d := e.items[ii.Archetype]; d != nil && matchesTargetOrdinal(e.getItemNounName(d), target, &skip, e.getAdjName(ii.Adj1), e.getAdjName(ii.Adj2), e.getAdjName(ii.Adj3)) {
+				return trapTarget{items: list, idx: i, roomIdx: -1}, true
+			}
+		}
+	}
+	if !mine && room != nil {
+		for i, ri := range room.Items {
+			if d := e.items[ri.Archetype]; d != nil && matchesTargetOrdinal(e.getItemNounName(d), target, &skip, e.getAdjName(ri.Adj1), e.getAdjName(ri.Adj2), e.getAdjName(ri.Adj3)) {
+				return trapTarget{idx: -1, roomIdx: i}, true
+			}
+		}
+	}
+	return trapTarget{idx: -1, roomIdx: -1}, false
+}
+
+// findCarriedTrapItem finds a TRAP-type item in the player's hands or pack by
+// name and returns a function that removes it.
+func (e *GameEngine) findCarriedTrapItem(player *Player, raw string) (*InventoryItem, *gameworld.ItemDef, func()) {
+	target, skip := parseOrdinal(strings.ToLower(raw))
+	match := func(ii *InventoryItem) *gameworld.ItemDef {
+		d := e.items[ii.Archetype]
+		if d == nil || !matchesTargetOrdinal(e.getItemNounName(d), target, &skip, e.getAdjName(ii.Adj1), e.getAdjName(ii.Adj2), e.getAdjName(ii.Adj3)) {
+			return nil
+		}
+		return d
+	}
+	if player.Wielded != nil {
+		if d := match(player.Wielded); d != nil {
+			return player.Wielded, d, func() { player.Wielded = nil }
+		}
+	}
+	if player.OffHand != nil {
+		if d := match(player.OffHand); d != nil {
+			return player.OffHand, d, func() { player.OffHand = nil }
+		}
+	}
+	for i := range player.Inventory {
+		if d := match(&player.Inventory[i]); d != nil {
+			i := i
+			return &player.Inventory[i], d, func() {
+				player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
+			}
+		}
+	}
+	return nil, nil, nil
+}
+
+func (e *GameEngine) doSetTrap(ctx context.Context, player *Player, args []string) *CommandResult {
+	if player.Skills[12] < 1 {
+		return &CommandResult{Messages: []string{"You have no training in Trap & Poison Lore."}}
+	}
+	containerName, trapName := parseWithClause(strings.ToLower(strings.Join(args, " ")))
+	if containerName == "" || trapName == "" {
+		return &CommandResult{Messages: []string{"Trap what with what? (TRAP <container> WITH <trap>)"}}
+	}
+	if player.RoundTimeExpiry.After(time.Now()) {
+		remaining := int(time.Until(player.RoundTimeExpiry).Seconds()) + 1
+		return &CommandResult{Messages: []string{fmt.Sprintf("[Wait %d seconds...]", remaining)}}
+	}
+	room := e.rooms[player.RoomNumber]
+	if room == nil {
+		return &CommandResult{Messages: []string{"You can't do that here."}}
+	}
+
+	trapItem, trapDef, removeTrap := e.findCarriedTrapItem(player, trapName)
+	if trapItem == nil {
+		return &CommandResult{Messages: []string{"You don't have that."}}
+	}
+	if trapDef.Type != "TRAP" {
+		return &CommandResult{Messages: []string{"That isn't a trap."}}
+	}
+	code := trapDef.Parameter2
+	if code <= 0 {
+		return &CommandResult{Messages: []string{"That trap seems to be missing something."}}
+	}
+
+	tt, ok := e.findTrapTarget(player, room, containerName)
+	if !ok {
+		return &CommandResult{Messages: []string{"You don't see that here."}}
+	}
+	var def *gameworld.ItemDef
+	var name, state string
+	var val4, val5 int
+	var tgtVal4 *int
+	var tgtLevel *int
+	var tgtFound *bool
+	if tt.items != nil {
+		ii := &(*tt.items)[tt.idx]
+		if ii == trapItem {
+			return &CommandResult{Messages: []string{"You can't trap that."}}
+		}
+		def = e.items[ii.Archetype]
+		name = e.formatItemName(def, ii.Adj1, ii.Adj2, ii.Adj3, ii.Tail)
+		state, val4, val5 = ii.State, ii.Val4, ii.Val5
+		tgtVal4, tgtLevel, tgtFound = &ii.Val4, &ii.TrapLevel, &ii.TrapFound
+	} else {
+		ri := &room.Items[tt.roomIdx]
+		def = e.items[ri.Archetype]
+		name = e.formatItemName(def, ri.Adj1, ri.Adj2, ri.Adj3, ri.Extend)
+		state, val4, val5 = ri.State, ri.Val4, ri.Val5
+		tgtVal4, tgtLevel, tgtFound = &ri.Val4, &ri.TrapLevel, &ri.TrapFound
+	}
+	// Only a closed container with a lid can hold a trap (trapCodeOf decides
+	// what can, so an armed trap is certain to spring when it's opened).
+	if def == nil || def.Container == "" || isPortal(def.Type) || trapCodeOf(def, code, val5) == 0 {
+		return &CommandResult{Messages: []string{"You can only trap a container that opens and closes."}}
+	}
+	if state == "OPEN" {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You need to close %s first.", name)}}
+	}
+	if trapCodeOf(def, val4, val5) != 0 || val4 != 0 {
+		return &CommandResult{Messages: []string{fmt.Sprintf("There is already something rigged on %s.", name)}}
+	}
+	if need := max(1, trapDef.Parameter1); player.Skills[12] < need {
+		return &CommandResult{Messages: []string{"That trap is too complex for you to set."}}
+	}
+
+	notifyRoom := func() {
+		if tt.roomIdx >= 0 && tt.roomIdx < len(room.Items) {
+			itemCopy := room.Items[tt.roomIdx]
+			e.notifyRoomChange(RoomChange{RoomNumber: room.Number, Type: "item_update", ItemRef: itemCopy.Ref, Item: &itemCopy})
+		}
+	}
+	trapNoun := e.getItemNounName(trapDef)
+	chance := disarmChance(player, code)
+	roll := rand.Intn(100) + 1
+	rt := applyRoundTime(player, setTrapRoundTime)
+	player.RoundTime = rt
+	player.RoundTimeExpiry = time.Now().Add(time.Duration(rt) * time.Second)
+	rtMsg := fmt.Sprintf(" [Round: %d sec]", rt)
+
+	if roll <= chance {
+		// Arm first, then use up the trap item: removing it can shift the
+		// inventory slice the container pointer was taken from.
+		*tgtVal4, *tgtLevel, *tgtFound = code, playerTrapLevel, false
+		notifyRoom()
+		removeTrap()
+		e.SavePlayer(ctx, player)
+		return &CommandResult{
+			Messages:      []string{fmt.Sprintf("[Success: %d%%, Roll: %d] Success!", chance, roll), fmt.Sprintf("You carefully set the %s on %s.", trapNoun, name), rtMsg},
+			RoomBroadcast: []string{fmt.Sprintf("%s fiddles with %s.", player.DisplayNameCap(), name)},
+			PlayerState:   player,
+		}
+	}
+
+	msgs := []string{fmt.Sprintf("[Success: %d%%, Roll: %d] Failure.", chance, roll), fmt.Sprintf("You are unable to set the %s on %s.", trapNoun, name)}
+	broadcast := []string{fmt.Sprintf("%s fiddles with %s.", player.DisplayNameCap(), name)}
+	if roll > disarmFumbleRoll {
+		// A fumble sets it off in your hands, and the trap is spent.
+		*tgtVal4, *tgtLevel = code, playerTrapLevel
+		var trapMsgs []string
+		if tt.items != nil {
+			trapMsgs, _ = e.springCarriedTrap(player, tt.items, tt.idx, name)
+		} else {
+			trapMsgs, _ = e.springRoomTrap(player, room, tt.roomIdx, name)
+			notifyRoom()
+		}
+		msgs = append(msgs, trapMsgs...)
+		broadcast = append(broadcast, fmt.Sprintf("%s sets off a trap!", player.DisplayNameCap()))
+		if again, againDef, removeAgain := e.findCarriedTrapItem(player, trapName); again != nil && againDef.Type == "TRAP" {
+			removeAgain()
+		}
 	}
 	msgs = append(msgs, rtMsg)
 	e.SavePlayer(ctx, player)
