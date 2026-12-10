@@ -1044,6 +1044,29 @@ func weaponPoisonLevel(wielded *InventoryItem) int {
 	return 0
 }
 
+// poisonSwingsBase and poisonSwingsPerRank: a weapon poison lasts 3 swings
+// plus 2 per rank of Trap & Poison Lore the anointer has.
+const (
+	poisonSwingsBase    = 3
+	poisonSwingsPerRank = 2
+)
+
+// spendPoisonSwing uses one swing of a weapon's poison, hit or miss, and
+// returns the poison level for this swing. When it was the last swing (or a
+// coat from before swings were counted) the poison is cleared and spent is true.
+func spendPoisonSwing(w *InventoryItem) (level int, spent bool) {
+	level = weaponPoisonLevel(w)
+	if level == 0 {
+		return 0, false
+	}
+	w.PoisonSwings--
+	if w.PoisonSwings <= 0 {
+		w.Val4, w.PoisonSwings = 0, 0
+		spent = true
+	}
+	return level, spent
+}
+
 func monsterDamage(def *gameworld.MonsterDef) int {
 	return monsterDamageForAttack(def.Attack1)
 }
@@ -1577,6 +1600,9 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 	monDefense := monsterEffectiveDefense(def, inst)
 	toHit := calcToHit(attackRating, monDefense)
 	roll := rand.Intn(100) + 1
+	// Every swing, hit or miss, uses up some of the weapon's poison.
+	mhPoison, mhPoisonSpent := spendPoisonSwing(player.Wielded)
+	poisonSpentMsg := " The poison on your weapon is used up."
 
 	var selfVerb, thirdVerb, dmgNoun string
 	if weaponDef == nil && player.WolfForm {
@@ -1632,6 +1658,9 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 				player.Wielded = nil
 				msgs = append(msgs, fmt.Sprintf(" You quickly sheathe %s before it breaks completely!", fullName))
 			}
+		}
+		if mhPoisonSpent {
+			msgs = append(msgs, poisonSpentMsg)
 		}
 		result.Messages = msgs
 		rtSec := applyRoundTime(player, 5)
@@ -1782,7 +1811,7 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 
 		// Weapon poison — no effect on undead (RACE 22) or anything else immune to
 		// life-affecting magic (monsterAfflictionLevel).
-		if poisonLvl := monsterAfflictionLevel(def, weaponPoisonLevel(player.Wielded)); poisonLvl > 0 && !killed {
+		if poisonLvl := monsterAfflictionLevel(def, mhPoison); poisonLvl > 0 && !killed {
 			e.poisonMonster(inst.ID, poisonLvl, player.FirstName)
 			msgs = append(msgs, " Your weapon delivers its venom!")
 		}
@@ -1878,6 +1907,9 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 		msgs = append(msgs, fmt.Sprintf(" [ToHit: %d, Roll: %d] Miss.", toHit, roll))
 		result.RoomBroadcast = []string{fmt.Sprintf("%s %s at %s%s. Miss.", player.DisplayNameCap(), thirdVerb, article, name)}
 	}
+	if mhPoisonSpent {
+		msgs = append(msgs, poisonSpentMsg)
+	}
 
 	result.Messages = msgs
 
@@ -1911,6 +1943,7 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 		ohAttack += wMod - fatPenalty + groupBonus
 		ohToHit := calcToHit(ohAttack, monDefense)
 		ohRoll := rand.Intn(100) + 1
+		ohPoison, ohPoisonSpent := spendPoisonSwing(player.OffHand)
 		ohSelfVerb, ohThirdVerb, ohDmgNoun := attackVerb(offHandDef)
 		if ohBackstab {
 			ohSelfVerb, ohThirdVerb = "backstab", "backstabs"
@@ -2028,7 +2061,7 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 			}
 
 			// Weapon poison (off-hand) — same immunities as the main hand.
-			if ohPoisonLvl := monsterAfflictionLevel(def, weaponPoisonLevel(player.OffHand)); ohPoisonLvl > 0 && !ohKilled {
+			if ohPoisonLvl := monsterAfflictionLevel(def, ohPoison); ohPoisonLvl > 0 && !ohKilled {
 				e.poisonMonster(inst.ID, ohPoisonLvl, player.FirstName)
 				result.Messages = append(result.Messages, " Your weapon delivers its venom!")
 			}
@@ -2051,6 +2084,9 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 		} else {
 			result.Messages = append(result.Messages, fmt.Sprintf(" [ToHit: %d, Roll: %d] Miss.", ohToHit, ohRoll))
 			result.RoomBroadcast = append(result.RoomBroadcast, fmt.Sprintf("%s %s at %s%s. Miss.", player.DisplayNameCap(), ohThirdVerb, article, name))
+		}
+		if ohPoisonSpent {
+			result.Messages = append(result.Messages, " The poison on your off-hand weapon is used up.")
 		}
 	}
 

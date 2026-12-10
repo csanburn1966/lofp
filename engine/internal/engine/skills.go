@@ -479,6 +479,7 @@ func (e *GameEngine) doAnoint(ctx context.Context, player *Player, args []string
 		potionMsg = " That was the last of it."
 	}
 	weapon.Val4 = 50 + level
+	weapon.PoisonSwings = poisonSwingsBase + poisonSwingsPerRank*trapSkill
 	e.SavePlayer(ctx, player)
 
 	wepName := e.getItemNounName(weaponDef)
@@ -487,7 +488,7 @@ func (e *GameEngine) doAnoint(ctx context.Context, player *Player, args []string
 		vessel = e.getItemNounName(potionDef)
 	}
 	return &CommandResult{
-		Messages:      []string{fmt.Sprintf("You carefully coat your %s with poison from the %s. (a level %d poison)%s", wepName, vessel, level, potionMsg)},
+		Messages:      []string{fmt.Sprintf("You carefully coat your %s with poison from the %s. (a level %d poison, good for %d swings)%s", wepName, vessel, level, weapon.PoisonSwings, potionMsg)},
 		RoomBroadcast: []string{fmt.Sprintf("%s applies something to %s %s.", player.DisplayNameCap(), player.Possessive(), wepName)},
 		PlayerState:   player,
 	}

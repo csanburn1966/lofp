@@ -94,10 +94,44 @@ func TestPoisonCommand(t *testing.T) {
 	b.want(b.do(p, "poison poniard"), "Anoint what with what?")
 	b.want(b.do(p, "poison poniard with flask"), "don't know enough about poisons")
 	b.want(b.do(p, "poison poniard with vial"), "isn't a poison")
-	b.want(b.do(p, "poison poniard with bottle"), "a level 2 poison")
-	if weaponPoisonLevel(p.Wielded) != 2 || p.Inventory[0].Val2 != 1 {
-		t.Errorf("poison %d, sips left %d", weaponPoisonLevel(p.Wielded), p.Inventory[0].Val2)
+	b.want(b.do(p, "poison poniard with bottle"), "a level 2 poison, good for 7 swings")
+	if weaponPoisonLevel(p.Wielded) != 2 || p.Inventory[0].Val2 != 1 || p.Wielded.PoisonSwings != 7 {
+		t.Errorf("poison %d, sips left %d, swings %d", weaponPoisonLevel(p.Wielded), p.Inventory[0].Val2, p.Wielded.PoisonSwings)
 	}
+
+	// Each swing, hit or miss, uses one; the seventh clears it.
+	m := b.monster(19, batchForest)
+	b.do(p, "advance thug")
+	for i := 1; i <= 7; i++ {
+		b.e.monsterMgr.instances[b.e.monsterMgr.indexOfID(m.ID)].CurrentHP = 1000
+		got := b.do(p, "attack thug")
+		if p.Wielded == nil { // a weapon clash sheathed it; the swing still counted
+			for j := range p.Inventory {
+				if p.Inventory[j].Archetype == 503 {
+					w := p.Inventory[j]
+					w.State = ""
+					p.Inventory = append(p.Inventory[:j], p.Inventory[j+1:]...)
+					p.Wielded = &w
+					break
+				}
+			}
+		}
+		if i < 7 && (p.Wielded.PoisonSwings != 7-i || weaponPoisonLevel(p.Wielded) != 2) {
+			t.Fatalf("after swing %d: %d swings, level %d", i, p.Wielded.PoisonSwings, weaponPoisonLevel(p.Wielded))
+		}
+		if i == 7 {
+			b.want(got, "The poison on your weapon is used up.")
+		}
+	}
+	if weaponPoisonLevel(p.Wielded) != 0 || p.Wielded.PoisonSwings != 0 {
+		t.Error("poison outlasted its swings")
+	}
+	// A coat from before swings were counted lasts one more swing.
+	p.Wielded.Val4 = 52
+	if lvl, spent := spendPoisonSwing(p.Wielded); lvl != 2 || !spent || p.Wielded.Val4 != 0 {
+		t.Error("old uncounted coat didn't wear off")
+	}
+	p.Inventory[0].Val2, p.Inventory[0].Val3 = 1, 314
 	got := b.do(p, "anoint poniard with bottle")
 	b.want(got, "That was the last of it.")
 	if p.Inventory[0].Val3 != 0 {

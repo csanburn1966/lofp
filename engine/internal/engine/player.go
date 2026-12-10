@@ -172,6 +172,10 @@ type InventoryItem struct {
 	// whose chest it came on (randomChestDrop). 0 (script- or GM-placed) counts as 1.
 	// DISARM's experience award goes by it (traps.go).
 	TrapLevel int `bson:"trapLevel,omitempty" json:"trapLevel,omitempty"`
+	// PoisonSwings is how many more swings a weapon poison (VAL4 51-100) lasts:
+	// 3 + 2 per rank of Trap & Poison Lore when applied (doAnoint). Each swing,
+	// hit or miss, uses one (spendPoisonSwing); the last clears the poison.
+	PoisonSwings int `bson:"poisonSwings,omitempty" json:"poisonSwings,omitempty"`
 }
 
 // TimedDefenseBuff tracks one active defense spell with a bonus and expiry.
