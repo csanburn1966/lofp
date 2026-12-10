@@ -318,22 +318,13 @@ func FindSpellByName(input string) *SpellDef {
 	return match
 }
 
-// spellSchoolSkill returns the skill ID for a spell school.
-func spellSchoolSkill(school string) int {
-	switch school {
-	case "Conjuration":
-		return 7
-	case "Enchantment":
-		return 14
-	case "Necromancy":
-		return 30
-	case "General":
-		return 23 // Spellcraft
-	case "Druidic":
-		return 17
-	default:
-		return 23
-	}
+// spellMasterySpellcraft is the Spellcraft rank (skill #23) MASTER needs for
+// a spell: twice the spell's level, whatever its school. LEGENDS.DOC: "The
+// prerequisite for spell mastery is that you know twice as many levels of
+// spellcraft as the level of the spell you wish to master." The threshold
+// does not grow with mastery rank.
+func spellMasterySpellcraft(spell *SpellDef) int {
+	return 2 * spell.Level
 }
 
 // spellMasteryLevel returns the player's purchased mastery rank for a spell.
@@ -346,7 +337,7 @@ func spellMasteryLevel(player *Player, spell *SpellDef) int {
 
 // doMasterSpell handles the MASTER command — purchase a rank of spell mastery.
 // Cost: 8 BP for rank 1, 4 BP for each additional rank.
-// Prereq: school skill >= (currentRank+2) × spellLevel.
+// Prereq: Spellcraft >= 2 × spellLevel (spellMasterySpellcraft).
 // Max ranks: spellLevel + 1.
 func (e *GameEngine) doMasterSpell(ctx context.Context, player *Player, args []string) *CommandResult {
 	if len(args) == 0 {
@@ -392,11 +383,10 @@ func (e *GameEngine) doMasterSpell(ctx context.Context, player *Player, args []s
 		return &CommandResult{Messages: []string{fmt.Sprintf("You have fully mastered %s (%d/%d ranks).", spell.Name, current, maxRanks)}}
 	}
 
-	// Skill prerequisite: school skill >= 2 × spellLevel (fixed threshold, does not grow with mastery rank)
-	schoolSkillID := spellSchoolSkill(spell.School)
-	required := 2 * spell.Level
-	if player.Skills[schoolSkillID] < required {
-		return &CommandResult{Messages: []string{fmt.Sprintf("You need %s skill %d to master %s (rank %d). You have %d.", spell.School, required, spell.Name, current+1, player.Skills[schoolSkillID])}}
+	// Skill prerequisite: Spellcraft >= 2 × spellLevel, for every school.
+	required := spellMasterySpellcraft(spell)
+	if player.Skills[23] < required {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You need Spellcraft %d to master %s (rank %d). You have %d.", required, spell.Name, current+1, player.Skills[23])}}
 	}
 
 	// Build point cost

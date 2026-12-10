@@ -14,8 +14,9 @@ import (
 //   - Cost: 8 BP for rank 1, 4 BP for each additional rank.
 //   - Max ranks: discipline level + 1.
 //   - Prereq: the discipline's school skill (Mind over Matter or Mind over
-//     Mind) at 2 × the discipline's level, the same threshold MASTER uses
-//     for a spell's school.
+//     Mind) at 2 × the discipline's level. (Spell mastery checks Spellcraft
+//     at 2 × the spell's level; there is no psionic equivalent of Spellcraft,
+//     so the school skill stands in.)
 //   - Each rank cuts the psi cost by 1, down to half the base cost.
 //   - Damage disciplines deal +1.5 damage per rank.
 //   - Haste (the spell or psionic Speed) cancels all of it, as it cancels

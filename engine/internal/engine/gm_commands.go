@@ -3138,7 +3138,7 @@ func (e *GameEngine) gmMastery(ctx context.Context, args []string) *CommandResul
 			}
 		}
 		sort.Slice(entries, func(i, j int) bool { return entries[i].id < entries[j].id })
-		msgs := []string{fmt.Sprintf("Spell mastery for %s:", target.FullName())}
+		msgs := []string{fmt.Sprintf("Spell mastery for %s (Spellcraft %d):", target.FullName(), target.Skills[23])}
 		for _, me := range entries {
 			msgs = append(msgs, fmt.Sprintf("  #%-4d %-35s rank %d / %d", me.id, me.name, me.rank, me.maxRank))
 		}
@@ -3192,7 +3192,12 @@ func (e *GameEngine) gmMastery(ctx context.Context, args []string) *CommandResul
 	if bpRefund > 0 {
 		msg += fmt.Sprintf(" Refunded %d BP (%d BP total).", bpRefund, target.BuildPoints)
 	}
-	return &CommandResult{Messages: []string{msg}}
+	msgs := []string{msg}
+	// GMs may set any rank, but say when the player couldn't have bought it.
+	if need := spellMasterySpellcraft(spell); level > 0 && target.Skills[23] < need {
+		msgs = append(msgs, fmt.Sprintf("Note: %s has Spellcraft %d; MASTER requires Spellcraft %d for %s.", target.FirstName, target.Skills[23], need, spell.Name))
+	}
+	return &CommandResult{Messages: msgs}
 }
 
 func (e *GameEngine) gmGrantSp(ctx context.Context, args []string) *CommandResult {
