@@ -1,5 +1,24 @@
 # Changelog
 
+## v15.22.0 — 2026-12-11
+
+Mages can make their own spell scrolls. Buy a blank scroll and ink at the Scrivener’s, prepare the scroll with Rite of Preparation, cast your spell into it and WRITE it down. Weapon poison now wears off after a number of swings, MASTER needs the Spellcraft the manual asks for, and Bend Space II takes the whole group no matter who casts it.
+
+### New: Scribing scrolls
+- The Scrivener’s in Fayd sells blank scrolls (40 gold crowns) and ink (12 gold crowns). READ SIGN there for the steps
+- CAST Rite of Preparation at a blank scroll to make it a prepared scroll, then prepare any spell you know (reagents as normal) and CAST it at the prepared scroll. The spell settles on the scroll instead of taking effect
+- WRITE SCROLL WITH INK to finish it. Writing costs the spell’s mana again and 2 + the spell’s level in fatigue; if you are too tired or low on mana, nothing is used up and you can try again later
+- Plain ink holds spells of level 1-5. Cast Enchantment I at ink for enchanted ink (levels 6-10), Enchantment II with a spider eye for ensorcelled ink (11-20), or Enchantment III with an imp toe for eldritch ink (21 and up). Stronger ink works for lower-level spells too
+- The finished scroll of <spell> can be chanted or learned from like any other. An unfinished one can’t, and EXAMINE shows how far along it is
+
+### Changed: Magic and combat
+- Weapon poison lasts 3 swings plus 2 more per rank of Trap & Poison Lore. Every swing, hit or miss, uses one, and you are told when it is used up
+- MASTER needs twice as many ranks of Spellcraft as the spell’s level, as the manual says. It used to check the spell’s school skill instead
+- Bend Space II takes the caster’s whole group along, even when a member who isn’t the leader casts it
+
+### New: For Game Masters
+- @mastery shows the player’s Spellcraft and warns when a rank you set is one they couldn’t have bought
+
 ## v15.21.0 — 2026-12-09
 
 The Midwinter Feast comes to Fayd for Christmas week, with feast goods and gift-wrapped presents in the shops, holiday drinks in the Saloon, a feast tree to decorate and an aelfen on a shelf to find. Thieves, thugs and other skulkers hide in the shadows and backstab again, as they did in the original. TRAP, POISON, FRENZY and new COMMAND orders now work as the manual describes.

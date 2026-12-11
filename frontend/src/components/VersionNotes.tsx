@@ -9,6 +9,38 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.22.0 &mdash; December 11, 2026</h2>
+            <p className="text-gray-400 mb-3">Mages can make their own spell scrolls. Buy a blank scroll and ink at the Scrivener&rsquo;s, prepare the scroll with Rite of Preparation, cast your spell into it and WRITE it down. Weapon poison now wears off after a number of swings, MASTER needs the Spellcraft the manual asks for, and Bend Space II takes the whole group no matter who casts it.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Scribing scrolls</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>The Scrivener&rsquo;s in Fayd sells blank scrolls (40 gold crowns) and ink (12 gold crowns). READ SIGN there for the steps</li>
+                  <li>CAST Rite of Preparation at a blank scroll to make it a prepared scroll, then prepare any spell you know (reagents as normal) and CAST it at the prepared scroll. The spell settles on the scroll instead of taking effect</li>
+                  <li>WRITE SCROLL WITH INK to finish it. Writing costs the spell&rsquo;s mana again and 2 + the spell&rsquo;s level in fatigue; if you are too tired or low on mana, nothing is used up and you can try again later</li>
+                  <li>Plain ink holds spells of level 1-5. Cast Enchantment I at ink for enchanted ink (levels 6-10), Enchantment II with a spider eye for ensorcelled ink (11-20), or Enchantment III with an imp toe for eldritch ink (21 and up). Stronger ink works for lower-level spells too</li>
+                  <li>The finished scroll of &lt;spell&gt; can be chanted or learned from like any other. An unfinished one can&rsquo;t, and EXAMINE shows how far along it is</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Magic and combat</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Weapon poison lasts 3 swings plus 2 more per rank of Trap &amp; Poison Lore. Every swing, hit or miss, uses one, and you are told when it is used up</li>
+                  <li>MASTER needs twice as many ranks of Spellcraft as the spell&rsquo;s level, as the manual says. It used to check the spell&rsquo;s school skill instead</li>
+                  <li>Bend Space II takes the caster&rsquo;s whole group along, even when a member who isn&rsquo;t the leader casts it</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: For Game Masters</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>@mastery shows the player&rsquo;s Spellcraft and warns when a rank you set is one they couldn&rsquo;t have bought</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.21.0 &mdash; December 9, 2026</h2>
             <p className="text-gray-400 mb-3">The Midwinter Feast comes to Fayd for Christmas week, with feast goods and gift-wrapped presents in the shops, holiday drinks in the Saloon, a feast tree to decorate and an aelfen on a shelf to find. Thieves, thugs and other skulkers hide in the shadows and backstab again, as they did in the original. TRAP, POISON, FRENZY and new COMMAND orders now work as the manual describes.</p>
 
