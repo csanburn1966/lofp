@@ -582,8 +582,14 @@ func (e *GameEngine) examineScroll(player *Player, ii *InventoryItem) string {
 	if ii.Archetype != 168 {
 		return ""
 	}
+	if ii.Val3 <= 0 {
+		return scrollUnfinishedMsg(ii) // blank or prepared: nothing written to understand
+	}
 	if player.Skills[23] < 1 && !player.IsGM {
 		return "You do not understand what is written on the scroll."
+	}
+	if scrollUnfinished(ii) {
+		return scrollUnfinishedMsg(ii)
 	}
 	spell := FindSpellByID(ii.Val3)
 	if spell == nil {

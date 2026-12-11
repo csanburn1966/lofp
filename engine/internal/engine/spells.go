@@ -564,6 +564,9 @@ func (e *GameEngine) doLearn(ctx context.Context, player *Player, args []string)
             return &CommandResult{Messages: []string{"You do not understand what is written on the scroll."}}
         }
 
+        if scrollUnfinished(&c.item) {
+            return &CommandResult{Messages: []string{scrollUnfinishedMsg(&c.item)}}
+        }
         spellNum := c.item.Val3
         if spellNum == 0 {
             return &CommandResult{Messages: []string{"This scroll holds no magical inscription."}}
@@ -5133,7 +5136,7 @@ func applyMindlink(target *Player, mult float64) (mins int, applied bool) {
 // Spells 203 and 204 require a reagent verified at PREPARE time; it is consumed here.
 func (e *GameEngine) castEnchantmentSpell(player *Player, spell *SpellDef, args []string) *CommandResult {
 	if len(args) == 0 {
-		return &CommandResult{Messages: []string{"Enchant what? Specify a weapon or armor in your possession."}, TargetNotFound: true}
+		return &CommandResult{Messages: []string{"Enchant what? Specify a weapon, armor or ink in your possession."}, TargetNotFound: true}
 	}
 	target := strings.ToLower(strings.Join(args, " "))
 	target, skip := parseOrdinal(target)
@@ -5161,6 +5164,11 @@ func (e *GameEngine) castEnchantmentSpell(player *Player, spell *SpellDef, args 
 		player.PreparedSpellReagentArch = 0
 		reagentMsg = spellReagentConsumeMessage(spell.ID)
 		reagentRoomMsg = spellReagentConsumeMessageRoom(spell.ID, player.DisplayName())
+	}
+
+	// Ink for scribing scrolls (scribe.go).
+	if r := e.enchantInk(player, spell, target, skip, reagentMsg, reagentRoomMsg); r != nil {
+		return r
 	}
 
 	type candidate struct {
@@ -5234,7 +5242,7 @@ func (e *GameEngine) castEnchantmentSpell(player *Player, spell *SpellDef, args 
 			RoomBroadcast: roomMsgs,
 		}
 	}
-	return &CommandResult{Messages: []string{"You don't have a weapon, armor, or shield matching that."}}
+	return &CommandResult{Messages: []string{"You don't have a weapon, armor, shield or ink matching that."}}
 }
 
 // disenchantAdjIDs mirrors adjIDs in castEnchantmentSpell — the three adjectives

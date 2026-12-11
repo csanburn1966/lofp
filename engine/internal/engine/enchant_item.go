@@ -119,6 +119,9 @@ func (e *GameEngine) castRiteOfPreparationOnItem(player *Player, args []string) 
 		return nil
 	}
 	item, def := e.findMagicItemTarget(player, strings.Join(args, " "), false)
+	if item != nil && def != nil && def.Number == scrollArch {
+		return e.prepareBlankScroll(player, item, def) // scribing, see scribe.go
+	}
 	if item == nil || !isSpellHolderItem(def) {
 		return nil
 	}
@@ -148,6 +151,9 @@ func (e *GameEngine) tryImprintSpellIntoItem(player *Player, spell *SpellDef, ar
 		return nil
 	}
 	item, def := e.findMagicItemTarget(player, strings.Join(args, " "), false)
+	if item != nil && def != nil && def.Number == scrollArch && item.Val3 == itemPrimedVal3 {
+		return e.imprintSpellIntoScroll(player, spell, item, def) // scribing, see scribe.go
+	}
 	if item == nil || item.Val3 != itemPrimedVal3 || !isSpellHolderItem(def) {
 		return nil
 	}

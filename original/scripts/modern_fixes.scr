@@ -8,6 +8,12 @@
 NOUNDEF 9001 charm
 ADJDEF 9001 reroll
 ;
+; Scroll scribing (engine/internal/engine/scribe.go): ink, and the blank and
+; prepared states of a scroll bought at the Scrivener's.
+NOUNDEF 9700 ink
+ADJDEF 9700 blank
+ADJDEF 9701 prepared
+;
 ; Org 14 (Cult of Dahkahn) had two conflicting ORGDEF registrations:
 ;   - INDOOR.SCR:  ORGDEF 14 INVITE TEMPLE 429 Cult_of_Dahkahn  (room 429 doesn't exist anywhere)
 ;   - EDDIE3.SCR:  ORGDEF 14 INVITE TEMPLE 65  Cult_of_Dahkahn  (room 65 is "Temple of Shin-jah,
@@ -650,4 +656,83 @@ CRAFTABLE
 ENCRUSTABLE
 WEIGHT 1
 VOLUME 1
+;
+;
+; Scroll scribing — new design, not in the original game (no original document
+; describes players making scrolls). See engine/internal/engine/scribe.go:
+; Rite of Preparation on a blank scroll, cast the spell at it, then
+; WRITE SCROLL WITH INK. Enchantment I/II/III turn plain ink into enchanted,
+; ensorcelled or eldritch ink, needed for spells of level 6-10, 11-20 and 21+.
+;I# 9700 : ink
+INUMBER 9700
+NAME 9700
+ARTICLE SOME
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE GLASS
+*DESCRIPTION_START
+A small stoppered glass pot of thick black scribe's ink. It is used to WRITE a
+prepared scroll once a spell has been cast into it. Plain ink can hold spells
+up to level 5; stronger magic needs ink enchanted with Enchantment I (level
+6-10), II (11-20) or III (21 and up).
+*DESCRIPTION_END
+;
+; The Scrivener's (FAYDINDR.SCR room 3526), redefined to also sell blank
+; scrolls (40 gp) and ink (12 gp) for scribing.
+NUMBER 3526
+NAME The Scrivener's
+INDOOR_FLOOR
+CALL 33
+*DESCRIPTION_START
+The stained wooden walls and low ambient lighting give the shoppe a close,
+cozy feeling to it. Its oak shelves are stacked with reams of notepaper,
+envelopes and old parchment books. A varnished wooden sign hangs from the
+wall, listing the available merchandise; the elderly aelfen gentleman smiles
+amiably from behind the counter.
+*DESCRIPTION_END
+; Sign
+ITEM 0 204 ADJ1=355
+; Doorway
+ITEM 1 1341 VAL2=3524
+;
+STOREITEM 864 -1 300
+STOREITEM 864 361 800
+STOREITEM 864 364 1000
+STOREITEM 864 362 1000
+STOREITEM 864 358 400
+STOREITEM 864 1133 400
+STOREITEM 864 152 400
+STOREITEM 940 -1 1500
+STOREITEM 940 361 2000
+STOREITEM 940 362 3000
+; Ancient
+STOREITEM 864 7 3000
+STOREITEM 940 7 5000
+; Scribing supplies
+STOREITEM 168 9700 4000
+STOREITEM 9700 -1 1200
+IFPREVERB READ 0
+  CLEARVERB
+  ECHO PLAYER The Scrivener's Stationary Shoppe
+  ECHO PLAYER
+  ECHO PLAYER Envelopes:  Parchment 8gp  Notes:  Parchment 20gp
+  ECHO PLAYER       Ricepaper 10gp         Vellum    30gp
+  ECHO PLAYER       Vellum    10gp
+  ECHO PLAYER       Yellow    4gp
+  ECHO PLAYER       Beige     4gp
+  ECHO PLAYER       Green     4gp
+  ECHO PLAYER
+  ECHO PLAYER Plain envelopes and notes are available also, for 3gp and 15gp respectively.
+  ECHO PLAYER This week's special are the faux ancient envelope and notepaper for those of
+  ECHO PLAYER us who care enough to send the very best. These items are 30gp and 50gp
+  ECHO PLAYER respectively.
+  ECHO PLAYER
+  ECHO PLAYER For the scribes of the arcane:  Blank scrolls 40gp   Ink 12gp
+  ECHO PLAYER
+  ECHO PLAYER [To write on a note, type WRITE NOTE <message>.]
+  ECHO PLAYER [To scribe a scroll: cast Rite of Preparation on a blank scroll, cast your
+  ECHO PLAYER  spell at it, then WRITE SCROLL WITH INK. Spells above 5th level need
+  ECHO PLAYER  enchanted ink, above 10th ensorcelled ink, above 20th eldritch ink.]
+ENDIF
 ;

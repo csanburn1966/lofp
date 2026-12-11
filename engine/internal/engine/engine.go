@@ -1483,6 +1483,10 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 		// so plain "WRITE" or freeform "write furiously" keep working as the
 		// original roleplay emote below.
 		if len(args) > 0 {
+			// WRITE <scroll> WITH <ink> finishes a scribed scroll (scribe.go).
+			if result := e.doWriteScroll(ctx, player, args); result != nil {
+				return result
+			}
 			result := e.doWriteNote(ctx, player, args, input)
 			if result != nil {
 				return result

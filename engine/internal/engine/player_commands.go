@@ -1135,6 +1135,9 @@ func (e *GameEngine) doChant(ctx context.Context, player *Player, args []string)
 			continue
 		}
 
+		if scrollUnfinished(&ii) {
+			return &CommandResult{Messages: []string{scrollUnfinishedMsg(&ii)}}
+		}
 		spellNum := ii.Val3
 		if spellNum == 0 {
 			return &CommandResult{Messages: []string{"This scroll holds no magical inscription."}}
