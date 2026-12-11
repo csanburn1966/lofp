@@ -667,10 +667,11 @@ func followBlockedReason(p *Player) string {
 // dragging them along, they're left behind and dropped from the group
 // (mirroring removeFromGroup: their Following is cleared, they come off the
 // leader's GroupMembers list, and the leader loses IsGroupLeader if that was
-// their last member). A magical mass-teleport (bypassFollowCheck true — e.g.
-// Bend Space II) sweeps every group member along regardless of that physical
-// state: the spell relocates them, they don't need to walk anywhere to keep
-// up. Returns the members who actually came along.
+// their last member). bypassFollowCheck true sweeps every member along
+// regardless of that physical state, for a magical mass-teleport led by the
+// leader. (Bend Space II doesn't use this: it moves the whole group even when
+// a non-leader casts it; see castBendSpaceII.) Returns the members who
+// actually came along.
 func (e *GameEngine) moveGroupFollowers(ctx context.Context, leader *Player, originalRoom, destNum int, bypassFollowCheck bool) []*Player {
 	if !leader.IsGroupLeader || len(leader.GroupMembers) == 0 || e.sessions == nil {
 		return nil

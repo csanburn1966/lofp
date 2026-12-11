@@ -3306,8 +3306,23 @@ func (e *GameEngine) castBendSpaceII(ctx context.Context, player *Player, args [
 	// Bring the caster's group along BEFORE rendering anyone's look — otherwise
 	// the caster's (and followers') own room render would list who's present
 	// at dest before the group had actually arrived, making it look like they
-	// didn't follow (same bug class as doMove).
-	movedFollowers := e.moveGroupFollowers(ctx, player, originalRoom, dest.Number, true)
+	// didn't follow (same bug class as doMove). The whole group comes along
+	// whether the caster leads it or is just a member: groupOf resolves the
+	// leader and every other member from either side. Members who aren't in
+	// the caster's room, or are dead, stay put.
+	var movedFollowers []*Player
+	for _, p := range e.groupOf(player)[1:] {
+		if p.RoomNumber != originalRoom || p.Dead {
+			continue
+		}
+		p.RoomNumber = dest.Number
+		p.breakGuard()
+		p.Submitting = false
+		e.disengageCombat(p)
+		e.SavePlayer(ctx, p)
+		e.moveFollowingSummons(p, originalRoom, dest.Number)
+		movedFollowers = append(movedFollowers, p)
+	}
 
 	lookResult := e.doLook(player)
 	result := &CommandResult{
