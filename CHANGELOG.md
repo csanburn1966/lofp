@@ -1,5 +1,18 @@
 # Changelog
 
+## v15.23.0 — 2026-12-13
+
+Game Masters can bring the game’s own script files into the GM workspace, download their work, and mark a finished script ready to become a permanent part of the game. Once it ships with the game, the workspace copy steps aside by itself so nothing is defined twice.
+
+### New: For Game Masters
+- **Import game file…** in the GM panel copies any of the game’s script files into the workspace as a draft, under its own name or a new one. Nothing changes in the game until you activate it
+- **Download** saves the script you are editing to your own computer
+- **Mark Ready** tells the admins a script is finished and should become a permanent game file. Saving the script again clears the mark, so what gets promoted is always what you marked
+- A workspace script that now ships as a game file is retired to a draft by itself when the server restarts and shows as **PROMOTED**, so its rooms, items and monsters aren’t loaded twice. Edit and save it again to make it a workspace override once more
+
+### Fixed
+- The server answers an unknown or mistyped API request with “not found” instead of the game’s web page
+
 ## v15.22.0 — 2026-12-11
 
 Mages can make their own spell scrolls. Buy a blank scroll and ink at the Scrivener’s, prepare the scroll with Rite of Preparation, cast your spell into it and WRITE it down. Weapon poison now wears off after a number of swings, MASTER needs the Spellcraft the manual asks for, and Bend Space II takes the whole group no matter who casts it.

@@ -9,6 +9,29 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.23.0 &mdash; December 13, 2026</h2>
+            <p className="text-gray-400 mb-3">Game Masters can bring the game&rsquo;s own script files into the GM workspace, download their work, and mark a finished script ready to become a permanent part of the game. Once it ships with the game, the workspace copy steps aside by itself so nothing is defined twice.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: For Game Masters</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li><strong>Import game file&hellip;</strong> in the GM panel copies any of the game&rsquo;s script files into the workspace as a draft, under its own name or a new one. Nothing changes in the game until you activate it</li>
+                  <li><strong>Download</strong> saves the script you are editing to your own computer</li>
+                  <li><strong>Mark Ready</strong> tells the admins a script is finished and should become a permanent game file. Saving the script again clears the mark, so what gets promoted is always what you marked</li>
+                  <li>A workspace script that now ships as a game file is retired to a draft by itself when the server restarts and shows as <strong>PROMOTED</strong>, so its rooms, items and monsters aren&rsquo;t loaded twice. Edit and save it again to make it a workspace override once more</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>The server answers an unknown or mistyped API request with &ldquo;not found&rdquo; instead of the game&rsquo;s web page</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.22.0 &mdash; December 11, 2026</h2>
             <p className="text-gray-400 mb-3">Mages can make their own spell scrolls. Buy a blank scroll and ink at the Scrivener&rsquo;s, prepare the scroll with Rite of Preparation, cast your spell into it and WRITE it down. Weapon poison now wears off after a number of swings, MASTER needs the Spellcraft the manual asks for, and Bend Space II takes the whole group no matter who casts it.</p>
 
