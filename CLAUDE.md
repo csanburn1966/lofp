@@ -6,7 +6,7 @@ Resurrecting a 1990s MUD from original script files. The original game engine so
 
 - **Backend**: Go + gorilla/mux + MongoDB at `engine/`
 - **Frontend**: React 19 + TypeScript + Vite + Tailwind 4 at `frontend/`
-- **Original Scripts**: `original/scripts/` (read-only reference, 333 .SCR files)
+- **Scripts**: `original/scripts/` (Radoff's 1996 originals plus new content; see Script Rules)
 - **Game captures**: 'original/csanburn/' (read-only reference, .TXT files)
 - Frontend dev server: port 4992, Backend server: port 4993
 - Start both: `./start.sh`
@@ -157,10 +157,34 @@ The game world is defined in a custom scripting language (documented in `origina
   - One instance to avoid multi-instance state desync (monsters, combat, player visibility)
   - Scale to 2+ machines only after implementing full hub-based monster/combat coordination
 
+## Script Rules
+
+`original/scripts/` holds Jon Radoff's 1996 scripts and new content added since.
+
+- **Restoring an engine feature: fix the engine, never the scripts.** The original files are the specification of how the game behaved.
+- **New content** (rooms, items, monsters, events) goes into new script files in `original/scripts/`, listed in `LEGENDS.CFG` if they load at startup. Start each new file with a comment header naming the author and date and stating it is new content, not part of the 1996 game.
+- **Edit an original file only as a deliberate content change**, never as a workaround. Mark the changed section with a comment (`; [author, version, date] what changed`) and say why in the commit message. Git keeps the original.
+- Everything else in `original/` (manuals, captures, docs) stays read-only.
+- GM-made scripts reach the repo through `engine/cmd/promote-gm-script` (see "Promoting GM Scripts"), never by writing files on the servers.
+
+## Promoting GM Scripts
+
+GMs build scripts in the web GM panel (stored in MongoDB `gm_scripts`, with drafts and 10 versions of history). Getting a finished one into the game files:
+
+1. In the GM panel a GM can **Import game file…** (copies a disk script into the workspace as a draft, recording its source file and sha256), edit, test it live, **Download** it, and **Mark Ready** when done. Any save clears Ready.
+2. On aiportal, in the repo: `cd engine && go run ./cmd/promote-gm-script` asks for an admin email and password (nothing is stored), lists Ready scripts on prod (`-all` for every script, `-file X` for a downloaded file, `-server` for dev), then:
+   - warns if the disk file changed since the GM imported it, and lists room/item/monster numbers other `LEGENDS.CFG` scripts also define;
+   - backs up an existing file as `X.SCR.bak`, then `.ba2` ... `.ba9`, `.b10` ... (gitignored), keeps its line endings, and writes the new one;
+   - adds an author header to a new file, offers to add it to `LEGENDS.CFG` (`-after NAME.SCR` to place it; leave hot-loaded event files out), and re-parses the whole world.
+3. Review `git diff`, commit, push, deploy as usual.
+4. On restart the engine switches any live workspace script whose content (ignoring comments and whitespace) matches its `LEGENDS.CFG` file to draft, flagged Promoted (`engine/internal/engine/gm_promote.go`), so the world isn't defined twice. Editing and saving it again makes it a normal override.
+
+The servers never write script files: production's `/srv/lofp` is read-only to the engine, and the git checkout must stay clean for `prod-update.sh`.
+
 ## Units
 
 | Unit | Code | Path | Description |
 |------|------|------|-------------|
 | Engine | ENG | `engine` | Go backend: script parser, game engine, command interpreter, MongoDB persistence |
 | Frontend | FRONT | `frontend` | React + Tailwind: player UI (text client) and admin interface |
-| Scripts | SCR | `original` | Original game script files and documentation (read-only reference) |
+| Scripts | SCR | `original` | Game script files (see Script Rules) and original documentation (read-only reference) |

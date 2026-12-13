@@ -1,5 +1,6 @@
 ; FESTITEMS.SCR — permanent definitions for Fall Festival / Halloween keepsakes
 ; =============================================================================
+; Author: csanburn. Added 2026-10-18. New content, not part of the 1996 game.
 ; Loaded from LEGENDS.CFG (unlike FALLFEST.SCR / HALLOWEEN2026.SCR, which are
 ; hot-loaded only for the festival). Everything players can buy or earn at the
 ; festival is defined here, so those items keep their names, descriptions and

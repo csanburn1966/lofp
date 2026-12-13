@@ -1,5 +1,6 @@
 ; FEASTITEMS.SCR — permanent definitions for the Midwinter Feast (Christmas week)
 ; =============================================================================
+; Author: csanburn. Added 2026-12-07. New content, not part of the 1996 game.
 ; Loaded from LEGENDS.CFG (unlike FEASTSHOPS.SCR, which is hot-loaded only for
 ; the holiday). Everything players can buy, unwrap or be given during the feast
 ; is defined here, so those items keep their names, descriptions and scripts

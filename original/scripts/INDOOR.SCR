@@ -2231,6 +2231,8 @@ IFVERB JUMP -1
 ENDIF
 ;
 ;----------------------Windrunner (Inner Sea docks -> Nyraine)------------------------
+; [csanburn, v11.23.0, 2026-07-29] New rooms 7100-7101: the Windrunner ship.
+; Not part of the 1996 game.
 NUMBER 7100
 NAME Windrunner, Main Deck
 *DESCRIPTION_START

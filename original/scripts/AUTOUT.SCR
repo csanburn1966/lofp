@@ -1961,6 +1961,9 @@ IFVERB DRINK 2
 	CLEARVERB
 ENDIF
 ;
+; [csanburn, v11.23.0, 2026-07-29] Room 532 modified for the Windrunner ship
+; to Nyraine: description sentence, ship item 3 and the boarding/fare scripts.
+; The rest of the room is original 1996 content.
 NUMBER 532
 NAME Inner Sea, docks
 MONSTER_GROUP 13

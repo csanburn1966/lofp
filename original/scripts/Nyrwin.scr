@@ -526,6 +526,8 @@ EXIT N 1807
 EXIT S 1804
 ITEM 9 693
 ;
+; [csanburn, v11.23.0, 2026-07-29] Room 1804 (Nyraine dock) modified for the
+; Windrunner ship back to the Inner Sea: ship item and boarding/fare scripts.
 NUMBER 1804
 NAME Nyraine, Dock
 OUTDOOR_FLOOR

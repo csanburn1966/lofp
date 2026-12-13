@@ -1,5 +1,6 @@
 ; FALLFEST.SCR — Fayd Fall Festival (reusable, "Fayd-annual" seasonal event)
 ; =============================================================================
+; Author: csanburn. Added 2026-10-18. New content, not part of the 1996 game.
 ; NOT part of LEGENDS.CFG. Upload it in the GM panel (GM Scripts) as a draft,
 ; Activate it for the festival days, and Disable it afterwards (disabling takes
 ; it back out of the running game) — see original/HALLOWEEN_RUNBOOK.md.

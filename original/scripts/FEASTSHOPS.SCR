@@ -1,5 +1,6 @@
 ; FEASTSHOPS.SCR — Midwinter Feast shops (reusable, Christmas week)
 ; =============================================================================
+; Author: csanburn. Added 2026-12-07. New content, not part of the 1996 game.
 ; NOT part of LEGENDS.CFG. Upload it in the GM panel (GM Scripts) as a draft,
 ; Activate it for the feast, and Disable it afterwards (disabling takes it back
 ; out of the running game) — see original/FEAST_RUNBOOK.md.
