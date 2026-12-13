@@ -9,6 +9,23 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.24.0 &mdash; December 13, 2026</h2>
+            <p className="text-gray-400 mb-3">Spells strike where they land: a blast to the head or body hurts far more than one to a hand or tail. Mastery now adds damage in proportion to the spell, every spell takes 3 seconds to prepare as it did in the original game, and Slow cancels mastery just as Haste does.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Magic</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Damage spells now hit a part of the creature and the damage depends on where: a hit to the head, body or back does double, an arm or leg the damage rolled, and a hand, paw or tail half. The location in the message is the one that counted. This covers every damage spell, Energy Maelstrom and Siryx&rsquo;s Terrible Tentacles included; Call Meteor&rsquo;s fire and its blow each land on their own spot</li>
+                  <li>Spell mastery adds 2% of the damage rolled for each rank, always at least 1, instead of a flat amount. MASTER shows the new bonus</li>
+                  <li>Preparing any spell takes 3 seconds, as in the original game: 2 once you have mastered it, 1 under Haste, 6 under Slow. Some spells used to take 2 or 5. Creatures take the same 3 seconds to cast</li>
+                  <li>Slow now cancels mastery like Haste does, as the manual says: a slowed caster pays the full mana or psi cost and gets no mastery damage bonus</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.23.0 &mdash; December 13, 2026</h2>
             <p className="text-gray-400 mb-3">Game Masters can bring the game&rsquo;s own script files into the GM workspace, download their work, and mark a finished script ready to become a permanent part of the game. Once it ships with the game, the workspace copy steps aside by itself so nothing is defined twice.</p>
 

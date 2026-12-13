@@ -1,5 +1,15 @@
 # Changelog
 
+## v15.24.0 — 2026-12-13
+
+Spells strike where they land: a blast to the head or body hurts far more than one to a hand or tail. Mastery now adds damage in proportion to the spell, every spell takes 3 seconds to prepare as it did in the original game, and Slow cancels mastery just as Haste does.
+
+### Changed: Magic
+- Damage spells now hit a part of the creature and the damage depends on where: a hit to the head, body or back does double, an arm or leg the damage rolled, and a hand, paw or tail half. The location in the message is the one that counted. This covers every damage spell, Energy Maelstrom and Siryx’s Terrible Tentacles included; Call Meteor’s fire and its blow each land on their own spot
+- Spell mastery adds 2% of the damage rolled for each rank, always at least 1, instead of a flat amount. MASTER shows the new bonus
+- Preparing any spell takes 3 seconds, as in the original game: 2 once you have mastered it, 1 under Haste, 6 under Slow. Some spells used to take 2 or 5. Creatures take the same 3 seconds to cast
+- Slow now cancels mastery like Haste does, as the manual says: a slowed caster pays the full mana or psi cost and gets no mastery damage bonus
+
 ## v15.23.0 — 2026-12-13
 
 Game Masters can bring the game’s own script files into the GM workspace, download their work, and mark a finished script ready to become a permanent part of the game. Once it ships with the game, the workspace copy steps aside by itself so nothing is defined twice.
