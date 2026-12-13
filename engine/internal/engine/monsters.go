@@ -115,7 +115,7 @@ type MonsterInstance struct {
 	// rest of the monster's life. SpecAttacksUsed counts against def.SpecUses.
 	CurrentMana     int `json:"-"`
 	SpecAttacksUsed int `json:"-"`
-	// Casting tracks an in-progress spell, which takes the spell's own CastTime in seconds
+	// Casting tracks an in-progress spell, which takes spellPrepSeconds
 	// (TEXS shown when it starts, TEXL + resolution when CastExpiry passes) and
 	// can be interrupted by taking damage before then unless the monster is NONDISRUPTABLE
 	// (see damageMonster) — matching "A muldragun's spell is disrupted!" in original/log.txt.
@@ -950,12 +950,13 @@ func (e *GameEngine) tentacleDamageTick() {
 		if dmg <= 0 {
 			continue
 		}
+		hitPart, dmg := rollSpellHit(def.BodyType, dmg)
 
 		if e.localRoomBroadcast != nil {
 			name := strings.ToLower(FormatMonsterName(def, e.monAdjs))
 			article := articleFor(name, def.Unique)
 			crushLine := fmt.Sprintf("The tentacles crush %s%s!", article, name)
-			dmgLine := fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), spellDmgNoun(spell.DmgType), randomBodyPart(def.BodyType), dmg)
+			dmgLine := fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), spellDmgNoun(spell.DmgType), hitPart, dmg)
 			e.localRoomBroadcast(inst.RoomNumber, []string{crushLine, dmgLine})
 		}
 

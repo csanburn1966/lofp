@@ -233,3 +233,13 @@ func psiMasteryListLines(target *Player) []string {
 	}
 	return lines
 }
+
+// psiMasteryDamageBonus is psionic mastery's damage bonus: a flat ~+1.5 per
+// rank, none while hasted. (Spell mastery is proportional instead; see
+// masteryDamageBonus.)
+func psiMasteryDamageBonus(mastery int, player *Player) int {
+	if mastery <= 0 || isHasted(player) {
+		return 0
+	}
+	return mastery * 3 / 2
+}

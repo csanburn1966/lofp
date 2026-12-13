@@ -2869,16 +2869,13 @@ func (e *GameEngine) monsterTryStartCast(inst *MonsterInstance, def *gameworld.M
 	spellID := affordable[rand.Intn(len(affordable))]
 	sp := FindSpellByID(spellID)
 
-	// Windup uses the spell's own CastTime (matching player PREPARE/CAST timing —
-	// "Spell attacks should work like any normal spell casting"), not CASTLEVEL: despite
-	// GMSCRIPT.DOC's "defines the duration of a creature's spell," testing showed a
-	// black muldragun's Lightning Bolt (CastTime 3) resolving in ~3 seconds, not
+	// Windup is the same 3-second preparation as a player's (spellPrepSeconds) —
+	// "Spell attacks should work like any normal spell casting" — not CASTLEVEL:
+	// despite GMSCRIPT.DOC's "defines the duration of a creature's spell," testing
+	// showed a black muldragun's Lightning Bolt resolving in ~3 seconds, not
 	// CASTLEVEL's 20. CASTLEVEL is the monster's cast level, which stretches a timed
 	// spell's duration (spellDurationMult) — unused until monsters cast timed spells.
-	castSeconds := sp.CastTime
-	if castSeconds <= 0 {
-		castSeconds = 3
-	}
+	castSeconds := spellPrepSeconds
 
 	e.monsterMgr.mu.Lock()
 	inst.CurrentMana -= sp.ManaCost
@@ -2999,7 +2996,7 @@ func monsterPsiHitFlavor(disc *PsiDiscipline, subject, object string) string {
 }
 
 // resolveMonsterCast finishes a spell cast begun by monsterTryStartCast once the
-// windup (the spell's own CastTime) has passed: rolls the monster's spellcraft check
+// windup (spellPrepSeconds) has passed: rolls the monster's spellcraft check
 // (SPELLSKILL) and, on success, shows TEXL (the "gestures/casts" line, per
 // GMSCRIPT.DOC) aimed at the stored target, then the spell's own hit-flavor line
 // (monsterSpellHitFlavor) and damage resolution — reusing the same dice, damage type,
@@ -4710,7 +4707,7 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 
 	// Continue or resolve an in-progress spell cast before anything else this tick —
 	// see monsterTryStartCast/resolveMonsterCast. A cast in progress fully occupies the
-	// monster (no melee, no starting a second cast) until its CastTime passes or it's
+	// monster (no melee, no starting a second cast) until its windup (spellPrepSeconds) passes or it's
 	// disrupted by taking damage (damageMonster).
 	if inst.Casting {
 		if now.Before(inst.CastExpiry) {

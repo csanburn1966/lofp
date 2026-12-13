@@ -19,7 +19,6 @@ type SpellDef struct {
 	School   string
 	Level    int
 	ManaCost int
-	CastTime int // seconds
 	Effect   string // "damage", "heal", "defense", "buff", "utility"
 	DmgMin   int
 	DmgMax   int
@@ -106,179 +105,179 @@ var spellRegistry []SpellDef
 func init() {
 	// Conjuration (100-144)
 	conj := []SpellDef{
-		{ID: 100, Name: "Flame Bolt", School: "Conjuration", Level: 1, ManaCost: 3, CastTime: 3, Effect: "damage", DmgMin: 3, DmgMax: 12, DmgType: "heat"},
-		{ID: 101, Name: "Force Blade", School: "Conjuration", Level: 3, ManaCost: 5, CastTime: 3, Effect: "damage", DmgMin: 5, DmgMax: 18, DmgType: ""},
-		{ID: 102, Name: "Mystic Armor", School: "Conjuration", Level: 5, ManaCost: 8, CastTime: 3, Effect: "buff", DefBonus: 20},
-		{ID: 103, Name: "Lightning Bolt", School: "Conjuration", Level: 7, ManaCost: 10, CastTime: 3, Effect: "damage", DmgMin: 8, DmgMax: 30, DmgType: "electric"},
-		{ID: 105, Name: "Globe of Protection", School: "Conjuration", Level: 15, ManaCost: 20, CastTime: 3, Effect: "defense", DefBonus: 50},
-		{ID: 106, Name: "Summon Fire Elemental", School: "Conjuration", Level: 12, ManaCost: 25, CastTime: 5, Effect: "utility"},
-		{ID: 107, Name: "Summon Air Elemental", School: "Conjuration", Level: 12, ManaCost: 25, CastTime: 5, Effect: "utility"},
-		{ID: 108, Name: "Summon Water Elemental", School: "Conjuration", Level: 12, ManaCost: 25, CastTime: 5, Effect: "utility"},
-		{ID: 109, Name: "Summon Gargoyle", School: "Conjuration", Level: 16, ManaCost: 30, CastTime: 5, Effect: "utility"},
-		{ID: 112, Name: "Call Meteor", School: "Conjuration", Level: 20, ManaCost: 30, CastTime: 4, Effect: "damage", DmgMin: 25, DmgMax: 60, DmgType: "heat"},
-		{ID: 113, Name: "Light", School: "Conjuration", Level: 1, ManaCost: 2, CastTime: 2, Effect: "utility"},
-		{ID: 114, Name: "Mystic Key", School: "Conjuration", Level: 2, ManaCost: 4, CastTime: 3, Effect: "utility"},
-		{ID: 115, Name: "Shockwave", School: "Conjuration", Level: 4, ManaCost: 6, CastTime: 3, Effect: "damage", DmgMin: 4, DmgMax: 15, DmgType: "crushing"},
-		{ID: 116, Name: "Thunder Call", School: "Conjuration", Level: 21, ManaCost: 28, CastTime: 4, Effect: "damage", DmgMin: 20, DmgMax: 50, DmgType: "electric"},
-		{ID: 117, Name: "Call Fire", School: "Conjuration", Level: 8, ManaCost: 12, CastTime: 3, Effect: "damage", DmgMin: 10, DmgMax: 25, DmgType: "heat"},
-		{ID: 118, Name: "Flaming Sphere", School: "Conjuration", Level: 13, ManaCost: 18, CastTime: 3, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: "heat"},
-		{ID: 119, Name: "Ice Bolt", School: "Conjuration", Level: 3, ManaCost: 5, CastTime: 3, Effect: "damage", DmgMin: 4, DmgMax: 16, DmgType: "cold"},
-		{ID: 120, Name: "Frost Ray", School: "Conjuration", Level: 6, ManaCost: 8, CastTime: 3, Effect: "damage", DmgMin: 7, DmgMax: 22, DmgType: "cold"},
-		{ID: 121, Name: "Freezing Sphere", School: "Conjuration", Level: 9, ManaCost: 14, CastTime: 3, Effect: "damage", DmgMin: 10, DmgMax: 30, DmgType: "cold"},
-		{ID: 122, Name: "Summon Familiar", School: "Conjuration", Level: 2, ManaCost: 10, CastTime: 5, Effect: "utility"},
-		{ID: 123, Name: "Summon Earth Elemental", School: "Conjuration", Level: 12, ManaCost: 25, CastTime: 5, Effect: "utility"},
-		{ID: 124, Name: "Inferno Glyph", School: "Conjuration", Level: 20, ManaCost: 25, CastTime: 4, Effect: "damage", DmgMin: 20, DmgMax: 55, DmgType: "heat"},
-		{ID: 125, Name: "Thunder Glyph", School: "Conjuration", Level: 10, ManaCost: 15, CastTime: 3, Effect: "damage", DmgMin: 12, DmgMax: 30, DmgType: "electric"},
-		{ID: 126, Name: "Ice Glyph", School: "Conjuration", Level: 15, ManaCost: 20, CastTime: 3, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: "cold"},
-		{ID: 127, Name: "Web", School: "Conjuration", Level: 10, ManaCost: 12, CastTime: 3, Effect: "utility"},
-		{ID: 130, Name: "Mass Protection", School: "Conjuration", Level: 23, ManaCost: 30, CastTime: 4, Effect: "defense", DefBonus: 25},
-		{ID: 131, Name: "Flaming Arrows", School: "Conjuration", Level: 18, ManaCost: 22, CastTime: 3, Effect: "damage", DmgMin: 15, DmgMax: 35, DmgType: "heat"},
-		{ID: 132, Name: "Chain Lightning", School: "Conjuration", Level: 23, ManaCost: 28, CastTime: 4, Effect: "damage", DmgMin: 20, DmgMax: 50, DmgType: "electric"},
-		{ID: 133, Name: "Globe of Protection II", School: "Conjuration", Level: 30, ManaCost: 40, CastTime: 4, Effect: "defense", DefBonus: 100},
-		{ID: 134, Name: "Siryx's Terrible Tentacles", School: "Conjuration", Level: 25, ManaCost: 35, CastTime: 4, Effect: "utility", DmgMin: 20, DmgMax: 55, DmgType: "crushing"},
-		{ID: 135, Name: "Storm Blade", School: "Conjuration", Level: 24, ManaCost: 30, CastTime: 3, Effect: "buff"},
-		{ID: 136, Name: "Inferno Blade", School: "Conjuration", Level: 19, ManaCost: 25, CastTime: 3, Effect: "buff"},
-		{ID: 137, Name: "Winter Blade", School: "Conjuration", Level: 22, ManaCost: 28, CastTime: 3, Effect: "buff"},
-		{ID: 138, Name: "Energy Maelstrom", School: "Conjuration", Level: 31, ManaCost: 45, CastTime: 5, Effect: "utility", DmgMin: 8, DmgMax: 18, DmgType: "electric"}, // DmgMin/Max are per 5-second tick, to every creature in the room (maelstrom.go)
-		{ID: 141, Name: "Pyrotechnics", School: "Conjuration", Level: 17, ManaCost: 20, CastTime: 3, Effect: "utility"},
-		{ID: 139, Name: "Sorcerous Summons I", School: "Conjuration", Level: 20, ManaCost: 20, CastTime: 5, Effect: "utility"},
-		{ID: 140, Name: "Sorcerous Summons II", School: "Conjuration", Level: 35, ManaCost: 35, CastTime: 5, Effect: "utility"},
-		{ID: 144, Name: "Tindarath's Chaotic Summons", School: "Conjuration", Level: 28, ManaCost: 28, CastTime: 5, Effect: "utility"},
+		{ID: 100, Name: "Flame Bolt", School: "Conjuration", Level: 1, ManaCost: 3, Effect: "damage", DmgMin: 3, DmgMax: 12, DmgType: "heat"},
+		{ID: 101, Name: "Force Blade", School: "Conjuration", Level: 3, ManaCost: 5, Effect: "damage", DmgMin: 5, DmgMax: 18, DmgType: ""},
+		{ID: 102, Name: "Mystic Armor", School: "Conjuration", Level: 5, ManaCost: 8, Effect: "buff", DefBonus: 20},
+		{ID: 103, Name: "Lightning Bolt", School: "Conjuration", Level: 7, ManaCost: 10, Effect: "damage", DmgMin: 8, DmgMax: 30, DmgType: "electric"},
+		{ID: 105, Name: "Globe of Protection", School: "Conjuration", Level: 15, ManaCost: 20, Effect: "defense", DefBonus: 50},
+		{ID: 106, Name: "Summon Fire Elemental", School: "Conjuration", Level: 12, ManaCost: 25, Effect: "utility"},
+		{ID: 107, Name: "Summon Air Elemental", School: "Conjuration", Level: 12, ManaCost: 25, Effect: "utility"},
+		{ID: 108, Name: "Summon Water Elemental", School: "Conjuration", Level: 12, ManaCost: 25, Effect: "utility"},
+		{ID: 109, Name: "Summon Gargoyle", School: "Conjuration", Level: 16, ManaCost: 30, Effect: "utility"},
+		{ID: 112, Name: "Call Meteor", School: "Conjuration", Level: 20, ManaCost: 30, Effect: "damage", DmgMin: 25, DmgMax: 60, DmgType: "heat"},
+		{ID: 113, Name: "Light", School: "Conjuration", Level: 1, ManaCost: 2, Effect: "utility"},
+		{ID: 114, Name: "Mystic Key", School: "Conjuration", Level: 2, ManaCost: 4, Effect: "utility"},
+		{ID: 115, Name: "Shockwave", School: "Conjuration", Level: 4, ManaCost: 6, Effect: "damage", DmgMin: 4, DmgMax: 15, DmgType: "crushing"},
+		{ID: 116, Name: "Thunder Call", School: "Conjuration", Level: 21, ManaCost: 28, Effect: "damage", DmgMin: 20, DmgMax: 50, DmgType: "electric"},
+		{ID: 117, Name: "Call Fire", School: "Conjuration", Level: 8, ManaCost: 12, Effect: "damage", DmgMin: 10, DmgMax: 25, DmgType: "heat"},
+		{ID: 118, Name: "Flaming Sphere", School: "Conjuration", Level: 13, ManaCost: 18, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: "heat"},
+		{ID: 119, Name: "Ice Bolt", School: "Conjuration", Level: 3, ManaCost: 5, Effect: "damage", DmgMin: 4, DmgMax: 16, DmgType: "cold"},
+		{ID: 120, Name: "Frost Ray", School: "Conjuration", Level: 6, ManaCost: 8, Effect: "damage", DmgMin: 7, DmgMax: 22, DmgType: "cold"},
+		{ID: 121, Name: "Freezing Sphere", School: "Conjuration", Level: 9, ManaCost: 14, Effect: "damage", DmgMin: 10, DmgMax: 30, DmgType: "cold"},
+		{ID: 122, Name: "Summon Familiar", School: "Conjuration", Level: 2, ManaCost: 10, Effect: "utility"},
+		{ID: 123, Name: "Summon Earth Elemental", School: "Conjuration", Level: 12, ManaCost: 25, Effect: "utility"},
+		{ID: 124, Name: "Inferno Glyph", School: "Conjuration", Level: 20, ManaCost: 25, Effect: "damage", DmgMin: 20, DmgMax: 55, DmgType: "heat"},
+		{ID: 125, Name: "Thunder Glyph", School: "Conjuration", Level: 10, ManaCost: 15, Effect: "damage", DmgMin: 12, DmgMax: 30, DmgType: "electric"},
+		{ID: 126, Name: "Ice Glyph", School: "Conjuration", Level: 15, ManaCost: 20, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: "cold"},
+		{ID: 127, Name: "Web", School: "Conjuration", Level: 10, ManaCost: 12, Effect: "utility"},
+		{ID: 130, Name: "Mass Protection", School: "Conjuration", Level: 23, ManaCost: 30, Effect: "defense", DefBonus: 25},
+		{ID: 131, Name: "Flaming Arrows", School: "Conjuration", Level: 18, ManaCost: 22, Effect: "damage", DmgMin: 15, DmgMax: 35, DmgType: "heat"},
+		{ID: 132, Name: "Chain Lightning", School: "Conjuration", Level: 23, ManaCost: 28, Effect: "damage", DmgMin: 20, DmgMax: 50, DmgType: "electric"},
+		{ID: 133, Name: "Globe of Protection II", School: "Conjuration", Level: 30, ManaCost: 40, Effect: "defense", DefBonus: 100},
+		{ID: 134, Name: "Siryx's Terrible Tentacles", School: "Conjuration", Level: 25, ManaCost: 35, Effect: "utility", DmgMin: 20, DmgMax: 55, DmgType: "crushing"},
+		{ID: 135, Name: "Storm Blade", School: "Conjuration", Level: 24, ManaCost: 30, Effect: "buff"},
+		{ID: 136, Name: "Inferno Blade", School: "Conjuration", Level: 19, ManaCost: 25, Effect: "buff"},
+		{ID: 137, Name: "Winter Blade", School: "Conjuration", Level: 22, ManaCost: 28, Effect: "buff"},
+		{ID: 138, Name: "Energy Maelstrom", School: "Conjuration", Level: 31, ManaCost: 45, Effect: "utility", DmgMin: 8, DmgMax: 18, DmgType: "electric"}, // DmgMin/Max are per 5-second tick, to every creature in the room (maelstrom.go)
+		{ID: 141, Name: "Pyrotechnics", School: "Conjuration", Level: 17, ManaCost: 20, Effect: "utility"},
+		{ID: 139, Name: "Sorcerous Summons I", School: "Conjuration", Level: 20, ManaCost: 20, Effect: "utility"},
+		{ID: 140, Name: "Sorcerous Summons II", School: "Conjuration", Level: 35, ManaCost: 35, Effect: "utility"},
+		{ID: 144, Name: "Tindarath's Chaotic Summons", School: "Conjuration", Level: 28, ManaCost: 28, Effect: "utility"},
 	}
 	// Enchantment (200-250)
 	ench := []SpellDef{
-		{ID: 200, Name: "Fear", School: "Enchantment", Level: 1, ManaCost: 3, CastTime: 3, Effect: "utility"},
-		{ID: 201, Name: "Charm", School: "Enchantment", Level: 3, ManaCost: 8, CastTime: 3, Effect: "utility"},
-		{ID: 202, Name: "Enchantment I", School: "Enchantment", Level: 4, ManaCost: 10, CastTime: 4, Effect: "buff"},
-		{ID: 203, Name: "Enchantment II", School: "Enchantment", Level: 15, ManaCost: 20, CastTime: 4, Effect: "buff"},
-		{ID: 204, Name: "Enchantment III", School: "Enchantment", Level: 23, ManaCost: 28, CastTime: 4, Effect: "buff"},
-		{ID: 207, Name: "Strength I", School: "Enchantment", Level: 4, ManaCost: 6, CastTime: 3, Effect: "buff"},
-		{ID: 208, Name: "Strength II", School: "Enchantment", Level: 8, ManaCost: 10, CastTime: 3, Effect: "buff"},
-		{ID: 209, Name: "Strength III", School: "Enchantment", Level: 16, ManaCost: 18, CastTime: 3, Effect: "buff"},
-		{ID: 210, Name: "Haste", School: "Enchantment", Level: 5, ManaCost: 8, CastTime: 3, Effect: "buff"},
-		{ID: 211, Name: "Slow", School: "Enchantment", Level: 5, ManaCost: 8, CastTime: 3, Effect: "utility"},
-		{ID: 216, Name: "Slumber I", School: "Enchantment", Level: 2, ManaCost: 4, CastTime: 3, Effect: "utility"},
-		{ID: 217, Name: "Slumber II", School: "Enchantment", Level: 6, ManaCost: 8, CastTime: 3, Effect: "utility"},
-		{ID: 218, Name: "Slumber III", School: "Enchantment", Level: 18, ManaCost: 16, CastTime: 3, Effect: "utility"},
-		{ID: 219, Name: "Silence", School: "Enchantment", Level: 7, ManaCost: 10, CastTime: 3, Effect: "utility"},
-		{ID: 224, Name: "Fly", School: "Enchantment", Level: 11, ManaCost: 15, CastTime: 3, Effect: "buff"},
-		{ID: 225, Name: "Invisibility", School: "Enchantment", Level: 14, ManaCost: 18, CastTime: 3, Effect: "buff"},
-		{ID: 228, Name: "Identify", School: "Enchantment", Level: 7, ManaCost: 5, CastTime: 3, Effect: "utility"},
-		{ID: 229, Name: "Wizard's Armor", School: "Enchantment", Level: 9, ManaCost: 12, CastTime: 3, Effect: "defense"}, // no DefBonus: wards a prepared spell against disruption, not a defense buff (see castWizardsArmorSpell)
-		{ID: 234, Name: "Spell Shield", School: "Enchantment", Level: 13, ManaCost: 15, CastTime: 3, Effect: "defense"}, // no DefBonus: +25 magic resistance per MAGIC.TXT, not a physical defense buff (see castSpellShieldSpell)
-		{ID: 235, Name: "Cloak Mind", School: "Enchantment", Level: 22, ManaCost: 25, CastTime: 3, Effect: "defense"}, // no DefBonus: +25 psi resistance per MAGIC.TXT, not a physical defense buff (see castCloakMindSpell)
-		{ID: 205, Name: "Command", School: "Enchantment", Level: 6, ManaCost: 6, CastTime: 3, Effect: "utility"},
-		{ID: 206, Name: "Domination I", School: "Enchantment", Level: 12, ManaCost: 12, CastTime: 4, Effect: "utility"},
-		{ID: 212, Name: "Mass Invisibility", School: "Enchantment", Level: 25, ManaCost: 25, CastTime: 4, Effect: "buff"},
-		{ID: 213, Name: "Bend Space I", School: "Enchantment", Level: 17, ManaCost: 17, CastTime: 4, Effect: "utility"},
-		{ID: 214, Name: "Domination II", School: "Enchantment", Level: 24, ManaCost: 24, CastTime: 4, Effect: "utility"},
-		{ID: 215, Name: "Scry", School: "Enchantment", Level: 10, ManaCost: 10, CastTime: 4, Effect: "utility"},
-		{ID: 220, Name: "Dancing Blade", School: "Enchantment", Level: 1, ManaCost: 1, CastTime: 3, Effect: "damage", DmgMin: 2, DmgMax: 8, DmgType: ""},
-		{ID: 221, Name: "Dancing Sword", School: "Enchantment", Level: 6, ManaCost: 6, CastTime: 3, Effect: "damage", DmgMin: 6, DmgMax: 20, DmgType: ""},
-		{ID: 222, Name: "Bend Space II", School: "Enchantment", Level: 23, ManaCost: 23, CastTime: 4, Effect: "utility"},
-		{ID: 226, Name: "Paranoia", School: "Enchantment", Level: 3, ManaCost: 3, CastTime: 3, Effect: "utility"},
-		{ID: 227, Name: "Imprisonment Rune", School: "Enchantment", Level: 13, ManaCost: 13, CastTime: 4, Effect: "utility"},
-		{ID: 230, Name: "Disjunction", School: "Enchantment", Level: 21, ManaCost: 21, CastTime: 4, Effect: "utility"},
-		{ID: 231, Name: "Imprison", School: "Enchantment", Level: 19, ManaCost: 19, CastTime: 4, Effect: "utility"},
-		{ID: 232, Name: "Mist Form", School: "Enchantment", Level: 20, ManaCost: 20, CastTime: 4, Effect: "utility"},
-		{ID: 233, Name: "Disenchant", School: "Enchantment", Level: 27, ManaCost: 27, CastTime: 4, Effect: "utility"}, // new — not part of the original 1990s data; undoes Enchantment I/II/III (202/203/204)
-		{ID: 223, Name: "Tempering", School: "Enchantment", Level: 28, ManaCost: 28, CastTime: 4, Effect: "utility"},  // new — not part of the original 1990s data; weapon/shield break-resistance (castTemperingSpell)
-		{ID: 243, Name: "Charge Wand", School: "Enchantment", Level: 26, ManaCost: 26, CastTime: 5, Effect: "utility"},
-		{ID: 244, Name: "Enchant an Item", School: "Enchantment", Level: 31, ManaCost: 31, CastTime: 5, Effect: "utility"},
-		{ID: 245, Name: "Slime Form", School: "Enchantment", Level: 13, ManaCost: 13, CastTime: 4, Effect: "utility"},
-		{ID: 246, Name: "Yshtarin's Confounding Translocation", School: "Enchantment", Level: 29, ManaCost: 29, CastTime: 5, Effect: "utility"},
-		{ID: 248, Name: "Phantom Form", School: "Enchantment", Level: 34, ManaCost: 34, CastTime: 4, Effect: "buff"},
+		{ID: 200, Name: "Fear", School: "Enchantment", Level: 1, ManaCost: 3, Effect: "utility"},
+		{ID: 201, Name: "Charm", School: "Enchantment", Level: 3, ManaCost: 8, Effect: "utility"},
+		{ID: 202, Name: "Enchantment I", School: "Enchantment", Level: 4, ManaCost: 10, Effect: "buff"},
+		{ID: 203, Name: "Enchantment II", School: "Enchantment", Level: 15, ManaCost: 20, Effect: "buff"},
+		{ID: 204, Name: "Enchantment III", School: "Enchantment", Level: 23, ManaCost: 28, Effect: "buff"},
+		{ID: 207, Name: "Strength I", School: "Enchantment", Level: 4, ManaCost: 6, Effect: "buff"},
+		{ID: 208, Name: "Strength II", School: "Enchantment", Level: 8, ManaCost: 10, Effect: "buff"},
+		{ID: 209, Name: "Strength III", School: "Enchantment", Level: 16, ManaCost: 18, Effect: "buff"},
+		{ID: 210, Name: "Haste", School: "Enchantment", Level: 5, ManaCost: 8, Effect: "buff"},
+		{ID: 211, Name: "Slow", School: "Enchantment", Level: 5, ManaCost: 8, Effect: "utility"},
+		{ID: 216, Name: "Slumber I", School: "Enchantment", Level: 2, ManaCost: 4, Effect: "utility"},
+		{ID: 217, Name: "Slumber II", School: "Enchantment", Level: 6, ManaCost: 8, Effect: "utility"},
+		{ID: 218, Name: "Slumber III", School: "Enchantment", Level: 18, ManaCost: 16, Effect: "utility"},
+		{ID: 219, Name: "Silence", School: "Enchantment", Level: 7, ManaCost: 10, Effect: "utility"},
+		{ID: 224, Name: "Fly", School: "Enchantment", Level: 11, ManaCost: 15, Effect: "buff"},
+		{ID: 225, Name: "Invisibility", School: "Enchantment", Level: 14, ManaCost: 18, Effect: "buff"},
+		{ID: 228, Name: "Identify", School: "Enchantment", Level: 7, ManaCost: 5, Effect: "utility"},
+		{ID: 229, Name: "Wizard's Armor", School: "Enchantment", Level: 9, ManaCost: 12, Effect: "defense"}, // no DefBonus: wards a prepared spell against disruption, not a defense buff (see castWizardsArmorSpell)
+		{ID: 234, Name: "Spell Shield", School: "Enchantment", Level: 13, ManaCost: 15, Effect: "defense"}, // no DefBonus: +25 magic resistance per MAGIC.TXT, not a physical defense buff (see castSpellShieldSpell)
+		{ID: 235, Name: "Cloak Mind", School: "Enchantment", Level: 22, ManaCost: 25, Effect: "defense"}, // no DefBonus: +25 psi resistance per MAGIC.TXT, not a physical defense buff (see castCloakMindSpell)
+		{ID: 205, Name: "Command", School: "Enchantment", Level: 6, ManaCost: 6, Effect: "utility"},
+		{ID: 206, Name: "Domination I", School: "Enchantment", Level: 12, ManaCost: 12, Effect: "utility"},
+		{ID: 212, Name: "Mass Invisibility", School: "Enchantment", Level: 25, ManaCost: 25, Effect: "buff"},
+		{ID: 213, Name: "Bend Space I", School: "Enchantment", Level: 17, ManaCost: 17, Effect: "utility"},
+		{ID: 214, Name: "Domination II", School: "Enchantment", Level: 24, ManaCost: 24, Effect: "utility"},
+		{ID: 215, Name: "Scry", School: "Enchantment", Level: 10, ManaCost: 10, Effect: "utility"},
+		{ID: 220, Name: "Dancing Blade", School: "Enchantment", Level: 1, ManaCost: 1, Effect: "damage", DmgMin: 2, DmgMax: 8, DmgType: ""},
+		{ID: 221, Name: "Dancing Sword", School: "Enchantment", Level: 6, ManaCost: 6, Effect: "damage", DmgMin: 6, DmgMax: 20, DmgType: ""},
+		{ID: 222, Name: "Bend Space II", School: "Enchantment", Level: 23, ManaCost: 23, Effect: "utility"},
+		{ID: 226, Name: "Paranoia", School: "Enchantment", Level: 3, ManaCost: 3, Effect: "utility"},
+		{ID: 227, Name: "Imprisonment Rune", School: "Enchantment", Level: 13, ManaCost: 13, Effect: "utility"},
+		{ID: 230, Name: "Disjunction", School: "Enchantment", Level: 21, ManaCost: 21, Effect: "utility"},
+		{ID: 231, Name: "Imprison", School: "Enchantment", Level: 19, ManaCost: 19, Effect: "utility"},
+		{ID: 232, Name: "Mist Form", School: "Enchantment", Level: 20, ManaCost: 20, Effect: "utility"},
+		{ID: 233, Name: "Disenchant", School: "Enchantment", Level: 27, ManaCost: 27, Effect: "utility"}, // new — not part of the original 1990s data; undoes Enchantment I/II/III (202/203/204)
+		{ID: 223, Name: "Tempering", School: "Enchantment", Level: 28, ManaCost: 28, Effect: "utility"},  // new — not part of the original 1990s data; weapon/shield break-resistance (castTemperingSpell)
+		{ID: 243, Name: "Charge Wand", School: "Enchantment", Level: 26, ManaCost: 26, Effect: "utility"},
+		{ID: 244, Name: "Enchant an Item", School: "Enchantment", Level: 31, ManaCost: 31, Effect: "utility"},
+		{ID: 245, Name: "Slime Form", School: "Enchantment", Level: 13, ManaCost: 13, Effect: "utility"},
+		{ID: 246, Name: "Yshtarin's Confounding Translocation", School: "Enchantment", Level: 29, ManaCost: 29, Effect: "utility"},
+		{ID: 248, Name: "Phantom Form", School: "Enchantment", Level: 34, ManaCost: 34, Effect: "buff"},
 	}
 	// Necromancy (301-356)
 	necro := []SpellDef{
-		{ID: 301, Name: "Turn Undead I", School: "Necromancy", Level: 2, ManaCost: 4, CastTime: 3, Effect: "damage", DmgMin: 5, DmgMax: 15, DmgType: ""},
-		{ID: 302, Name: "Turn Undead II", School: "Necromancy", Level: 8, ManaCost: 10, CastTime: 3, Effect: "damage", DmgMin: 10, DmgMax: 30, DmgType: ""},
-		{ID: 304, Name: "Turn Undead III", School: "Necromancy", Level: 16, ManaCost: 18, CastTime: 3, Effect: "damage", DmgMin: 20, DmgMax: 60, DmgType: ""},
-		{ID: 303, Name: "Cure Poison", School: "Necromancy", Level: 11, ManaCost: 12, CastTime: 3, Effect: "utility"},
-		{ID: 319, Name: "Cure Disease", School: "Necromancy", Level: 12, ManaCost: 14, CastTime: 3, Effect: "utility"},
-		{ID: 320, Name: "Contagion", School: "Necromancy", Level: 23, ManaCost: 23, CastTime: 4, Effect: "utility"}, // disease level = Spellcraft rank, cap 50 (castAfflictionSpell)
-		{ID: 321, Name: "Poison", School: "Necromancy", Level: 17, ManaCost: 17, CastTime: 4, Effect: "utility"},    // poison level = Spellcraft rank, cap 50 (castAfflictionSpell)
-		{ID: 313, Name: "Body Destruction I", School: "Necromancy", Level: 1, ManaCost: 3, CastTime: 3, Effect: "damage", DmgMin: 3, DmgMax: 10, DmgType: ""},
-		{ID: 314, Name: "Body Destruction II", School: "Necromancy", Level: 5, ManaCost: 7, CastTime: 3, Effect: "damage", DmgMin: 6, DmgMax: 20, DmgType: ""},
-		{ID: 315, Name: "Body Destruction III", School: "Necromancy", Level: 10, ManaCost: 14, CastTime: 3, Effect: "damage", DmgMin: 12, DmgMax: 35, DmgType: ""},
-		{ID: 312, Name: "Wail of the Banshee", School: "Necromancy", Level: 20, ManaCost: 20, CastTime: 4, Effect: "damage", DmgMin: 12, DmgMax: 35, DmgType: ""}, // MAGIC.TXT: "Medium/Multiple"; dice from Body Destruction III (castWailSpell)
-		{ID: 316, Name: "Body Restoration I", School: "Necromancy", Level: 1, ManaCost: 3, CastTime: 3, Effect: "heal", HealMin: 5, HealMax: 15},
-		{ID: 317, Name: "Body Restoration II", School: "Necromancy", Level: 5, ManaCost: 7, CastTime: 3, Effect: "heal", HealMin: 10, HealMax: 30},
-		{ID: 318, Name: "Body Restoration III", School: "Necromancy", Level: 10, ManaCost: 14, CastTime: 3, Effect: "heal", HealMin: 20, HealMax: 50},
-		{ID: 323, Name: "Spectral Fist", School: "Necromancy", Level: 3, ManaCost: 5, CastTime: 3, Effect: "damage", DmgMin: 4, DmgMax: 14, DmgType: "crushing"},
-		{ID: 326, Name: "Spectral Shield", School: "Necromancy", Level: 9, ManaCost: 12, CastTime: 3, Effect: "defense", DefBonus: 20},
-		{ID: 334, Name: "Invigoration I", School: "Necromancy", Level: 2, ManaCost: 4, CastTime: 3, Effect: "heal", HealMin: 3, HealMax: 10},
-		{ID: 335, Name: "Invigoration II", School: "Necromancy", Level: 9, ManaCost: 10, CastTime: 3, Effect: "heal", HealMin: 8, HealMax: 25},
-		{ID: 336, Name: "Wight Animation", School: "Necromancy", Level: 17, ManaCost: 17, CastTime: 5, Effect: "utility"},
-		{ID: 337, Name: "Reconstruction", School: "Necromancy", Level: 4, ManaCost: 6, CastTime: 3, Effect: "heal", HealMin: 5, HealMax: 20},
-		{ID: 338, Name: "Unstun", School: "Necromancy", Level: 9, ManaCost: 8, CastTime: 2, Effect: "utility"},
-		{ID: 339, Name: "Destroy Undead I", School: "Necromancy", Level: 3, ManaCost: 5, CastTime: 3, Effect: "damage", DmgMin: 8, DmgMax: 20, DmgType: ""},
-		{ID: 340, Name: "Destroy Undead II", School: "Necromancy", Level: 8, ManaCost: 12, CastTime: 3, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: ""},
-		{ID: 341, Name: "Destroy Undead III", School: "Necromancy", Level: 13, ManaCost: 20, CastTime: 3, Effect: "damage", DmgMin: 25, DmgMax: 60, DmgType: ""},
-		{ID: 342, Name: "Staunch Flow", School: "Necromancy", Level: 6, ManaCost: 8, CastTime: 3, Effect: "defense", Unlearnable: true}, // spells.txt "342: Staunch Flow ?" (no level: never on the learnable list). Stops bleeding damage for 20 min per cast, 4-hour cap; cast by stalker lips, armor and healer scripts (castStaunchFlowSpell)
-		{ID: 343, Name: "Regeneration", School: "Necromancy", Level: 27, ManaCost: 35, CastTime: 4, Effect: "heal", HealMin: 40, HealMax: 80},
-		{ID: 345, Name: "Spectral Sword", School: "Necromancy", Level: 7, ManaCost: 10, CastTime: 3, Effect: "damage", DmgMin: 6, DmgMax: 22, DmgType: ""},
-		{ID: 347, Name: "Divine Blessing", School: "Necromancy", Level: 10, ManaCost: 12, CastTime: 3, Effect: "buff"},
-		{ID: 354, Name: "Rorin's Fire", School: "Necromancy", Level: 17, ManaCost: 22, CastTime: 3, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: "heat"},
-		{ID: 305, Name: "Breath of Life", School: "Necromancy", Level: 14, ManaCost: 14, CastTime: 5, Effect: "utility"},
-		{ID: 352, Name: "Raise Undead", School: "Necromancy", Level: 23, ManaCost: 23, CastTime: 5, Effect: "utility"}, // castRaiseUndead
-		{ID: 306, Name: "Animate Skeleton", School: "Necromancy", Level: 6, ManaCost: 6, CastTime: 5, Effect: "utility"},
-		{ID: 307, Name: "Animate Zombie", School: "Necromancy", Level: 10, ManaCost: 10, CastTime: 5, Effect: "utility"},
-		{ID: 308, Name: "Control Undead I", School: "Necromancy", Level: 7, ManaCost: 7, CastTime: 4, Effect: "utility"},
-		{ID: 309, Name: "Control Undead II", School: "Necromancy", Level: 13, ManaCost: 13, CastTime: 4, Effect: "utility"},
-		{ID: 310, Name: "Control Undead III", School: "Necromancy", Level: 21, ManaCost: 21, CastTime: 4, Effect: "utility"},
-		{ID: 311, Name: "Speak With Dead", School: "Necromancy", Level: 3, ManaCost: 3, CastTime: 4, Effect: "utility"},
-		{ID: 353, Name: "Summon Spectral Warrior", School: "Necromancy", Level: 32, ManaCost: 32, CastTime: 5, Effect: "utility"},
-		{ID: 351, Name: "Wither Limb", School: "Necromancy", Level: 24, ManaCost: 24, CastTime: 4, Effect: "utility"},
-		{ID: 322, Name: "Death Scythe", School: "Necromancy", Level: 25, ManaCost: 30, CastTime: 4, Effect: "utility"},
+		{ID: 301, Name: "Turn Undead I", School: "Necromancy", Level: 2, ManaCost: 4, Effect: "damage", DmgMin: 5, DmgMax: 15, DmgType: ""},
+		{ID: 302, Name: "Turn Undead II", School: "Necromancy", Level: 8, ManaCost: 10, Effect: "damage", DmgMin: 10, DmgMax: 30, DmgType: ""},
+		{ID: 304, Name: "Turn Undead III", School: "Necromancy", Level: 16, ManaCost: 18, Effect: "damage", DmgMin: 20, DmgMax: 60, DmgType: ""},
+		{ID: 303, Name: "Cure Poison", School: "Necromancy", Level: 11, ManaCost: 12, Effect: "utility"},
+		{ID: 319, Name: "Cure Disease", School: "Necromancy", Level: 12, ManaCost: 14, Effect: "utility"},
+		{ID: 320, Name: "Contagion", School: "Necromancy", Level: 23, ManaCost: 23, Effect: "utility"}, // disease level = Spellcraft rank, cap 50 (castAfflictionSpell)
+		{ID: 321, Name: "Poison", School: "Necromancy", Level: 17, ManaCost: 17, Effect: "utility"},    // poison level = Spellcraft rank, cap 50 (castAfflictionSpell)
+		{ID: 313, Name: "Body Destruction I", School: "Necromancy", Level: 1, ManaCost: 3, Effect: "damage", DmgMin: 3, DmgMax: 10, DmgType: ""},
+		{ID: 314, Name: "Body Destruction II", School: "Necromancy", Level: 5, ManaCost: 7, Effect: "damage", DmgMin: 6, DmgMax: 20, DmgType: ""},
+		{ID: 315, Name: "Body Destruction III", School: "Necromancy", Level: 10, ManaCost: 14, Effect: "damage", DmgMin: 12, DmgMax: 35, DmgType: ""},
+		{ID: 312, Name: "Wail of the Banshee", School: "Necromancy", Level: 20, ManaCost: 20, Effect: "damage", DmgMin: 12, DmgMax: 35, DmgType: ""}, // MAGIC.TXT: "Medium/Multiple"; dice from Body Destruction III (castWailSpell)
+		{ID: 316, Name: "Body Restoration I", School: "Necromancy", Level: 1, ManaCost: 3, Effect: "heal", HealMin: 5, HealMax: 15},
+		{ID: 317, Name: "Body Restoration II", School: "Necromancy", Level: 5, ManaCost: 7, Effect: "heal", HealMin: 10, HealMax: 30},
+		{ID: 318, Name: "Body Restoration III", School: "Necromancy", Level: 10, ManaCost: 14, Effect: "heal", HealMin: 20, HealMax: 50},
+		{ID: 323, Name: "Spectral Fist", School: "Necromancy", Level: 3, ManaCost: 5, Effect: "damage", DmgMin: 4, DmgMax: 14, DmgType: "crushing"},
+		{ID: 326, Name: "Spectral Shield", School: "Necromancy", Level: 9, ManaCost: 12, Effect: "defense", DefBonus: 20},
+		{ID: 334, Name: "Invigoration I", School: "Necromancy", Level: 2, ManaCost: 4, Effect: "heal", HealMin: 3, HealMax: 10},
+		{ID: 335, Name: "Invigoration II", School: "Necromancy", Level: 9, ManaCost: 10, Effect: "heal", HealMin: 8, HealMax: 25},
+		{ID: 336, Name: "Wight Animation", School: "Necromancy", Level: 17, ManaCost: 17, Effect: "utility"},
+		{ID: 337, Name: "Reconstruction", School: "Necromancy", Level: 4, ManaCost: 6, Effect: "heal", HealMin: 5, HealMax: 20},
+		{ID: 338, Name: "Unstun", School: "Necromancy", Level: 9, ManaCost: 8, Effect: "utility"},
+		{ID: 339, Name: "Destroy Undead I", School: "Necromancy", Level: 3, ManaCost: 5, Effect: "damage", DmgMin: 8, DmgMax: 20, DmgType: ""},
+		{ID: 340, Name: "Destroy Undead II", School: "Necromancy", Level: 8, ManaCost: 12, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: ""},
+		{ID: 341, Name: "Destroy Undead III", School: "Necromancy", Level: 13, ManaCost: 20, Effect: "damage", DmgMin: 25, DmgMax: 60, DmgType: ""},
+		{ID: 342, Name: "Staunch Flow", School: "Necromancy", Level: 6, ManaCost: 8, Effect: "defense", Unlearnable: true}, // spells.txt "342: Staunch Flow ?" (no level: never on the learnable list). Stops bleeding damage for 20 min per cast, 4-hour cap; cast by stalker lips, armor and healer scripts (castStaunchFlowSpell)
+		{ID: 343, Name: "Regeneration", School: "Necromancy", Level: 27, ManaCost: 35, Effect: "heal", HealMin: 40, HealMax: 80},
+		{ID: 345, Name: "Spectral Sword", School: "Necromancy", Level: 7, ManaCost: 10, Effect: "damage", DmgMin: 6, DmgMax: 22, DmgType: ""},
+		{ID: 347, Name: "Divine Blessing", School: "Necromancy", Level: 10, ManaCost: 12, Effect: "buff"},
+		{ID: 354, Name: "Rorin's Fire", School: "Necromancy", Level: 17, ManaCost: 22, Effect: "damage", DmgMin: 15, DmgMax: 40, DmgType: "heat"},
+		{ID: 305, Name: "Breath of Life", School: "Necromancy", Level: 14, ManaCost: 14, Effect: "utility"},
+		{ID: 352, Name: "Raise Undead", School: "Necromancy", Level: 23, ManaCost: 23, Effect: "utility"}, // castRaiseUndead
+		{ID: 306, Name: "Animate Skeleton", School: "Necromancy", Level: 6, ManaCost: 6, Effect: "utility"},
+		{ID: 307, Name: "Animate Zombie", School: "Necromancy", Level: 10, ManaCost: 10, Effect: "utility"},
+		{ID: 308, Name: "Control Undead I", School: "Necromancy", Level: 7, ManaCost: 7, Effect: "utility"},
+		{ID: 309, Name: "Control Undead II", School: "Necromancy", Level: 13, ManaCost: 13, Effect: "utility"},
+		{ID: 310, Name: "Control Undead III", School: "Necromancy", Level: 21, ManaCost: 21, Effect: "utility"},
+		{ID: 311, Name: "Speak With Dead", School: "Necromancy", Level: 3, ManaCost: 3, Effect: "utility"},
+		{ID: 353, Name: "Summon Spectral Warrior", School: "Necromancy", Level: 32, ManaCost: 32, Effect: "utility"},
+		{ID: 351, Name: "Wither Limb", School: "Necromancy", Level: 24, ManaCost: 24, Effect: "utility"},
+		{ID: 322, Name: "Death Scythe", School: "Necromancy", Level: 25, ManaCost: 30, Effect: "utility"},
 	}
 	// General (400-415)
 	gen := []SpellDef{
-		{ID: 400, Name: "Detect Magic", School: "General", Level: 1, ManaCost: 2, CastTime: 2, Effect: "utility"},
-		{ID: 401, Name: "Dispel Lesser Magic", School: "General", Level: 5, ManaCost: 8, CastTime: 3, Effect: "utility"},
-		{ID: 403, Name: "Mindlink", School: "General", Level: 9, ManaCost: 12, CastTime: 3, Effect: "utility"},
-		{ID: 405, Name: "See Hidden", School: "General", Level: 3, ManaCost: 5, CastTime: 3, Effect: "utility"},
-		{ID: 406, Name: "Dispel Invisibility", School: "General", Level: 8, ManaCost: 10, CastTime: 3, Effect: "utility"},
-		{ID: 407, Name: "Analyze Ore", School: "General", Level: 3, ManaCost: 4, CastTime: 3, Effect: "utility"},
-		{ID: 404, Name: "Aura Sense", School: "General", Level: 14, ManaCost: 14, CastTime: 3, Effect: "utility"},
-		{ID: 408, Name: "Truename", School: "General", Level: 18, ManaCost: 18, CastTime: 4, Effect: "utility"},
-		{ID: 412, Name: "Rite of Preparation", School: "General", Level: 9, ManaCost: 9, CastTime: 3, Effect: "utility"},
+		{ID: 400, Name: "Detect Magic", School: "General", Level: 1, ManaCost: 2, Effect: "utility"},
+		{ID: 401, Name: "Dispel Lesser Magic", School: "General", Level: 5, ManaCost: 8, Effect: "utility"},
+		{ID: 403, Name: "Mindlink", School: "General", Level: 9, ManaCost: 12, Effect: "utility"},
+		{ID: 405, Name: "See Hidden", School: "General", Level: 3, ManaCost: 5, Effect: "utility"},
+		{ID: 406, Name: "Dispel Invisibility", School: "General", Level: 8, ManaCost: 10, Effect: "utility"},
+		{ID: 407, Name: "Analyze Ore", School: "General", Level: 3, ManaCost: 4, Effect: "utility"},
+		{ID: 404, Name: "Aura Sense", School: "General", Level: 14, ManaCost: 14, Effect: "utility"},
+		{ID: 408, Name: "Truename", School: "General", Level: 18, ManaCost: 18, Effect: "utility"},
+		{ID: 412, Name: "Rite of Preparation", School: "General", Level: 9, ManaCost: 9, Effect: "utility"},
 	}
 	// Druidic (500-538)
 	druid := []SpellDef{
-		{ID: 500, Name: "Plant Snare", School: "Druidic", Level: 4, ManaCost: 6, CastTime: 3, Effect: "utility"},
-		{ID: 505, Name: "Freedom", School: "Druidic", Level: 9, ManaCost: 12, CastTime: 3, Effect: "utility"},
-		{ID: 507, Name: "Heat Shield", School: "Druidic", Level: 7, ManaCost: 10, CastTime: 3, Effect: "buff"},
-		{ID: 508, Name: "Cold Shield", School: "Druidic", Level: 6, ManaCost: 8, CastTime: 3, Effect: "buff"},
-		{ID: 511, Name: "Carapace", School: "Druidic", Level: 8, ManaCost: 10, CastTime: 3, Effect: "defense", DefBonus: 20},
-		{ID: 512, Name: "True Aim", School: "Druidic", Level: 15, ManaCost: 18, CastTime: 3, Effect: "buff"},
-		{ID: 513, Name: "Agility I", School: "Druidic", Level: 4, ManaCost: 6, CastTime: 3, Effect: "buff"},
-		{ID: 514, Name: "Agility II", School: "Druidic", Level: 11, ManaCost: 12, CastTime: 3, Effect: "buff"},
-		{ID: 515, Name: "Agility III", School: "Druidic", Level: 16, ManaCost: 20, CastTime: 3, Effect: "buff"},
-		{ID: 519, Name: "Sunray", School: "Druidic", Level: 13, ManaCost: 18, CastTime: 3, Effect: "utility"},
-		{ID: 520, Name: "Night Vision", School: "Druidic", Level: 1, ManaCost: 2, CastTime: 2, Effect: "utility"},
-		{ID: 521, Name: "Camouflage", School: "Druidic", Level: 7, ManaCost: 8, CastTime: 3, Effect: "buff"},
-		{ID: 523, Name: "Earth Spike", School: "Druidic", Level: 5, ManaCost: 7, CastTime: 3, Effect: "damage", DmgMin: 5, DmgMax: 18, DmgType: "crushing"},
-		{ID: 524, Name: "Earth Wave", School: "Druidic", Level: 12, ManaCost: 16, CastTime: 3, Effect: "damage", DmgMin: 10, DmgMax: 30, DmgType: "crushing"},
-		{ID: 501, Name: "Call Storm", School: "Druidic", Level: 23, ManaCost: 23, CastTime: 5, Effect: "utility"},
-		{ID: 502, Name: "Disperse Storm", School: "Druidic", Level: 19, ManaCost: 19, CastTime: 4, Effect: "utility"},
-		{ID: 503, Name: "Call Lightning", School: "Druidic", Level: 17, ManaCost: 17, CastTime: 3, Effect: "damage", DmgMin: 20, DmgMax: 55, DmgType: "electric"},
-		{ID: 504, Name: "Call Animal", School: "Druidic", Level: 1, ManaCost: 1, CastTime: 4, Effect: "utility"},
-		{ID: 506, Name: "Resist Weather", School: "Druidic", Level: 3, ManaCost: 3, CastTime: 3, Effect: "buff"},
-		{ID: 509, Name: "Repel Plants", School: "Druidic", Level: 10, ManaCost: 10, CastTime: 3, Effect: "buff"},
-		{ID: 510, Name: "Repel Plants and Webs", School: "Druidic", Level: 18, ManaCost: 18, CastTime: 3, Effect: "buff"},
-		{ID: 516, Name: "Wall of Thorns", School: "Druidic", Level: 14, ManaCost: 14, CastTime: 4, Effect: "utility", DmgMin: 3, DmgMax: 9, DmgType: ""}, // DmgMin/Max are what each melee attack made from inside costs (snares.go)
-		{ID: 517, Name: "Stick to Snake", School: "Druidic", Level: 5, ManaCost: 5, CastTime: 4, Effect: "utility"},
-		{ID: 518, Name: "Claw Growth", School: "Druidic", Level: 2, ManaCost: 2, CastTime: 3, Effect: "buff"},
-		{ID: 522, Name: "Insect Swarm", School: "Druidic", Level: 25, ManaCost: 25, CastTime: 4, Effect: "utility", DmgMin: 3, DmgMax: 8, DmgType: ""}, // DmgMin/Max are per 5-second tick (swarm.go)
-		{ID: 526, Name: "Creeping Death", School: "Druidic", Level: 22, ManaCost: 22, CastTime: 4, Effect: "utility", DmgMin: 3, DmgMax: 7, DmgType: ""}, // per 5-second tick, like Insect Swarm (swarm.go)
-		{ID: 528, Name: "Free Action", School: "Druidic", Level: 20, ManaCost: 20, CastTime: 3, Effect: "buff"},
-		{ID: 531, Name: "Tree Door", School: "Druidic", Level: 10, ManaCost: 10, CastTime: 4, Effect: "utility"},
-		{ID: 532, Name: "Ride the Lightning", School: "Druidic", Level: 24, ManaCost: 24, CastTime: 3, Effect: "buff"},
-		{ID: 533, Name: "Commune with Nature", School: "Druidic", Level: 27, ManaCost: 27, CastTime: 5, Effect: "utility"},
-		{ID: 534, Name: "Claws of the Elder Wolf", School: "Druidic", Level: 21, ManaCost: 21, CastTime: 3, Effect: "buff"},
-		{ID: 535, Name: "Form Lock", School: "Druidic", Level: 18, ManaCost: 18, CastTime: 4, Effect: "utility"},
-		{ID: wolfFormSpellID, Name: "Wolf Form", School: "Druidic", Level: 26, ManaCost: 26, CastTime: 4, Effect: "utility"}, // LEGENDS.DOC "536: Wolf Form: Lev=26"
+		{ID: 500, Name: "Plant Snare", School: "Druidic", Level: 4, ManaCost: 6, Effect: "utility"},
+		{ID: 505, Name: "Freedom", School: "Druidic", Level: 9, ManaCost: 12, Effect: "utility"},
+		{ID: 507, Name: "Heat Shield", School: "Druidic", Level: 7, ManaCost: 10, Effect: "buff"},
+		{ID: 508, Name: "Cold Shield", School: "Druidic", Level: 6, ManaCost: 8, Effect: "buff"},
+		{ID: 511, Name: "Carapace", School: "Druidic", Level: 8, ManaCost: 10, Effect: "defense", DefBonus: 20},
+		{ID: 512, Name: "True Aim", School: "Druidic", Level: 15, ManaCost: 18, Effect: "buff"},
+		{ID: 513, Name: "Agility I", School: "Druidic", Level: 4, ManaCost: 6, Effect: "buff"},
+		{ID: 514, Name: "Agility II", School: "Druidic", Level: 11, ManaCost: 12, Effect: "buff"},
+		{ID: 515, Name: "Agility III", School: "Druidic", Level: 16, ManaCost: 20, Effect: "buff"},
+		{ID: 519, Name: "Sunray", School: "Druidic", Level: 13, ManaCost: 18, Effect: "utility"},
+		{ID: 520, Name: "Night Vision", School: "Druidic", Level: 1, ManaCost: 2, Effect: "utility"},
+		{ID: 521, Name: "Camouflage", School: "Druidic", Level: 7, ManaCost: 8, Effect: "buff"},
+		{ID: 523, Name: "Earth Spike", School: "Druidic", Level: 5, ManaCost: 7, Effect: "damage", DmgMin: 5, DmgMax: 18, DmgType: "crushing"},
+		{ID: 524, Name: "Earth Wave", School: "Druidic", Level: 12, ManaCost: 16, Effect: "damage", DmgMin: 10, DmgMax: 30, DmgType: "crushing"},
+		{ID: 501, Name: "Call Storm", School: "Druidic", Level: 23, ManaCost: 23, Effect: "utility"},
+		{ID: 502, Name: "Disperse Storm", School: "Druidic", Level: 19, ManaCost: 19, Effect: "utility"},
+		{ID: 503, Name: "Call Lightning", School: "Druidic", Level: 17, ManaCost: 17, Effect: "damage", DmgMin: 20, DmgMax: 55, DmgType: "electric"},
+		{ID: 504, Name: "Call Animal", School: "Druidic", Level: 1, ManaCost: 1, Effect: "utility"},
+		{ID: 506, Name: "Resist Weather", School: "Druidic", Level: 3, ManaCost: 3, Effect: "buff"},
+		{ID: 509, Name: "Repel Plants", School: "Druidic", Level: 10, ManaCost: 10, Effect: "buff"},
+		{ID: 510, Name: "Repel Plants and Webs", School: "Druidic", Level: 18, ManaCost: 18, Effect: "buff"},
+		{ID: 516, Name: "Wall of Thorns", School: "Druidic", Level: 14, ManaCost: 14, Effect: "utility", DmgMin: 3, DmgMax: 9, DmgType: ""}, // DmgMin/Max are what each melee attack made from inside costs (snares.go)
+		{ID: 517, Name: "Stick to Snake", School: "Druidic", Level: 5, ManaCost: 5, Effect: "utility"},
+		{ID: 518, Name: "Claw Growth", School: "Druidic", Level: 2, ManaCost: 2, Effect: "buff"},
+		{ID: 522, Name: "Insect Swarm", School: "Druidic", Level: 25, ManaCost: 25, Effect: "utility", DmgMin: 3, DmgMax: 8, DmgType: ""}, // DmgMin/Max are per 5-second tick (swarm.go)
+		{ID: 526, Name: "Creeping Death", School: "Druidic", Level: 22, ManaCost: 22, Effect: "utility", DmgMin: 3, DmgMax: 7, DmgType: ""}, // per 5-second tick, like Insect Swarm (swarm.go)
+		{ID: 528, Name: "Free Action", School: "Druidic", Level: 20, ManaCost: 20, Effect: "buff"},
+		{ID: 531, Name: "Tree Door", School: "Druidic", Level: 10, ManaCost: 10, Effect: "utility"},
+		{ID: 532, Name: "Ride the Lightning", School: "Druidic", Level: 24, ManaCost: 24, Effect: "buff"},
+		{ID: 533, Name: "Commune with Nature", School: "Druidic", Level: 27, ManaCost: 27, Effect: "utility"},
+		{ID: 534, Name: "Claws of the Elder Wolf", School: "Druidic", Level: 21, ManaCost: 21, Effect: "buff"},
+		{ID: 535, Name: "Form Lock", School: "Druidic", Level: 18, ManaCost: 18, Effect: "utility"},
+		{ID: wolfFormSpellID, Name: "Wolf Form", School: "Druidic", Level: 26, ManaCost: 26, Effect: "utility"}, // LEGENDS.DOC "536: Wolf Form: Lev=26"
 	}
 
 	spellRegistry = append(spellRegistry, conj...)
@@ -410,15 +409,10 @@ func (e *GameEngine) doMasterSpell(ctx context.Context, player *Player, args []s
 		spell.Name, newRank, stars, bpCost, player.BuildPoints)}
 	// Cast time is a flat -1s for any mastery (3→2), shown only on rank 1
 	if newRank == 1 {
-		newCastTime := spell.CastTime - 1
-		if newCastTime < 2 {
-			newCastTime = 2
-		}
-		msgs = append(msgs, fmt.Sprintf("Casting time for %s is now %d seconds (when not hasted).", spell.Name, newCastTime))
+		msgs = append(msgs, fmt.Sprintf("Casting time for %s is now %d seconds (when not hasted).", spell.Name, spellPrepSeconds-1))
 	}
-	dmgBonus := newRank * 3 / 2
 	if spell.Effect == "damage" {
-		msgs = append(msgs, fmt.Sprintf("Mastery damage bonus: +%d (when not hasted).", dmgBonus))
+		msgs = append(msgs, fmt.Sprintf("Mastery damage bonus: +%d%% (at least +1; when not hasted).", newRank*masteryDamagePctPerRank))
 	}
 	newCost := effectiveManaCost(spell, newRank)
 	msgs = append(msgs, fmt.Sprintf("Mana cost for %s is now %d (when not hasted).", spell.Name, newCost))
@@ -459,21 +453,24 @@ func isHasted(player *Player) bool {
 	return !player.HasteExpiry.IsZero() && time.Now().Before(player.HasteExpiry)
 }
 
-// effectiveCastTime returns the roundtime for preparing a spell, applying mastery and haste/slow.
-// Any mastery (rank 1+) reduces cast time by 1 second (flat, not per-rank), minimum 2 seconds.
-// Mastery is cancelled by haste. Slow doubles the resulting time.
+// spellPrepSeconds is the round time to prepare any spell. The original game
+// used 3 seconds for every spell, whatever its level: across the 1996 captures
+// (original/csanburn, shirla.cap) every unmastered, unhasted preparation shows
+// "[Round: 3 sec]", a mastered one 2 and a hasted one 1. Monsters' casting
+// windup uses it too.
+const spellPrepSeconds = 3
+
+// effectiveCastTime returns the roundtime for preparing a spell: 3 seconds, 2
+// with any mastery (MAGIC.TXT: "Any mastery reduces casting time from three
+// seconds to two"). Haste cancels mastery and halves the base (1 second, as in
+// the captures). Slow doubles the result.
 func effectiveCastTime(spell *SpellDef, mastery int, player *Player) int {
-	base := spell.CastTime
 	if isHasted(player) {
-		// Haste cancels mastery; haste halves the base time
-		return base / 2
+		return spellPrepSeconds / 2
 	}
-	result := base
+	result := spellPrepSeconds
 	if mastery > 0 {
-		result = base - 1
-		if result < 2 {
-			result = 2
-		}
+		result = spellPrepSeconds - 1
 	}
 	if !player.SlowExpiry.IsZero() && time.Now().Before(player.SlowExpiry) {
 		result *= 2
@@ -481,13 +478,58 @@ func effectiveCastTime(spell *SpellDef, mastery int, player *Player) int {
 	return result
 }
 
-// masteryDamageBonus returns the flat damage bonus from mastery on an offensive spell.
-// ~+1.5 damage per rank, only when not hasted (haste cancels mastery per MAGIC.TXT).
-func masteryDamageBonus(mastery int, player *Player) int {
-	if mastery <= 0 || isHasted(player) {
+// masteryDamageBonus returns the damage mastery adds to an offensive spell's
+// rolled damage: 2% of the roll per rank, rounded up, so any mastery adds at
+// least 1 (a level 1 spell can only be mastered twice). None while hasted
+// (LEGENDS.DOC: mastery's advantages aren't reaped under time-altering spells).
+//
+// LEGENDS.DOC says mastery increases damage "proportionally". Chandra's 1996
+// captures (original/csanburn) measure it: Freezing Sphere cast while hasted
+// (chandra_wastes.txt, mastery off) against the same creatures and hit
+// locations cast unhasted at full mastery (chandra.txt, 10 ranks) gains about
+// 10-25%. MAGIC.TXT's "around 1.5 points per rank" was a player's estimate; a
+// flat +1.5 per rank would have added about +75% to that spell.
+func masteryDamageBonus(rolled, mastery int, player *Player) int {
+	if mastery <= 0 || rolled <= 0 || isHasted(player) {
 		return 0
 	}
-	return mastery * 3 / 2
+	return (rolled*mastery*masteryDamagePctPerRank + 99) / 100
+}
+
+// masteryDamagePctPerRank is mastery's damage bonus per rank, in percent.
+const masteryDamagePctPerRank = 2
+
+// Spell hit locations. Spell damage depends on where it lands, like melee but
+// on a different scale: in Chandra's 1996 captures a Freezing Sphere or Call
+// Meteor hit to the head, body or back does about twice a limb hit, and a hand,
+// paw or tail about half. The spell's damage dice are the limb-hit value (the
+// captures' hasted limb hits on devils average 21; Freezing Sphere is 10-30).
+// The location is rolled from the same weighted table as melee (rollBodyPart),
+// whose multipliers are 100 vitals / 40 limbs / 20 extremities.
+func spellLocationPct(meleeMult int) int {
+	switch {
+	case meleeMult >= 100:
+		return 200
+	case meleeMult >= 40:
+		return 100
+	default:
+		return 50
+	}
+}
+
+// rollSpellHit picks where a spell strikes a creature of bodyType and scales
+// dmg for that location (at least 1 if dmg was positive). Returns the location
+// for the damage line and the scaled damage.
+func rollSpellHit(bodyType string, dmg int) (string, int) {
+	part, mult := rollBodyPart(bodyType, 0)
+	if dmg <= 0 {
+		return part, dmg
+	}
+	dmg = dmg * spellLocationPct(mult) / 100
+	if dmg < 1 {
+		dmg = 1
+	}
+	return part, dmg
 }
 
 // doLearn handles the LEARN command — learn a spell from a scroll.
@@ -1550,7 +1592,7 @@ func (e *GameEngine) castSpellBackfire(ctx context.Context, player *Player, spel
 			}
 		}
 		dmg := rand.Intn(spell.DmgMax-spell.DmgMin+1) + spell.DmgMin
-		dmg += masteryDamageBonus(spellMasteryLevel(player, spell), player)
+		dmg += masteryDamageBonus(dmg, spellMasteryLevel(player, spell), player)
 		if dmg <= 0 {
 			dmg = 1
 		}
@@ -1823,7 +1865,7 @@ func (e *GameEngine) castDamageSpell(player *Player, spell *SpellDef, args []str
 	}
 
 	dmg := rand.Intn(spell.DmgMax-spell.DmgMin+1) + spell.DmgMin
-	dmg += masteryDamageBonus(spellMasteryLevel(player, spell), player)
+	dmg += masteryDamageBonus(dmg, spellMasteryLevel(player, spell), player)
 
 	// Apply magic resistance
 	if magicResisted(player, castRoll, castChance, def.MagicResist) {
@@ -1852,6 +1894,7 @@ func (e *GameEngine) castDamageSpell(player *Player, spell *SpellDef, args []str
 	if spectacular {
 		dmg = dmg * 2
 	}
+	hitPart, dmg := rollSpellHit(def.BodyType, dmg)
 
 	alignmentCursed := darkNecromancyCurse(player, spell)
 
@@ -1859,24 +1902,24 @@ func (e *GameEngine) castDamageSpell(player *Player, spell *SpellDef, args []str
 	// second-person ("You...") version; onlookers see a third-person version.
 	flavorSelf := fmt.Sprintf("You form a bolt of energy and hurl it at %s%s!", article, name)
 	flavorRoom := fmt.Sprintf("%s forms a bolt of energy and hurls it at %s%s!", player.DisplayNameCap(), article, name)
-	flavorDmg := fmt.Sprintf("%s %s to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), spellDmgNoun(spell.DmgType), randomBodyPart(def.BodyType), dmg)
+	flavorDmg := fmt.Sprintf("%s %s to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), spellDmgNoun(spell.DmgType), hitPart, dmg)
 	switch spell.DmgType {
 	case "heat":
 		flavorSelf = fmt.Sprintf("You form a ball of flame and hurl it at %s%s!", article, name)
 		flavorRoom = fmt.Sprintf("%s forms a ball of flame and hurls it at %s%s!", player.DisplayNameCap(), article, name)
-		flavorDmg = fmt.Sprintf("%s burn to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), randomBodyPart(def.BodyType), dmg)
+		flavorDmg = fmt.Sprintf("%s burn to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), hitPart, dmg)
 	case "cold":
 		flavorSelf = fmt.Sprintf("You form a freezing sphere from the air and hurl it at %s%s!", article, name)
 		flavorRoom = fmt.Sprintf("%s forms a freezing sphere from the air and hurls it at %s%s!", player.DisplayNameCap(), article, name)
-		flavorDmg = fmt.Sprintf("%s blast to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), randomBodyPart(def.BodyType), dmg)
+		flavorDmg = fmt.Sprintf("%s blast to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), hitPart, dmg)
 	case "electric":
 		flavorSelf = fmt.Sprintf("You release a bolt of lightning at %s%s!", article, name)
 		flavorRoom = fmt.Sprintf("%s releases a bolt of lightning at %s%s!", player.DisplayNameCap(), article, name)
-		flavorDmg = fmt.Sprintf("%s shock to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), randomBodyPart(def.BodyType), dmg)
+		flavorDmg = fmt.Sprintf("%s shock to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), hitPart, dmg)
 	case "crushing":
 		flavorSelf = fmt.Sprintf("You hurl a force blast at %s%s!", article, name)
 		flavorRoom = fmt.Sprintf("%s hurls a force blast at %s%s!", player.DisplayNameCap(), article, name)
-		flavorDmg = fmt.Sprintf("%s strike to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), randomBodyPart(def.BodyType), dmg)
+		flavorDmg = fmt.Sprintf("%s strike to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), hitPart, dmg)
 	}
 
 	// Generic pre-cast gesture line; some spells (e.g. Earth Spike) gesture
@@ -1919,7 +1962,7 @@ func (e *GameEngine) castDamageSpell(player *Player, spell *SpellDef, args []str
 		// "shock", matching that same capture's "Minor burn to head." line.
 		flavorSelf = fmt.Sprintf("You beckon to the sky. The storm clouds overhead shudder in response, and then a streak of lightning is unleashed from above that strikes %s%s down amidst a peal of deafening thunder.", article, name)
 		flavorRoom = fmt.Sprintf("%s beckons to the sky. The storm clouds overhead shudder in response, and then a streak of lightning is unleashed from above that strikes %s%s down amidst a peal of deafening thunder.", player.DisplayNameCap(), article, name)
-		flavorDmg = fmt.Sprintf("%s burn to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), randomBodyPart(def.BodyType), dmg)
+		flavorDmg = fmt.Sprintf("%s burn to %s. [%d Damage]", damageSeverity(dmg, inst.MaxHP), hitPart, dmg)
 	}
 
 	killed, woke := e.damageMonster(inst.ID, dmg, player.FirstName)
@@ -2010,9 +2053,9 @@ func (e *GameEngine) castDamageSpell(player *Player, spell *SpellDef, args []str
 // and displayed as its own damage line.
 func (e *GameEngine) castMeteorSpell(player *Player, spell *SpellDef, inst *MonsterInstance, def *gameworld.MonsterDef, name, article string, spectacular bool, castRoll, castChance int) *CommandResult {
 	heatDmg := rand.Intn(spell.DmgMax-spell.DmgMin+1) + spell.DmgMin
-	heatDmg += masteryDamageBonus(spellMasteryLevel(player, spell), player)
+	heatDmg += masteryDamageBonus(heatDmg, spellMasteryLevel(player, spell), player)
 	crushDmg := rand.Intn(spell.DmgMax-spell.DmgMin+1) + spell.DmgMin
-	crushDmg += masteryDamageBonus(spellMasteryLevel(player, spell), player)
+	crushDmg += masteryDamageBonus(crushDmg, spellMasteryLevel(player, spell), player)
 
 	// A single magic resistance check covers both damage components.
 	if magicResisted(player, castRoll, castChance, def.MagicResist) {
@@ -2040,6 +2083,9 @@ func (e *GameEngine) castMeteorSpell(player *Player, spell *SpellDef, inst *Mons
 		heatDmg *= 2
 		crushDmg *= 2
 	}
+	// The burn and the blow each land somewhere of their own.
+	heatPart, heatDmg := rollSpellHit(def.BodyType, heatDmg)
+	crushPart, crushDmg := rollSpellHit(def.BodyType, crushDmg)
 
 	totalDmg := heatDmg + crushDmg
 	if totalDmg <= 0 {
@@ -2070,12 +2116,12 @@ func (e *GameEngine) castMeteorSpell(player *Player, spell *SpellDef, inst *Mons
 			roomMsgs = append(roomMsgs, kf)
 		} else {
 			if heatDmg > 0 {
-				burnLine := fmt.Sprintf("%s burn to %s. [%d Damage]", damageSeverity(heatDmg, inst.MaxHP), randomBodyPart(def.BodyType), heatDmg)
+				burnLine := fmt.Sprintf("%s burn to %s. [%d Damage]", damageSeverity(heatDmg, inst.MaxHP), heatPart, heatDmg)
 				msgs = append(msgs, burnLine)
 				roomMsgs = append(roomMsgs, burnLine)
 			}
 			if crushDmg > 0 {
-				blowLine := fmt.Sprintf("%s blow to %s. [%d Damage]", damageSeverity(crushDmg, inst.MaxHP), randomBodyPart(def.BodyType), crushDmg)
+				blowLine := fmt.Sprintf("%s blow to %s. [%d Damage]", damageSeverity(crushDmg, inst.MaxHP), crushPart, crushDmg)
 				msgs = append(msgs, blowLine)
 				roomMsgs = append(roomMsgs, blowLine)
 			}
@@ -2091,12 +2137,12 @@ func (e *GameEngine) castMeteorSpell(player *Player, spell *SpellDef, inst *Mons
 		e.handleMonsterDeath(e.sharedXPRecipients(player), inst, def)
 	} else {
 		if heatDmg > 0 {
-			burnLine := fmt.Sprintf("%s burn to %s. [%d Damage]", damageSeverity(heatDmg, inst.MaxHP), randomBodyPart(def.BodyType), heatDmg)
+			burnLine := fmt.Sprintf("%s burn to %s. [%d Damage]", damageSeverity(heatDmg, inst.MaxHP), heatPart, heatDmg)
 			msgs = append(msgs, burnLine)
 			roomMsgs = append(roomMsgs, burnLine)
 		}
 		if crushDmg > 0 {
-			blowLine := fmt.Sprintf("%s blow to %s. [%d Damage]", damageSeverity(crushDmg, inst.MaxHP), randomBodyPart(def.BodyType), crushDmg)
+			blowLine := fmt.Sprintf("%s blow to %s. [%d Damage]", damageSeverity(crushDmg, inst.MaxHP), crushPart, crushDmg)
 			msgs = append(msgs, blowLine)
 			roomMsgs = append(roomMsgs, blowLine)
 		}
@@ -2186,13 +2232,14 @@ func (e *GameEngine) castChainLightningSpell(player *Player, spell *SpellDef, ar
 		}
 
 		dmg := rand.Intn(spell.DmgMax-spell.DmgMin+1) + spell.DmgMin
-		dmg += masteryDamageBonus(spellMasteryLevel(player, spell), player)
+		dmg += masteryDamageBonus(dmg, spellMasteryLevel(player, spell), player)
 		if level, ok := en.Def.Immunities[elementalImmunityType(spell.DmgType)]; ok {
 			dmg = applyImmunity(dmg, level)
 		}
 		if spectacular {
 			dmg *= 2
 		}
+		hitPart, dmg := rollSpellHit(en.Def.BodyType, dmg)
 
 		if dmg <= 0 {
 			line := fmt.Sprintf("Lightning arcs from %s to %s%s, but it seems unaffected!", prevSelf, article, name)
@@ -2204,7 +2251,7 @@ func (e *GameEngine) castChainLightningSpell(player *Player, spell *SpellDef, ar
 
 		arcSelf := fmt.Sprintf("Lightning arcs from %s to %s%s!", prevSelf, article, name)
 		arcRoom := fmt.Sprintf("Lightning arcs from %s to %s%s!", prevRoom, article, name)
-		dmgLine := fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, en.Inst.MaxHP), spellDmgNoun(spell.DmgType), randomBodyPart(en.Def.BodyType), dmg)
+		dmgLine := fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, en.Inst.MaxHP), spellDmgNoun(spell.DmgType), hitPart, dmg)
 		msgs = append(msgs, arcSelf, dmgLine)
 		roomMsgs = append(roomMsgs, arcRoom, dmgLine)
 
@@ -2328,13 +2375,14 @@ func (e *GameEngine) castWailSpell(player *Player, spell *SpellDef, spectacular 
 		}
 
 		dmg := rand.Intn(spell.DmgMax-spell.DmgMin+1) + spell.DmgMin
-		dmg += masteryDamageBonus(spellMasteryLevel(player, spell), player)
+		dmg += masteryDamageBonus(dmg, spellMasteryLevel(player, spell), player)
 		if spectacular {
 			dmg *= 2
 		}
+		hitPart, dmg := rollSpellHit(en.Def.BodyType, dmg)
 
 		hitLine := fmt.Sprintf("The wail tears into %s%s!", article, name)
-		msgs = append(msgs, hitLine, fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, en.Inst.MaxHP), spellDmgNoun(spell.DmgType), randomBodyPart(en.Def.BodyType), dmg))
+		msgs = append(msgs, hitLine, fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, en.Inst.MaxHP), spellDmgNoun(spell.DmgType), hitPart, dmg))
 		// Onlookers get the vague tier, as in castDamageSpell.
 		roomMsgs = append(roomMsgs, fmt.Sprintf("%s %s.", hitLine, simplifiedDamageTier(dmg)))
 
@@ -2383,13 +2431,14 @@ func (e *GameEngine) castFlamingArrowsSpell(player *Player, spell *SpellDef, arg
 		}
 
 		dmg := rand.Intn(spell.DmgMax-spell.DmgMin+1) + spell.DmgMin
-		dmg += masteryDamageBonus(spellMasteryLevel(player, spell), player)
+		dmg += masteryDamageBonus(dmg, spellMasteryLevel(player, spell), player)
 		if level, ok := en.Def.Immunities[elementalImmunityType(spell.DmgType)]; ok {
 			dmg = applyImmunity(dmg, level)
 		}
 		if spectacular {
 			dmg *= 2
 		}
+		hitPart, dmg := rollSpellHit(en.Def.BodyType, dmg)
 
 		if dmg <= 0 {
 			line := fmt.Sprintf("A flaming arrow flies from %s and strikes %s%s, but it seems unaffected!", player.FirstName, article, name)
@@ -2399,7 +2448,7 @@ func (e *GameEngine) castFlamingArrowsSpell(player *Player, spell *SpellDef, arg
 		}
 
 		flyLine := fmt.Sprintf("A flaming arrow flies from %s and strikes %s%s!", player.FirstName, article, name)
-		dmgLine := fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, en.Inst.MaxHP), spellDmgNoun(spell.DmgType), randomBodyPart(en.Def.BodyType), dmg)
+		dmgLine := fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, en.Inst.MaxHP), spellDmgNoun(spell.DmgType), hitPart, dmg)
 		msgs = append(msgs, flyLine)
 		roomMsgs = append(roomMsgs, flyLine)
 

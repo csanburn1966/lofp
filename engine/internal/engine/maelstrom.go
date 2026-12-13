@@ -208,11 +208,12 @@ func (e *GameEngine) maelstromRage(caster *Player, room int) {
 }
 
 func (e *GameEngine) maelstromStrike(caster *Player, m MonsterInstance, def *gameworld.MonsterDef, dmg int) {
+	hitPart, dmg := rollSpellHit(def.BodyType, dmg)
 	name := strings.ToLower(FormatMonsterName(def, e.monAdjs))
 	if e.localRoomBroadcast != nil {
 		e.localRoomBroadcast(m.RoomNumber, []string{
 			fmt.Sprintf("Energy crackles over %s%s!", articleFor(name, def.Unique), name),
-			fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, m.MaxHP), spellDmgNoun("electric"), randomBodyPart(def.BodyType), dmg),
+			fmt.Sprintf(" %s %s to %s. [%d Damage]", damageSeverity(dmg, m.MaxHP), spellDmgNoun("electric"), hitPart, dmg),
 		})
 	}
 	killed, _ := e.damageMonster(m.ID, dmg, caster.FirstName)

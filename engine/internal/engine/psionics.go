@@ -832,7 +832,7 @@ func (e *GameEngine) projectDamage(player *Player, disc *PsiDiscipline, args []s
 	name := FormatMonsterName(def, e.monAdjs)
 
 	dmg := rand.Intn(disc.DmgMax-disc.DmgMin+1) + disc.DmgMin
-	dmg += masteryDamageBonus(psiMasteryLevel(player, disc), player)
+	dmg += psiMasteryDamageBonus(psiMasteryLevel(player, disc), player)
 	dmg += psiTrainingDamageBonus(player, disc)
 
 	// Psi resistance
