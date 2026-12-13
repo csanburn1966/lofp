@@ -409,13 +409,13 @@ func (e *GameEngine) doMasterSpell(ctx context.Context, player *Player, args []s
 		spell.Name, newRank, stars, bpCost, player.BuildPoints)}
 	// Cast time is a flat -1s for any mastery (3→2), shown only on rank 1
 	if newRank == 1 {
-		msgs = append(msgs, fmt.Sprintf("Casting time for %s is now %d seconds (when not hasted).", spell.Name, spellPrepSeconds-1))
+		msgs = append(msgs, fmt.Sprintf("Casting time for %s is now %d seconds (when not hasted or slowed).", spell.Name, spellPrepSeconds-1))
 	}
 	if spell.Effect == "damage" {
-		msgs = append(msgs, fmt.Sprintf("Mastery damage bonus: +%d%% (at least +1; when not hasted).", newRank*masteryDamagePctPerRank))
+		msgs = append(msgs, fmt.Sprintf("Mastery damage bonus: +%d%% (at least +1; when not hasted or slowed).", newRank*masteryDamagePctPerRank))
 	}
 	newCost := effectiveManaCost(spell, newRank)
-	msgs = append(msgs, fmt.Sprintf("Mana cost for %s is now %d (when not hasted).", spell.Name, newCost))
+	msgs = append(msgs, fmt.Sprintf("Mana cost for %s is now %d (when not hasted or slowed).", spell.Name, newCost))
 
 	e.SavePlayer(ctx, player)
 	return &CommandResult{Messages: msgs}
@@ -439,9 +439,13 @@ func effectiveManaCost(spell *SpellDef, mastery int) int {
 	return cost
 }
 
-// hasteNegatesMasteryMsg tells a hasted caster why a mastered spell costs full
-// price, naming the source: maintained psionic Speed (42) or the Haste spell.
+// hasteNegatesMasteryMsg tells a hasted or slowed caster why a mastered spell
+// costs full price, naming the source: maintained psionic Speed (42), the
+// Haste spell or the Slow spell.
 func hasteNegatesMasteryMsg(player *Player) string {
+	if !isHasted(player) && isSlowed(player) {
+		return "Your mastery of that spell is negated by the slow spell upon you."
+	}
 	if player.ActivePsi[42] {
 		return "Your mastery of that spell is negated by your psionic speed."
 	}
@@ -453,6 +457,19 @@ func isHasted(player *Player) bool {
 	return !player.HasteExpiry.IsZero() && time.Now().Before(player.HasteExpiry)
 }
 
+// isSlowed returns true if the player is currently under the Slow spell.
+func isSlowed(player *Player) bool {
+	return !player.SlowExpiry.IsZero() && time.Now().Before(player.SlowExpiry)
+}
+
+// masteryNegated reports whether a time-altering effect cancels mastery's
+// advantages. LEGENDS.DOC: "the advantages of decreased mana and increased
+// effectiveness are not reaped when the caster is influenced by any
+// time-altering spell (such as Haste or Slow)."
+func masteryNegated(player *Player) bool {
+	return isHasted(player) || isSlowed(player)
+}
+
 // spellPrepSeconds is the round time to prepare any spell. The original game
 // used 3 seconds for every spell, whatever its level: across the 1996 captures
 // (original/csanburn, shirla.cap) every unmastered, unhasted preparation shows
@@ -462,26 +479,25 @@ const spellPrepSeconds = 3
 
 // effectiveCastTime returns the roundtime for preparing a spell: 3 seconds, 2
 // with any mastery (MAGIC.TXT: "Any mastery reduces casting time from three
-// seconds to two"). Haste cancels mastery and halves the base (1 second, as in
-// the captures). Slow doubles the result.
+// seconds to two"). Haste and Slow cancel mastery: Haste halves the base (1
+// second, as in the captures), Slow doubles it (6 seconds).
 func effectiveCastTime(spell *SpellDef, mastery int, player *Player) int {
 	if isHasted(player) {
 		return spellPrepSeconds / 2
 	}
-	result := spellPrepSeconds
+	if isSlowed(player) {
+		return spellPrepSeconds * 2
+	}
 	if mastery > 0 {
-		result = spellPrepSeconds - 1
+		return spellPrepSeconds - 1
 	}
-	if !player.SlowExpiry.IsZero() && time.Now().Before(player.SlowExpiry) {
-		result *= 2
-	}
-	return result
+	return spellPrepSeconds
 }
 
 // masteryDamageBonus returns the damage mastery adds to an offensive spell's
 // rolled damage: 2% of the roll per rank, rounded up, so any mastery adds at
-// least 1 (a level 1 spell can only be mastered twice). None while hasted
-// (LEGENDS.DOC: mastery's advantages aren't reaped under time-altering spells).
+// least 1 (a level 1 spell can only be mastered twice). None while hasted or
+// slowed (LEGENDS.DOC: mastery's advantages aren't reaped under time-altering spells).
 //
 // LEGENDS.DOC says mastery increases damage "proportionally". Chandra's 1996
 // captures (original/csanburn) measure it: Freezing Sphere cast while hasted
@@ -490,7 +506,7 @@ func effectiveCastTime(spell *SpellDef, mastery int, player *Player) int {
 // 10-25%. MAGIC.TXT's "around 1.5 points per rank" was a player's estimate; a
 // flat +1.5 per rank would have added about +75% to that spell.
 func masteryDamageBonus(rolled, mastery int, player *Player) int {
-	if mastery <= 0 || rolled <= 0 || isHasted(player) {
+	if mastery <= 0 || rolled <= 0 || masteryNegated(player) {
 		return 0
 	}
 	return (rolled*mastery*masteryDamagePctPerRank + 99) / 100
@@ -1121,7 +1137,7 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 	// A cast that actually goes off (mana spent, target found) keeps an Ephemeral
 	// on the physical plane — see ephemeral.go.
 	committed := false
-	masteryNote := "" // set below when haste negates this spell's mastery
+	masteryNote := "" // set below when haste or slow negates this spell's mastery
 	defer func() {
 		if committed && res != nil && masteryNote != "" {
 			res.Messages = append([]string{masteryNote}, res.Messages...)
@@ -1185,9 +1201,9 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 	}
 
 	// Mana cost = spell level, reduced by mastery (from LEGENDS.DOC). Haste
-	// cancels mastery (MAGIC.TXT), so a hasted caster pays full price.
+	// and Slow cancel mastery (LEGENDS.DOC), so such a caster pays full price.
 	mastery := spellMasteryLevel(player, spell)
-	if isHasted(player) {
+	if masteryNegated(player) {
 		if mastery > 0 {
 			masteryNote = hasteNegatesMasteryMsg(player)
 		}

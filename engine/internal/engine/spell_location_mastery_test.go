@@ -28,6 +28,33 @@ func TestMasteryDamageBonusIsTwoPercentPerRankRoundedUp(t *testing.T) {
 	if got := masteryDamageBonus(20, 10, p); got != 0 {
 		t.Errorf("hasted caster got mastery bonus %d", got)
 	}
+	p.HasteExpiry = time.Time{}
+	p.SlowExpiry = time.Now().Add(time.Minute)
+	if got := masteryDamageBonus(20, 10, p); got != 0 {
+		t.Errorf("slowed caster got mastery bonus %d", got)
+	}
+}
+
+// TestSlowCancelsMastery: LEGENDS.DOC says mastery's mana and effectiveness
+// advantages are lost under "any time-altering spell (such as Haste or Slow)".
+func TestSlowCancelsMastery(t *testing.T) {
+	p := &Player{SlowExpiry: time.Now().Add(time.Minute)}
+	if !masteryNegated(p) {
+		t.Fatal("slowed player's mastery not negated")
+	}
+	if got := effectiveCastTime(&spellRegistry[0], 5, p); got != 6 {
+		t.Errorf("slowed mastered prep = %d, want 6 (mastery cancelled, then doubled)", got)
+	}
+	if msg := hasteNegatesMasteryMsg(p); !strings.Contains(msg, "slow") {
+		t.Errorf("slowed caster told %q", msg)
+	}
+	disc := &PsiDiscipline{PsiCost: 10}
+	if got := playerPsiCost(p, disc); got != 10 {
+		t.Errorf("slowed psi cost = %d, want full 10", got)
+	}
+	if got := psiMasteryDamageBonus(4, p); got != 0 {
+		t.Errorf("slowed psi mastery bonus = %d, want 0", got)
+	}
 }
 
 func TestSpellLocationScale(t *testing.T) {

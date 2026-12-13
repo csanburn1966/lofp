@@ -71,9 +71,9 @@ func effectivePsiCost(disc *PsiDiscipline, mastery int) int {
 }
 
 // playerPsiCost is the psi the player pays for disc right now: full price
-// while hasted, since haste cancels mastery.
+// while hasted or slowed, since time-altering effects cancel mastery.
 func playerPsiCost(player *Player, disc *PsiDiscipline) int {
-	if isHasted(player) {
+	if masteryNegated(player) {
 		return disc.PsiCost
 	}
 	return effectivePsiCost(disc, psiMasteryLevel(player, disc))
@@ -150,10 +150,10 @@ func (e *GameEngine) doMasterPsi(ctx context.Context, player *Player, query stri
 	msgs := []string{fmt.Sprintf("You meditate on %s, achieving rank %d of mastery. (%s) [-%d BP, %d BP remaining]",
 		disc.Name, newRank, strings.Repeat("*", newRank), bpCost, player.BuildPoints)}
 	if disc.Effect == "damage" {
-		msgs = append(msgs, fmt.Sprintf("Mastery damage bonus: +%d (when not hasted).", newRank*3/2))
+		msgs = append(msgs, fmt.Sprintf("Mastery damage bonus: +%d (when not hasted or slowed).", newRank*3/2))
 	}
 	if disc.PsiCost > 0 {
-		msgs = append(msgs, fmt.Sprintf("Psi cost for %s is now %d (when not hasted).", disc.Name, effectivePsiCost(disc, newRank)))
+		msgs = append(msgs, fmt.Sprintf("Psi cost for %s is now %d (when not hasted or slowed).", disc.Name, effectivePsiCost(disc, newRank)))
 	}
 
 	e.SavePlayer(ctx, player)
@@ -235,10 +235,10 @@ func psiMasteryListLines(target *Player) []string {
 }
 
 // psiMasteryDamageBonus is psionic mastery's damage bonus: a flat ~+1.5 per
-// rank, none while hasted. (Spell mastery is proportional instead; see
+// rank, none while hasted or slowed. (Spell mastery is proportional instead; see
 // masteryDamageBonus.)
 func psiMasteryDamageBonus(mastery int, player *Player) int {
-	if mastery <= 0 || isHasted(player) {
+	if mastery <= 0 || masteryNegated(player) {
 		return 0
 	}
 	return mastery * 3 / 2
