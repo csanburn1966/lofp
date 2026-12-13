@@ -1,0 +1,1024 @@
+ Minor burn to right leg. [17 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A dust devil snaps at an elemental with his horrible fangs.
+ [ToHit: 5, Roll: 23] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 81] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Serious burn to back. [33 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 37] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Minor burn to right paw. [11 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A dust devil snaps at an elemental with his horrible fangs.
+ [ToHit: 5, Roll: 99] Excellent Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas dev
+[Wait 1 seconds...]
+R> pre 121
+[Wait 1 seconds...]
+R> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 2] Spectacular success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Minor burn to right paw. [15 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+[Wait 1 seconds...]
+R>
+A dust devil snaps at an elemental with his horrible fangs.
+ [ToHit: 5, Roll: 87] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> pre 121
+You have already prepared a spell.
+> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 67] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Serious burn to right leg. [22 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+pre 121
+You gesture at a devil.
+[Success: 95%, Roll 25] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Ghastly burn to head. [39 Damage]
+> You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A dust devil snaps at an elemental with his horrible fangs.
+ [ToHit: 5, Roll: 62] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas dev
+[Wait 1 seconds...]
+R> pre 121
+You have already prepared a spell.
+> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 35] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Chilly body barrage solidifies muscle tissue.
+ He gasps, spins in place and drops, finally motionless, to the ground.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> sear dev
+You search a dust devil.
+You find some gold coins and some silver coins.
+ [Round: 5 sec]
+R> get coi
+[Wait 3 seconds...]
+R> .
+[Wait 2 seconds...]
+R> .
+[Wait 2 seconds...]
+R> .
+[Wait 1 seconds...]
+R> .
+You take some gold coins.
+> .
+You take some silver coins.
+> .
+What are you referring to?  Please be more specific.
+> ne
+An elemental follows you.
+[Wasteland, dunes]
+You see a fire elemental.
+Obvious exits: ne, sw.
+> .
+An elemental follows you.
+[Wasteland, red sands]
+You see a fire elemental.
+Obvious exits: n, sw.
+> n
+An elemental follows you.
+[Wasteland, red sands]
+You see a fire elemental.
+Obvious exits: n, s, sw.
+> n
+An elemental follows you.
+[Wasteland, tall cactus]
+You see a fire elemental. A tall green cactus covered with thousands of sharp,
+clustered spines, a small jasper, a large chipped moonstone, an amethyst, a
+small bloodstone, a tiny alexandrite and a carnelian are here.
+Obvious exits: s, w.
+> ret
+comm gua me
+comm foll me
+You are not currently engaging any opponents.
+>
+A fire elemental is now guarding you.
+> > A fire elemental acknowledges your command.
+> fat
+Mana: 121/202
+Psi: 146/146
+Fatigue: 232/232
+> health
+You have 222/276 body points.
+You have a nicked, slightly punctured and scorched head, a slightly punctured
+and singed body, a grazed and scorched back, a grazed and singed right arm, a
+grazed and singed left arm, a lacerated, grazed and singed right leg, a nicked
+and singed left leg, a grazed right hand and a singed left hand.
+> rel
+You release your prepared spell.
+> cast
+pre 316
+You have not prepared a spell.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 83] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 42] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 25] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 22] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R>
+A dust devil arrives, its movements throwing sand from its wiry fur.
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 16] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R>
+A devil advances towards an elemental.
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 53] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 10] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R> cast
+pre 316
+
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 15] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> You gesture.
+[Success: 95%, Roll 27] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 23] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 58] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> cast
+pre 316
+[Wait 2 seconds...]
+R> [Wait 2 seconds...]
+R> cast
+pre 316
+[Wait 2 seconds...]
+R> [Wait 2 seconds...]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R> cast
+pre 316
+[Wait 1 seconds...]
+R> [Wait 1 seconds...]
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 50] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 79] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 3 sec]
+R> fat
+Mana: 112/202
+Psi: 146/146
+Fatigue: 232/232
+R> health
+
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 23] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> You have 276/276 body points.
+You have a nicked, slightly punctured and scorched head, a slightly punctured
+and singed body, a grazed and scorched back, a grazed and singed right arm, a
+grazed and singed left arm, a lacerated, grazed and singed right leg, a nicked
+and singed left leg, a grazed right hand and a singed left hand.
+>
+ ** Hammer has just left the Realms.
+> rel
+
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 39] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+> You release your prepared spell.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> hide
+You disband your group.
+You slip into hiding.
+ [Round: 5 sec]
+RH>
+ ** Airgid has just left the Realms.
+RH>
+A huge swarm pours in like a black carpet.
+H>
+ ** Dismis has just left the Realms.
+H> fat
+Mana: 154/202
+Psi: 146/146
+Fatigue: 232/232
+H> ret
+comm gua me
+comm foll me
+You reveal yourself.
+You are not currently engaging any opponents.
+>
+A fire elemental is now guarding you.
+> > A fire elemental acknowledges your command.
+>
+A swarm moves relentlessly towards an elemental.
+>
+A black swarm snaps at an elemental with its many pincers.
+ [ToHit: 5, Roll: 4] Miss.
+> cas swar
+You gesture at a swarm.
+[Success: 95%, Roll 90] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a swarm!
+ Serious burn to body. [44 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas swar
+You gesture at a swarm.
+[Success: 95%, Roll 62] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a swarm!
+ Serious burn to body. [38 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A devil advances towards an elemental.
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 6] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas swar
+You gesture at a swarm.
+[Success: 95%, Roll 25] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a swarm!
+ Serious burn to body. [33 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A swarm hums and buzzes.
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 27] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas swar
+You gesture at a swarm.
+[Success: 95%, Roll 4] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a swarm!
+ Severe burn to body. [45 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas swar
+You gesture at a swarm.
+[Success: 95%, Roll 97] Failure.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 22] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas swar
+You gesture at a swarm.
+[Success: 95%, Roll 31] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a swarm!
+ Ghastly burn to body. [40 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A black swarm snaps at an elemental with its many pincers.
+ [ToHit: 5, Roll: 69] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 90] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas swar
+You gesture at a swarm.
+[Success: 95%, Roll 5] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a swarm!
+ Ghastly burn to body. [44 Damage]
+ It loses cohesion and explodes out in different directions.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 79] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Insignificant burn to left hand. [9 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 65] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 61] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Minor burn to head. [33 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+[Wait 1 seconds...]
+R> pre 121
+[Wait 1 seconds...]
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 55] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 12] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Serious burn to body. [41 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+[Wait 1 seconds...]
+R> pre 121
+You have already prepared a spell.
+> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 96] Failure.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 77] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Minor burn to left arm. [17 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+[Wait 1 seconds...]
+R>
+A dust devil scrubs sand from its eyes.
+R> pre 121
+You have already prepared a spell.
+> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 66] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Serious burn to right leg. [22 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+[Wait 1 seconds...]
+R> pre 121
+You have already prepared a spell.
+> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 14] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Serious burn to right arm. [23 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 26] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 26] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Minor burn to left hand. [10 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas dev
+[Wait 1 seconds...]
+R>
+A dust devil slashes at an elemental with his gruesome claws.
+ [ToHit: 5, Roll: 76] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> pre 121
+You have already prepared a spell.
+> cas dev
+You gesture at a devil.
+[Success: 95%, Roll 61] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a devil!
+ Torso frozen. Body shatters as it hits the ground.
+ He gasps, spins in place and drops, finally motionless, to the ground.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> sear dev
+You search a dust devil.
+You find a carnelian.
+ [Round: 5 sec]
+R> hide
+[Wait 3 seconds...]
+R> .
+You fail to find a suitable hiding place.
+ [Round: 5 sec]
+R> .
+[Wait 4 seconds...]
+R> .
+[Wait 2 seconds...]
+R> .
+[Wait 1 seconds...]
+R> .
+You fail to find a suitable hiding place.
+ [Round: 5 sec]
+R> pre 520
+[Wait 2 seconds...]
+R> rel
+[Wait 2 seconds...]
+R> .
+[Wait 1 seconds...]
+R> .
+You release your prepared spell.
+> pre 520
+You prepare the Night Vision spell.
+ [Round: 3 sec]
+R> rel
+[Wait 1 seconds...]
+R> .
+[Wait 1 seconds...]
+R> rel
+You release your prepared spell.
+> pre 521
+You prepare the Camouflage spell.
+ [Round: 3 sec]
+R> cast
+[Wait 2 seconds...]
+R> .
+[Wait 1 seconds...]
+R> .
+You gesture.
+[Success: 95%, Roll 13] Success!
+You blend in with the environment.
+> hide
+You disband your group.
+You slip into hiding.
+ [Round: 5 sec]
+RH> ret
+comm gua me
+comm foll me
+You reveal yourself.
+You are not currently engaging any opponents.
+>
+A fire elemental is now guarding you.
+> > A fire elemental acknowledges your command.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> hide
+You disband your group.
+You slip into hiding.
+ [Round: 5 sec]
+RH>
+You are starting to feel heavier.
+RH>
+A sandman arrives.
+RH>
+A stalker arrives.
+H>
+A sand stalker is now guarding a sandman.
+H> fat
+Mana: 167/202
+Psi: 146/146
+Fatigue: 232/232
+H>
+ ** Poughquag has just left the Realms.
+H>
+The sun begins to set in the west.
+H>
+ ** Wolfbane has just left the Realms.
+H> fat
+Mana: 202/202
+Psi: 146/146
+Fatigue: 232/232
+H>
+ ** Gladreal has just left the Realms.
+H>
+ ** Wolfbane has just left the Realms.
+H> ret
+comm gua me
+comm foll me
+You reveal yourself.
+You are not currently engaging any opponents.
+>
+A fire elemental is now guarding you.
+> > A fire elemental acknowledges your command.
+> comm kill sandm
+A fire elemental acknowledges your command.
+> cas sandm
+You gesture at a sandman.
+[Success: 95%, Roll 13] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a sandman!
+ Serious burn to body. [51 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A fire elemental advances towards a stalker.
+R>
+A fire elemental swings at a stalker with its fist.
+ [ToHit: 95, Roll: 64] Miss.
+R>
+A sandman concentrates intently on Chandra.
+R>
+You feel confused.
+R>
+A sand stalker thrusts at an elemental with his bloody whip.
+ [ToHit: 5, Roll: 11] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas sandm
+You gesture at a sandman.
+[Success: 95%, Roll 78] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a sandman!
+ Minor burn to left arm. [28 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas sandm
+pre 121
+You gesture at a sandman.
+[Success: 95%, Roll 37] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a sandman!
+ Severe burn to body. [64 Damage]
+> You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R>
+A sandman concentrates intently on Chandra.
+R>
+Heat radiates from the area around Chandra.
+ Insignificant burn to left hand. [3 Damage]
+R> cas sandm
+[Wait 1 seconds...]
+R> pre 121
+[Wait 1 seconds...]
+R> cas sandm
+You gesture at a sandman.
+[Success: 95%, Roll 17] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a sandman!
+ Severe burn to back. [49 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas sandm
+[Wait 1 seconds...]
+R>
+A sandman concentrates intently on Chandra.
+R>
+Heat radiates from the area around Chandra.
+ Insignificant burn to head. [12 Damage]
+R>
+A sand stalker thrusts at an elemental with his bloody whip.
+ [ToHit: 5, Roll: 48] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> pre 121
+You have already prepared a spell.
+> cas sandm
+You gesture at a sandman.
+[Success: 95%, Roll 62] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a sandman!
+ Frosty blast glaciates circulatory system.
+ He collapses, dead.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas stal
+[Wait 1 seconds...]
+R> pre 121
+[Wait 1 seconds...]
+R> cas stal
+You gesture at a stalker.
+[Success: 95%, Roll 13] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a stalker!
+ Ghastly burn to body. [78 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> comm kill stalk
+A fire elemental acknowledges your command.
+R>
+A fire elemental swings at a stalker with its fist.
+ [ToHit: 95, Roll: 63] Miss.
+R> cas stal
+[Wait 1 seconds...]
+R> pre 121
+[Wait 1 seconds...]
+R> cas stal
+You gesture at a stalker.
+[Success: 95%, Roll 34] Success!
+Chandra forms a freezing sphere from the air and
+hurls it at a stalker!
+ Severe burn to left arm. [29 Damage]
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> cas stal
+[Wait 1 seconds...]
+R> pre 121
+[Wait 1 seconds...]
+R>
+A sand stalker thrusts at an elemental with his bloody whip.
+ [ToHit: 5, Roll: 21] Hit!
+ Sparks fly in all directions, but the elemental is unharmed.
+R> cas stal
+You gesture at a stalker.
+[Success: 95%, Roll 1] Spectacular success!
+Chandra forms a freezing sphere from the air and
+hurls it at a stalker!
+ Frosty blast glaciates circulatory system.
+ He collapses, dead.
+> pre 121
+You prepare the Freezing Sphere spell.
+ [Round: 2 sec]
+R> gig
+You giggle.
+> sear sand
+
+ ** Gladreal has just left the Realms.
+> You search a sandman.
+You find a chest.
+ [Round: 5 sec]
+R> sear stalk
+[Wait 2 seconds...]
+R> .
+[Wait 1 seconds...]
+R> .
+You search a sand stalker.
+You find a bloody whip, some gold coins and some silver coins.
+ [Round: 5 sec]
+R> get coi
+[Wait 3 seconds...]
+R> .
+[Wait 2 seconds...]
+R> .
+[Wait 2 seconds...]
+R> .
+[Wait 1 seconds...]
+R> .
+[Wait 1 seconds...]
+R> .
+[Wait 1 seconds...]
+R> .
+You take some gold coins.
+> .
+You take some silver coins.
+> .
+What are you referring to?  Please be more specific.
+> .
+What are you referring to?  Please be more specific.
+> look chest
+You see nothing extraordinary.
+> .
+You see nothing extraordinary.
+> .
+You see nothing extraordinary.
+> .
+You see nothing extraordinary.
+> .
+You see nothing extraordinary.
+> get che
+You take a chest.
+> s
+An elemental follows you.
+[Wasteland, red sands]
+You see a fire elemental.
+Obvious exits: n, s, sw.
+> s
+An elemental follows you.
+[Wasteland, red sands]
+You see a fire elemental.
+Obvious exits: n, sw.
+> sw
+An elemental follows you.
+[Wasteland, dunes]
+You see a fire elemental.
+Obvious exits: ne, sw.
+> .
+An elemental follows you.
+[Wasteland, dune]
+You see a fire elemental.
+Obvious exits: ne, d.
+> go apat
+What are you referring to?  Please be more specific.
+> go pat
+An elemental follows you.
+[Grassland, wasteland begins]
+You see a fire elemental. A chipped moonstone is here.
+Obvious exits: w.
+> rel
+You release your prepared spell.
+> pre 114
+You prepare the Mystic Key spell.
+ [Round: 3 sec]
+R> cast che
+[Wait 2 seconds...]
+R> .
+You gesture at a chest.
+[Success: 95%, Roll 44] Success!
+A chest shudders for a moment.
+> pre 114
+You prepare the Mystic Key spell.
+ [Round: 3 sec]
+R> cast che
+[Wait 1 seconds...]
+R> .
+You gesture at a chest.
+[Success: 95%, Roll 57] Success!
+You hear a click from within a chest.
+> open che
+You open a chest, revealing some gold coins, some silver coins, an aquamarine,
+a jade medallion and an opal.
+> beam
+You beam happily.
+> get aqu
+You remove an aquamarine from the chest.
+> get opal
+You remove an opal from the chest.
+> whist
+You whistle.
+> '2 in 1 chest
+You say, "2 in 1 chest"
+> smi
+You smile.
+> exam coi
+There are 26 gold coins there.
+> get coi
+You remove some gold coins from the chest.
+> .
+You remove some silver coins from the chest.
+> get jade medal
+You remove a jade medallion from the chest.
+> pre 400
+You prepare the Detect Magic spell.
+ [Round: 3 sec]
+R> cast jade medal
+You gesture at a jade medallion.
+[Success: 95%, Roll 18] Success!
+The medallion glows.
+> wear jade medal
+There is no room to wear another thing like that.
+> rem medal
+
+ ** Wolfbane has just left the Realms.
+> You aren't wearing that.
+> rem 2 medal
+You remove a white gold medallion embossed with the McFearless family walking
+in the peaceful forest of Grymwood from around your neck.
+> wear jade medal
+
+ ** Gladreal has just left the Realms.
+> You place a jade medallion around your neck.
+> conc jade medal
+You concentrate intently on a jade medallion.
+You find yourself able to move incredibly fast.
+> cast
+pre 316
+You have not prepared a spell.
+> You prepare the Body Restoration I spell.
+ [Round: 1 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 5] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 1 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 5] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 1 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 27] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 1 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 79] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 1 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 56] Success!
+Chandra looks a little better.
+> You prepare the Body Restoration I spell.
+ [Round: 1 sec]
+R> cast
+pre 316
+You gesture.
+[Success: 95%, Roll 81] Success!
+Nothing happens.
+> You prepare the Body Restoration I spell.
+ [Round: 1 sec]
+R> look in chest
+There is nothing in that.
+> put chest in cat
+The cat sniffs at the tidbit you are offering, pauses, then eats it from you
+hand.
+> look
+[Grassland, wasteland begins]
+Nature and its bountiful foliage end to the east, where the arid and harsh
+Wasteland begins. A cracked and pitted road runs off into the lowlands to the
+west. A path meaders out into the waste and into some dunes.
+You see a fire elemental. A chipped moonstone is here.
+Obvious exits: west.
+>
+You feel the touch of Wolfbane's mind:
+"its kinda quiet"
+> inv
+You are carrying:
+  A large bloodstone
+  An aquamarine
+  A jade medallion (worn)
+  An opal
+  A runic axe
+  An aquamarine studded pendant
+  A large jasper
+  A huge pearl
+  A crystal icon
+  A crystal flask
+  A small polished bloodstone
+  Some silvery mistletoe
+  A red steel badge with the sigil of a hawk in flight (worn)
+  A white gold medallion embossed with the McFearless family walking in the
+peaceful forest of Grymwood
+  A bright blue blouse with an embroidered wolf across the back (worn)
+  Some midnight blue pants (worn)
+  A black silk pouch with a flowing 'C' embroidered in silver thread
+  A tiny crystal fountain with a rainbow of colors emanating from deep within
+its essence
+  A gold comb
+  A heart-shaped silver pocketwatch engraved with a picture of two drakins
+flanking a wolf
+  A gold cookie with two billion bites worth of golden chocolate in it
+  An obsidian bottle
+  A long-stemmed red rose
+  Some baby long horned panties with pink ribbons braided into its tail
+  A tiny tiny anti-item
+  A brass amulet
+  An onyx amulet
+  A magenta crystal necklace (worn)
+  Some delicate white lace gloves lined with palest pink silk (worn)
+  A slender gray cat (open)
+  A beautiful red ruby medallion of a Wolfling and a Dragon standing side by
+side in friendship (worn)
+  Some shadow fur panties (worn)
+  A gold bracelet (worn)
+  A diamond studded pendant (worn)
+  Some pink sneakers with a wave emblazoned on the tongues (worn)
+  A soft pink silk ribbon (worn)
+  Some black framed violet sunglasses with silver starbursts on each lens
+(worn)
+  A braided wristlet of silk ribbons in all the colors of the rainbow (worn)
+  Some shadow fur socks (worn)
+  A thin silver anklet (worn)
+  A dark crystal pendant (worn)
+  A werewolf fur cape
+  An eldritch helm engraved with the writing, "I belong to Chandra" (worn)
+  Some eldritch leather armor (worn)
+  An elkyri ring (worn)
+  An obsidian flask
+  A pearl
+  An opal
+  A huge jasper
+  A large jasper
+>
