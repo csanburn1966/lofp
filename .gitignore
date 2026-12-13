@@ -10,3 +10,7 @@ engine/lofp
 engine/cmd/lofp/lofp.exe
 *.bak
 CLAUDE.local.md
+# Backups left by engine/cmd/promote-gm-script (X.SCR.bak, .ba2 ... .b99)
+*.ba[2-9]
+*.b[1-9][0-9]
+*.promote-tmp

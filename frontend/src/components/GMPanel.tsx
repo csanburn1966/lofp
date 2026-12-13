@@ -11,6 +11,12 @@ interface ScriptMeta {
   uploadedBy: string
   uploadedAt: string
   draft?: boolean
+  ready?: boolean
+  readyBy?: string
+  readyAt?: string
+  promoted?: boolean
+  promotedAt?: string
+  sourceFile?: string
   parseStats: { rooms: number; items: number; monsters: number; nouns: number; variables: number }
 }
 
@@ -31,6 +37,21 @@ const withdrawnText = (w?: WithdrawStats | null) => {
   if (w.despawned) text += ` ${w.despawned} creature(s) despawned.`
   return text
 }
+
+interface DiskScript {
+  filename: string
+  size: number
+  inConfig: boolean
+  inWorkspace: boolean
+}
+
+// Status badge: PROMOTED (now ships as a disk file), DRAFT or LIVE.
+const statusBadge = (s: ScriptMeta) =>
+  s.promoted
+    ? { label: 'PROMOTED', long: 'PROMOTED — now a game file, retired from the workspace', cls: 'bg-blue-900 text-blue-300' }
+    : s.draft
+      ? { label: 'DRAFT', long: 'DRAFT — not in game', cls: 'bg-[#333] text-gray-300' }
+      : { label: 'LIVE', long: 'LIVE', cls: 'bg-green-900 text-green-300' }
 
 interface ScriptVersion {
   content: string
@@ -63,6 +84,8 @@ export default function GMPanel({ characterName }: Props) {
   const [view, setView] = useState<'scripts' | 'reports' | 'ranges'>('scripts')
   const [unresolvedReports, setUnresolvedReports] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [diskScripts, setDiskScripts] = useState<DiskScript[] | null>(null)
+  const [diskFilter, setDiskFilter] = useState('')
 
   const authHeaders = (): Record<string, string> => {
     const headers: Record<string, string> = {}
@@ -233,6 +256,91 @@ export default function GMPanel({ characterName }: Props) {
       .finally(() => setSaving(false))
   }
 
+  // Mark the saved script ready (or not) for an admin to promote into the game's
+  // script files with engine/cmd/promote-gm-script.
+  const setReady = (ready: boolean) => {
+    if (!selected) return
+    if (ready && editorContent !== selected.content) {
+      setStatus({ type: 'error', message: 'Save your edits first: Ready applies to the saved version.' })
+      return
+    }
+    fetch(`/api/gm/scripts/${encodeURIComponent(selected.filename)}/ready`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ ready }),
+    })
+      .then(async r => {
+        if (!r.ok) {
+          setStatus({ type: 'error', message: (await r.text()) || 'Update failed' })
+          return
+        }
+        setStatus({
+          type: 'success',
+          message: ready
+            ? 'Marked ready: an admin can now promote it into the game files. Saving it again clears this.'
+            : 'No longer marked ready.',
+        })
+        loadScripts()
+        selectScript(selected.filename, true)
+      })
+      .catch(err => setStatus({ type: 'error', message: err.message }))
+  }
+
+  // Download the editor's text as a file (nothing is written on the server).
+  const downloadScript = () => {
+    const name = (editorFilename.trim() || 'script.scr').replace(/[\\/]/g, '_')
+    const blob = new Blob([editorContent.replace(/\r?\n/g, '\r\n')], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const openImport = () => {
+    setDiskFilter('')
+    setDiskScripts([])
+    fetch('/api/gm/disk-scripts', { headers: authHeaders() })
+      .then(async r => {
+        if (!r.ok) throw new Error((await r.text()) || 'Could not list game files')
+        return r.json()
+      })
+      .then((data: DiskScript[]) => setDiskScripts(data || []))
+      .catch(err => {
+        setDiskScripts(null)
+        alert(err.message)
+      })
+  }
+
+  // Copy a game script file into the workspace as a draft.
+  const importDiskScript = (d: DiskScript) => {
+    const as = prompt(
+      `Import ${d.filename} into the workspace as a draft.\n\nWorkspace name (keep it to edit and override ${d.filename}; change it to start a new script from a copy):`,
+      d.filename,
+    )
+    if (!as) return
+    fetch(`/api/gm/disk-scripts/${encodeURIComponent(d.filename)}/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ as: as.trim() }),
+    })
+      .then(async r => {
+        const text = await r.text()
+        let data: { message?: string; error?: string; filename?: string } = {}
+        try { data = JSON.parse(text) } catch { data = { error: text } }
+        if (!r.ok) {
+          alert(data.error || 'Import failed')
+          return
+        }
+        setDiskScripts(null)
+        loadScripts()
+        if (data.filename) selectScript(data.filename, true)
+        setStatus({ type: 'success', message: (data.message || 'Imported') + '. It is a draft: nothing changes in the game until you activate it.' })
+      })
+      .catch(err => alert(err.message))
+  }
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -295,7 +403,41 @@ export default function GMPanel({ characterName }: Props) {
             >
               + New Script
             </button>
+            <button
+              onClick={() => (diskScripts ? setDiskScripts(null) : openImport())}
+              title="Copy one of the game's script files into the workspace as a draft"
+              className="w-full mt-2 px-3 py-1.5 bg-[#333] hover:bg-[#444] text-gray-300 rounded text-sm"
+            >
+              {diskScripts ? 'Close game files' : 'Import game file…'}
+            </button>
           </div>
+          {diskScripts && (
+            <div className="border-b border-[#333]">
+              <input
+                value={diskFilter}
+                onChange={e => setDiskFilter(e.target.value)}
+                placeholder="Filter, e.g. AMER"
+                className="m-2 w-[calc(100%-1rem)] bg-[#0a0a0a] border border-[#333] rounded px-2 py-1 text-gray-200 text-sm"
+              />
+              <div className="max-h-72 overflow-y-auto">
+                {diskScripts
+                  .filter(d => d.filename.toUpperCase().includes(diskFilter.trim().toUpperCase()))
+                  .map(d => (
+                    <button
+                      key={d.filename}
+                      onClick={() => importDiskScript(d)}
+                      className="w-full text-left px-3 py-1 hover:bg-[#1a1a2e] flex items-center gap-2 text-xs"
+                    >
+                      <span className="text-gray-300">{d.filename}</span>
+                      <span className="text-gray-600">{Math.max(1, Math.round(d.size / 1024))}K</span>
+                      {!d.inConfig && <span className="text-gray-600" title="Not loaded at startup (not in LEGENDS.CFG)">not loaded</span>}
+                      {d.inWorkspace && <span className="ml-auto text-amber-600" title="The workspace already has a script with this name">in workspace</span>}
+                    </button>
+                  ))}
+                {diskScripts.length === 0 && <div className="px-3 py-2 text-gray-600 text-xs">Loading…</div>}
+              </div>
+            </div>
+          )}
           {scripts.length === 0 && (
             <div className="p-4 text-gray-600 text-center">No scripts uploaded yet</div>
           )}
@@ -309,8 +451,13 @@ export default function GMPanel({ characterName }: Props) {
             >
               <div className="flex items-center gap-2">
                 <span className="text-amber-400 text-sm truncate">{s.name || s.filename}</span>
-                <span className={`ml-auto shrink-0 px-1.5 rounded text-[10px] font-bold ${s.draft ? 'bg-[#333] text-gray-300' : 'bg-green-900 text-green-300'}`}>
-                  {s.draft ? 'DRAFT' : 'LIVE'}
+                {s.ready && (
+                  <span className="ml-auto shrink-0 px-1.5 rounded text-[10px] font-bold bg-purple-900 text-purple-300" title={`Ready for promotion (${s.readyBy})`}>
+                    READY
+                  </span>
+                )}
+                <span className={`${s.ready ? '' : 'ml-auto '}shrink-0 px-1.5 rounded text-[10px] font-bold ${statusBadge(s).cls}`}>
+                  {statusBadge(s).label}
                 </span>
               </div>
               <div className="text-gray-600 text-xs truncate">{s.filename}</div>
@@ -368,16 +515,20 @@ export default function GMPanel({ characterName }: Props) {
                 {!isNew && selected && (
                   <div className="flex flex-col gap-1">
                     <label className="text-gray-500 text-xs">Status</label>
-                    <span className={`px-2 py-1 rounded text-xs font-bold ${selected.draft ? 'bg-[#333] text-gray-300' : 'bg-green-900 text-green-300'}`}>
-                      {selected.draft ? 'DRAFT — not in game' : 'LIVE'}
+                    <span className={`px-2 py-1 rounded text-xs font-bold ${statusBadge(selected).cls}`}>
+                      {statusBadge(selected).long}
+                      {selected.ready && ' · READY'}
                     </span>
+                    {selected.sourceFile && (
+                      <span className="text-gray-600 text-[10px]">imported from {selected.sourceFile}</span>
+                    )}
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2 ml-auto">
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".scr,.SCR,.txt"
+                    accept=".scr,.sc0,.sc1,.sc2,.sc3,.sc4,.sc5,.sc6,.sc7,.sc8,.sc9,.txt"
                     onChange={handleFileUpload}
                     className="hidden"
                   />
@@ -386,6 +537,14 @@ export default function GMPanel({ characterName }: Props) {
                     className="px-3 py-1.5 bg-[#333] hover:bg-[#444] text-gray-300 rounded text-sm"
                   >
                     Upload .scr
+                  </button>
+                  <button
+                    onClick={downloadScript}
+                    disabled={!editorContent}
+                    title="Save the editor's text to a file on your computer"
+                    className="px-3 py-1.5 bg-[#333] hover:bg-[#444] text-gray-300 rounded text-sm disabled:opacity-50"
+                  >
+                    Download
                   </button>
                   <button
                     onClick={() => saveScript(true)}
@@ -411,6 +570,18 @@ export default function GMPanel({ characterName }: Props) {
                       className={`px-3 py-1.5 rounded text-sm text-white disabled:opacity-50 ${selected.draft ? 'bg-blue-700 hover:bg-blue-600' : 'bg-amber-800 hover:bg-amber-700'}`}
                     >
                       {selected.draft ? 'Activate' : 'Disable'}
+                    </button>
+                  )}
+                  {!isNew && selected && !selected.promoted && (
+                    <button
+                      onClick={() => setReady(!selected.ready)}
+                      disabled={saving}
+                      title={selected.ready
+                        ? 'Withdraw the request to promote this script into the game files'
+                        : 'Mark the saved version finished, for an admin to promote into the game files'}
+                      className="px-3 py-1.5 bg-purple-800 hover:bg-purple-700 text-white rounded text-sm disabled:opacity-50"
+                    >
+                      {selected.ready ? 'Unmark Ready' : 'Mark Ready'}
                     </button>
                   )}
                   {!isNew && (

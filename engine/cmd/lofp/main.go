@@ -105,6 +105,9 @@ func main() {
 	rand.Read(machineBytes)
 	machineID := hex.EncodeToString(machineBytes)
 
+	// GM panel: import disk scripts into the workspace, retire promoted ones.
+	engine.ScriptsConfigFile = cfg.Game.ConfigFile
+
 	// Wire up script parser callback for hot-reload (avoids circular import)
 	engine.ScriptParser = func(content, filename string) (*gameworld.ParsedData, error) {
 		r, err := scriptparser.ParseScriptContent(content, filename)

@@ -407,6 +407,9 @@ func (s *Server) setupRoutes() {
 	api.HandleFunc("/gm/scripts/{filename}", s.handleDeleteGMScript).Methods("DELETE")
 	api.HandleFunc("/gm/scripts/{filename}/restore/{index}", s.handleRestoreGMScript).Methods("POST")
 	api.HandleFunc("/gm/scripts/{filename}/draft", s.handleSetGMScriptDraft).Methods("POST")
+	api.HandleFunc("/gm/scripts/{filename}/ready", s.handleSetGMScriptReady).Methods("PUT")
+	api.HandleFunc("/gm/disk-scripts", s.handleListDiskScripts).Methods("GET")
+	api.HandleFunc("/gm/disk-scripts/{filename}/import", s.handleImportDiskScript).Methods("POST")
 	api.HandleFunc("/gm/ranges", s.handleGMNumberRanges).Methods("GET")
 	api.HandleFunc("/gm/reservations", s.handleListNumberReservations).Methods("GET")
 	api.HandleFunc("/gm/reservations", s.handleSaveNumberReservation).Methods("POST")
@@ -2691,6 +2694,135 @@ func (s *Server) handleSetGMScriptDraft(w http.ResponseWriter, r *http.Request) 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)
+}
+
+// handleSetGMScriptReady marks a script ready (or not) for an admin to promote
+// into the repo's script files with engine/cmd/promote-gm-script.
+func (s *Server) handleSetGMScriptReady(w http.ResponseWriter, r *http.Request) {
+	account := s.requireGM(w, r)
+	if account == nil {
+		return
+	}
+	filename := mux.Vars(r)["filename"]
+	var req struct {
+		Ready bool `json:"ready"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request body", 400)
+		return
+	}
+	actor := gmActorName(r, account)
+	if err := s.engine.SetGMScriptReady(r.Context(), filename, req.Ready, actor); err != nil {
+		http.Error(w, err.Error(), 404)
+		return
+	}
+	action := "Marked ready for promotion"
+	if !req.Ready {
+		action = "Unmarked ready for promotion"
+	}
+	s.gamelog.Log(gamelog.EventGMCommand, actor, account.ID.Hex(), "", 0, fmt.Sprintf("%s: script %s", action, filename))
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"filename": filename, "ready": req.Ready})
+}
+
+// handleListDiskScripts lists the game's script files on disk (read-only).
+func (s *Server) handleListDiskScripts(w http.ResponseWriter, r *http.Request) {
+	if s.requireGM(w, r) == nil {
+		return
+	}
+	list, err := s.engine.ListDiskScripts(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(list)
+}
+
+// handleImportDiskScript copies a disk script into the GM workspace as a draft,
+// under its own name or the one given in "as". It never overwrites a workspace
+// script, and it never writes to disk.
+func (s *Server) handleImportDiskScript(w http.ResponseWriter, r *http.Request) {
+	account := s.requireGM(w, r)
+	if account == nil {
+		return
+	}
+	var req struct {
+		As string `json:"as"`
+	}
+	if r.ContentLength != 0 {
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "invalid request body", 400)
+			return
+		}
+	}
+	realName, data, err := engine.ReadDiskScript(mux.Vars(r)["filename"])
+	if err != nil {
+		http.Error(w, "script file not found", 404)
+		return
+	}
+	target := strings.TrimSpace(req.As)
+	if target == "" {
+		target = realName
+	}
+	if !engine.IsDiskScriptName(target) {
+		http.Error(w, "workspace name must look like a script file name, e.g. MYAREA.SCR", 400)
+		return
+	}
+	scripts, err := s.engine.ListGMScripts(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	for _, sc := range scripts {
+		if strings.EqualFold(sc.Filename, target) {
+			http.Error(w, fmt.Sprintf("the workspace already has %s; pick another name", sc.Filename), 409)
+			return
+		}
+	}
+	content := engine.ScriptFileContent(data)
+	if len(content) > engine.MaxScriptSize {
+		http.Error(w, fmt.Sprintf("script too large (max %d bytes)", engine.MaxScriptSize), 400)
+		return
+	}
+	if engine.ScriptParser == nil {
+		http.Error(w, "script parser not available", 500)
+		return
+	}
+	parsed, err := engine.ScriptParser(content, target)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(400)
+		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("parse error: %v", err)})
+		return
+	}
+	actor := gmActorName(r, account)
+	script := &engine.GMScript{
+		Filename:            target,
+		Name:                target,
+		Content:             content,
+		Priority:            100,
+		Draft:               true,
+		Size:                len(content),
+		UploadedBy:          actor,
+		UploadedByAccountID: account.ID.Hex(),
+		UploadedAt:          time.Now(),
+		ParseStats:          engine.ParsedStats(parsed),
+		SourceFile:          realName,
+		SourceHash:          engine.ScriptHash(data),
+	}
+	if err := s.engine.SaveGMScript(r.Context(), script); err != nil {
+		http.Error(w, fmt.Sprintf("save failed: %v", err), 500)
+		return
+	}
+	s.gamelog.Log(gamelog.EventGMCommand, actor, account.ID.Hex(), "", 0,
+		fmt.Sprintf("Imported disk script %s into the workspace as %s (draft)", realName, target))
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message":  fmt.Sprintf("Imported %s as draft %s", realName, target),
+		"filename": target,
+		"stats":    script.ParseStats,
+	})
 }
 
 func (s *Server) handleDeleteGMScript(w http.ResponseWriter, r *http.Request) {

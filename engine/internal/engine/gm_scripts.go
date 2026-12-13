@@ -29,6 +29,22 @@ type GMScript struct {
 	UploadedAt          time.Time        `bson:"uploadedAt" json:"uploadedAt"`
 	ParseStats          ScriptApplyStats `bson:"parseStats" json:"parseStats"`
 	History             []GMScriptVersion `bson:"history" json:"history"`
+
+	// Ready marks a script a GM considers finished, for an admin to promote into
+	// the repo's script files (engine/cmd/promote-gm-script). Any save clears it.
+	Ready   bool       `bson:"ready,omitempty" json:"ready,omitempty"`
+	ReadyBy string     `bson:"readyBy,omitempty" json:"readyBy,omitempty"`
+	ReadyAt *time.Time `bson:"readyAt,omitempty" json:"readyAt,omitempty"`
+	// Promoted is set at startup when the script's content now ships as a disk
+	// script listed in LEGENDS.CFG: the script is switched to draft so the world
+	// isn't defined twice. Any save or re-activation clears it.
+	Promoted   bool       `bson:"promoted,omitempty" json:"promoted,omitempty"`
+	PromotedAt *time.Time `bson:"promotedAt,omitempty" json:"promotedAt,omitempty"`
+	// SourceFile/SourceHash record the disk script this was imported from and the
+	// sha256 of that file at import time, so promotion can warn when the disk
+	// copy has changed since. Kept across saves.
+	SourceFile string `bson:"sourceFile,omitempty" json:"sourceFile,omitempty"`
+	SourceHash string `bson:"sourceHash,omitempty" json:"sourceHash,omitempty"`
 }
 
 // GMScriptVersion is a historical version of a script.
@@ -81,6 +97,9 @@ func (e *GameEngine) SaveGMScript(ctx context.Context, script *GMScript) error {
 	}
 	// Check if exists, push old content to history
 	existing, err := e.GetGMScript(ctx, script.Filename)
+	if err == nil && script.SourceFile == "" {
+		script.SourceFile, script.SourceHash = existing.SourceFile, existing.SourceHash
+	}
 	if err == nil && existing.Content != "" {
 		script.History = existing.History
 		// Push previous version to front of history
@@ -107,7 +126,12 @@ func (e *GameEngine) SetGMScriptDraft(ctx context.Context, filename string, draf
 	if e.db == nil {
 		return fmt.Errorf("database not available")
 	}
-	res, err := e.db.Collection(gmScriptsCollection).UpdateOne(ctx, bson.M{"_id": filename}, bson.M{"$set": bson.M{"draft": draft}})
+	update := bson.M{"$set": bson.M{"draft": draft}}
+	if !draft {
+		// Re-activated by hand: it's an override again, not a retired copy.
+		update["$unset"] = bson.M{"promoted": "", "promotedAt": ""}
+	}
+	res, err := e.db.Collection(gmScriptsCollection).UpdateOne(ctx, bson.M{"_id": filename}, update)
 	if err != nil {
 		return err
 	}
@@ -150,10 +174,19 @@ func (e *GameEngine) LoadGMScripts() {
 		return
 	}
 	log.Printf("Loading %d GM scripts from MongoDB...", len(scripts))
+	onDisk := diskScriptBodies()
 	for _, s := range scripts {
 		if s.Draft {
 			log.Printf("  %s: draft, not loaded", s.Filename)
 			continue
+		}
+		if body, ok := onDisk[strings.ToUpper(s.Filename)]; ok && body == NormalizeScriptBody(s.Content) {
+			if err := e.markGMScriptPromoted(ctx, s.Filename); err != nil {
+				log.Printf("Warning: GM script %q matches its disk file but could not be retired: %v", s.Filename, err)
+			} else {
+				log.Printf("  %s: now a disk script in LEGENDS.CFG with the same content; retired to draft (promoted)", s.Filename)
+				continue
+			}
 		}
 		parsed, err := e.parseAndApplyScript(s.Content, s.Filename)
 		if err != nil {
