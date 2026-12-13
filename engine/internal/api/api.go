@@ -455,6 +455,12 @@ type spaHandler struct {
 }
 
 func (h spaHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// An /api request that reached here matched no API route (unknown path or
+	// wrong method): answer 404, not the web page with a 200.
+	if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
 	path := h.staticDir + r.URL.Path
 	if info, err := os.Stat(path); err != nil || info.IsDir() {
 		http.ServeFile(w, r, h.staticDir+"/index.html")
