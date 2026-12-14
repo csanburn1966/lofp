@@ -1171,27 +1171,11 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 		return &CommandResult{Messages: []string{formActionBlockMessage(player)}}
 	}
 
-	// If no spell prepared, try to prepare+cast in one step
+	// CAST only casts the prepared spell; the original game had no "CAST <spell
+	// name>". With nothing prepared, CAST (with or without a target) gets the
+	// line every capture shows (chandra.txt "cas mou", PALACE.TXT "cas bla door").
 	if player.PreparedSpell == 0 {
-		if len(args) == 0 {
-			return &CommandResult{Messages: []string{"You have no spell prepared. Use PREPARE <spell> first."}}
-		}
-		// Try direct cast: "cast flame bolt <target>"
-		spellName := strings.Join(args, " ")
-		spell := FindSpellByName(spellName)
-		if spell == nil {
-			return &CommandResult{Messages: []string{fmt.Sprintf("You don't know a spell called '%s'.", spellName)}}
-		}
-		if !player.KnownSpells[spell.ID] && !player.IsGM {
-			return &CommandResult{Messages: []string{fmt.Sprintf("You haven't learned %s.", spell.Name)}}
-		}
-		if spellReagentArch(spell.ID) > 0 {
-			return &CommandResult{Messages: []string{fmt.Sprintf("%s requires a reagent. Use: PREPARE %d WITH %s", spell.Name, spell.ID, spellReagentName(spell.ID))}}
-		}
-		if e.maintainsMaelstrom(player) {
-			return &CommandResult{Messages: []string{maintainingMagicMsg}}
-		}
-		player.PreparedSpell = spell.ID
+		return &CommandResult{Messages: []string{"You have not prepared a spell."}}
 	}
 
 	spell := FindSpellByID(player.PreparedSpell)

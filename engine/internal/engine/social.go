@@ -1196,7 +1196,7 @@ var helpTopics = map[string][]string{
 	"SPELLS": {
 		"Spells related commands:",
 		"",
-		"CAST <spell> [target]:           Cast a spell you've already prepared",
+		"CAST [target]:                   Cast the spell you have prepared",
 		"PREPARE <spell>, INVOKE <spell>: Ready a spell for casting",
 		"CHANT <words>:                   Speak a ritual phrase a spell or script is listening for",
 		"MASTER <spell>:                  Attempt to master a spell you already know",
