@@ -70,6 +70,12 @@ func TestEmberfrostWorldLoads(t *testing.T) {
 	if got := e.formatItemNameNoArticle(e.items[9815], 25, 0, 0); got != "black iron scimitar" {
 		t.Errorf("scimitar %q", got)
 	}
+	// The Feastmother stays put (only STRATEGY < 301 wanders) and never
+	// attacks players on sight (GUARDIAN), or CEVENT 9800 would spawn another
+	// every time she walked out of the camp.
+	if fm := e.monsters[9826]; fm.Strategy < 301 || !fm.Guardian || !fm.Unique {
+		t.Errorf("Feastmother: strategy %d, guardian %v, unique %v", fm.Strategy, fm.Guardian, fm.Unique)
+	}
 	if r := e.regions[9806]; r == nil || regionMineMetals(r) != "elkyri" {
 		t.Errorf("region 9806: %+v", r)
 	}

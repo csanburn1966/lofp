@@ -1245,7 +1245,12 @@ IMMUNITY 5 0
 IMMUNITY 6 0
 RESIST 1000
 speed 1
-STRATEGY 150
+; [csanburn, 2026-12-14] Was STRATEGY 150: non-hostile monsters wander, so she
+; walked out of the camp and CEVENT 9800 spawned another. Hostile strategies
+; never wander, and GUARDIAN keeps her from attacking anyone who doesn't
+; attack her first (she does defend players from monsters in the camp).
+STRATEGY 550
+GUARDIAN
 WEAPON 544 -1 10
 TEXG The fire in the hearth flares up, and the Feastmother is sitting beside it.
 TEX1 The Feastmother stirs a great iron pot and tastes the soup. "More pepper," she decides.
