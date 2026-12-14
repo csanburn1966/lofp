@@ -28,7 +28,7 @@
 ; creatures the reverse (IMMUNITY 3/5).
 ;
 ; ID ranges (the 98xx block is reserved for Emberfrost Vale):
-;   NUMBER 9800-9857   INUMBER 9800-9815   MNUMBER 9800-9826
+;   NUMBER 9800-9857   INUMBER 9800-9816   MNUMBER 9800-9826
 ;   NOUNDEF 9800-9802  ADJDEF 9800-9809    MADJDEF 9800-9815
 ;   MACRO 9800-9839    CEVENT 9800-9806    REGIONDEF 9800-9807
 ;   MONSTER_GROUP/MLIST 9801-9809
@@ -328,6 +328,26 @@ SUBSTANCE HARDMETAL
 *DESCRIPTION_START EXAMINE
 A heavy broadsword of pale steel rimed with frost that grows back as fast as you wipe it away.
 *DESCRIPTION_END
+; The cocoa pot by the Feast Camp's fire: GET/TAKE COCOA pours a cup of the
+; bakery's hot cocoa (FEASTITEMS.SCR 9606), one at a time (MACRO 9814). Its
+; description is the Feast Camp's (room fixtures use the room's ITEM EXAM text).
+INUMBER 9816
+NAME 9606
+ADJECTIVE 499
+ARTICLE SOME
+MISC
+WEIGHT 1000
+VOLUME 10
+FIXED
+IFPREVERB GET -1
+  CLEARVERB
+  CALL 9814
+ENDIF
+IFPREVERB TAKE -1
+  CLEARVERB
+  CALL 9814
+ENDIF
+
 ; Fire salamander's scimitar ("black iron scimitar": WEAPON adjective black).
 INUMBER 9815
 NAME 179
@@ -1272,6 +1292,13 @@ REGION 9800
 A great bonfire roars at the heart of a ring of evergreen-draped tents, and long trestle tables groan under roast geese, plum puddings, cocoa pots and whole wheels of cheese. Snow falls gently here, and never quite reaches the ground. A swirling portal of snow and embers turns in the air beside the fire. To the west the sky glows red over a smoking mountain; to the east it is white with blowing snow over a mountain of ice. A path leads south toward the sounds of battle.
 *DESCRIPTION_END
 ITEM 0 9800 VAL2=206
+ITEM 1 9816
+*DESCRIPTION_START ITEM EXAM 0
+A ring of light as tall as a door turns slowly in the air beside the bonfire, snowflakes swirling one way around its rim and glowing embers the other. Through it you can see the lights of Fayd's Bazaar Center and the feast tree.
+*DESCRIPTION_END
+*DESCRIPTION_START ITEM EXAM 1
+A big copper pot of cocoa sits in the coals at the edge of the bonfire, steaming gently, with a stack of tin cups beside it. A card tied to the handle reads, in a neat round hand, "Help yourself, dear. -- F." (GET COCOA)
+*DESCRIPTION_END
 EXIT S 9801
 IFSAY QUEST
   CALL 9812
@@ -1818,6 +1845,16 @@ ECHO OTHERS The Feastmother counts off a list of chores on her fingers for %N.
 ; MACRO 9813: the Feastmother on her sons.
 MACRO 9813
 ECHO ALL The Feastmother sighs. "My boys, the Ember Baron and the Ice Baron. Every Midwinter they quarrel over who should rule the weather, and every Midwinter they drag their armies out to fight about it. The Ember Baron lives at the top of Cinderhorn, to the west, and the Ice Baron at the top of Rimespire, to the east. Neither of them will come down to dinner. If someone were to knock some sense into them and bring me their crowns, I'd be very grateful."
+
+; MACRO 9814: a cup of hot cocoa from the pot by the fire, one at a time.
+MACRO 9814
+IFCARRY 9606
+  ECHO PLAYER You already have some hot cocoa. Drink up before you take more!
+ELSE
+  ECHO PLAYER You dip a tin cup into the pot and come up with some steaming hot cocoa. It smells of chocolate and cinnamon.
+  ECHO OTHERS %N dips a tin cup into the cocoa pot by the fire.
+  NEWITEM -1 9606
+ENDIF
 
 ; (MACROs 9821-9827 below check each quest pair after a half is handed in.)
 

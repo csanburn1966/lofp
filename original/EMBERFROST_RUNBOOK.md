@@ -12,6 +12,7 @@ Engine changes it needs (deploy with it): `FORAGE` runs a room's `IFPREVERB FORA
 - The portal closes early when the tree is taken away (`@set FEASTEND 1`).
 - The camp has a permanent portal back to 206, so nobody is stranded after the feast.
 - Players who die in the vale depart to the Feast Camp (region `DEPART 9800`).
+- The camp's cocoa pot: `GET COCOA` (or `TAKE`) gives a cup of the bakery's hot cocoa (item 9606), one at a time.
 
 ## Map
 
@@ -114,12 +115,12 @@ A `@zap`ped baron comes back by himself (his throne room is empty). A restart pu
 | Type | IDs |
 |---|---|
 | NUMBER | 9800–9801, 9810–9815, 9820–9825, 9830–9837, 9840–9845, 9850–9857 |
-| INUMBER | 9800 portal, 9801–9808 skins, 9809–9810 flowers, 9811–9812 crowns, 9813–9814 broadswords, 9815 scimitar |
+| INUMBER | 9800 portal, 9801–9808 skins, 9809–9810 flowers, 9811–9812 crowns, 9813–9814 broadswords, 9815 scimitar, 9816 cocoa pot |
 | MNUMBER | 9800–9826 |
 | NOUNDEF / ADJDEF / MADJDEF | 9800–9802 / 9800–9809 / 9800–9815 |
-| MACRO | 9800, 9810–9813, 9820–9827, 9830–9833 |
+| MACRO | 9800, 9810–9814, 9820–9827, 9830–9833 |
 | CEVENT | 9800–9805 |
 | REGIONDEF, MONSTER_GROUP | 9800–9807, 9801–9809 |
 | PVAL | 9800–9803 |
 | INTNUM | 9801–9807, 9811–9817, 9821–9827 |
-| Room item refs | 97 in 206 (the portal); 20 and 21 in the lair rooms (crowns, swords) |
+| Room item refs | 97 in 206 (the portal); 0 and 1 in 9800 (portal, cocoa pot); 20 and 21 in the lair rooms (crowns, swords) |

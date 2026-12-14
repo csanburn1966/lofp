@@ -322,3 +322,29 @@ func TestEmberfrostCrownRub(t *testing.T) {
 	}
 	t.Logf("rub crown: %s", out)
 }
+
+// GET COCOA by the camp fire: one cup at a time; drinking it works.
+func TestEmberfrostCocoa(t *testing.T) {
+	e := loadFullEngine(t)
+	p := e.CreateNewPlayer(context.Background(), "Cocoa", "Test", RaceHuman, GenderMale, nil)
+	p.RoomNumber = 9800
+	if out := feastCmd(e, p, "look cocoa"); !strings.Contains(out, "GET COCOA") {
+		t.Errorf("look cocoa: %q", out)
+	}
+	out := feastCmd(e, p, "get cocoa")
+	if !strings.Contains(out, "tin cup") || len(p.Inventory) != 1 || p.Inventory[0].Archetype != 9606 {
+		t.Fatalf("get cocoa: %q %+v", out, p.Inventory)
+	}
+	if out := feastCmd(e, p, "take cocoa"); !strings.Contains(out, "already have") || len(p.Inventory) != 1 {
+		t.Errorf("second cup: %q", out)
+	}
+	if out := feastCmd(e, p, "drink cocoa"); !strings.Contains(out, "rich and dark") {
+		t.Errorf("drink cocoa: %q", out)
+	}
+	for i := 0; i < 10 && len(p.Inventory) > 0; i++ {
+		feastCmd(e, p, "drink cocoa")
+	}
+	if out := feastCmd(e, p, "get cocoa"); !strings.Contains(out, "tin cup") {
+		t.Errorf("cup after finishing the first: %q (inventory %+v)", out, p.Inventory)
+	}
+}
