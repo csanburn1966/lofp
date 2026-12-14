@@ -152,7 +152,10 @@ func (e *GameEngine) doItemInteraction(ctx context.Context, player *Player, verb
 		}
 		if len(result.Messages) == 0 {
 			itemName := e.formatItemName(itemDef, ri.Adj1, ri.Adj2, ri.Adj3, ri.Extend)
-			result.Messages = []string{fmt.Sprintf("You %s %s. Nothing happens.", verbLower, itemName)}
+			result.Messages = []string{fmt.Sprintf("You %s %s. Nothing happens.", itemVerbSelf(verb), itemName)}
+			if msg := unhandledItemVerbRoomMsg(player, verb, itemName); msg != "" {
+				result.RoomBroadcast = append(result.RoomBroadcast, msg)
+			}
 		}
 		return result
 	}
@@ -318,7 +321,11 @@ func (e *GameEngine) doItemInteraction(ctx context.Context, player *Player, verb
 			}
 			if len(result.Messages) == 0 {
 				itemName := e.formatItemName(itemDef, ii.Adj1, ii.Adj2, ii.Adj3, ii.Tail)
-				return &CommandResult{Messages: []string{fmt.Sprintf("You %s %s. Nothing happens.", verbLower, itemName)}}
+				r := &CommandResult{Messages: []string{fmt.Sprintf("You %s %s. Nothing happens.", itemVerbSelf(verb), itemName)}}
+				if msg := unhandledItemVerbRoomMsg(player, verb, itemName); msg != "" {
+					r.RoomBroadcast = []string{msg}
+				}
+				return r
 			}
 			return result
 		}
@@ -337,6 +344,33 @@ func (e *GameEngine) doItemInteraction(ctx context.Context, player *Player, verb
 	}
 
 	return &CommandResult{Messages: []string{"You don't see that here."}}
+}
+
+// itemVerbThirdPerson holds the room-echo form of the item verbs whose
+// "<Name> <verb>s <item>." reads naturally. Verbs not listed (SEARCH, DIG,
+// RECALL, USE, ...) stay silent to the room when nothing happens.
+var itemVerbThirdPerson = map[string]string{
+	"TAP": "taps", "RUB": "rubs", "TOUCH": "touches", "PULL": "pulls", "PUSH": "pushes",
+	"TWIST": "twists", "TURN": "turns", "WAVE": "waves", "THUMP": "thumps", "LIFT": "lifts",
+	"CONCENTRATE": "concentrates on",
+}
+
+// itemVerbSelf is the actor's own form of an item verb ("concentrate on").
+func itemVerbSelf(verb string) string {
+	if verb == "CONCENTRATE" {
+		return "concentrate on"
+	}
+	return strings.ToLower(verb)
+}
+
+// unhandledItemVerbRoomMsg is what the room sees when a player's item verb has
+// no scripted response: the action and the item, without the "Nothing happens."
+func unhandledItemVerbRoomMsg(player *Player, verb, itemName string) string {
+	form, ok := itemVerbThirdPerson[verb]
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf("%s %s %s.", player.DisplayNameCap(), form, itemName)
 }
 
 // appendScriptRoundTime shows the round time a script set with EQUAL ROUNDTIME
