@@ -10,7 +10,7 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
         <div className="space-y-6 text-sm">
           <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.25.0 &mdash; December 14, 2026</h2>
-            <p className="text-gray-400 mb-3">The Midwinter Feast has its own hunting grounds. Concentrate on the feast tree in Bazaar Center to step through to Emberfrost Vale, where the Ember Baron and the Ice Baron are at war again and their mother, the Feastmother, pays well for help. Monsters now drop poison potions, webbed creatures struggle instead of fighting, and CAST works only with a prepared spell, as in the original game.</p>
+            <p className="text-gray-400 mb-3">The Midwinter Feast has its own hunting grounds. Concentrate on the feast tree in Bazaar Center to step through to Emberfrost Vale, where Baron Ember and Baron Ice are at war again and their mother, the Feastmother, pays well for help. Monsters now drop poison potions, webbed creatures struggle instead of fighting, and CAST works only with a prepared spell, as in the original game.</p>
 
             <div className="space-y-4 mb-8">
               <div>

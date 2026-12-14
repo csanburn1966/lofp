@@ -2,7 +2,7 @@
 
 ## v15.25.0 — 2026-12-14
 
-The Midwinter Feast has its own hunting grounds. Concentrate on the feast tree in Bazaar Center to step through to Emberfrost Vale, where the Ember Baron and the Ice Baron are at war again and their mother, the Feastmother, pays well for help. Monsters now drop poison potions, webbed creatures struggle instead of fighting, and CAST works only with a prepared spell, as in the original game.
+The Midwinter Feast has its own hunting grounds. Concentrate on the feast tree in Bazaar Center to step through to Emberfrost Vale, where Baron Ember and Baron Ice are at war again and their mother, the Feastmother, pays well for help. Monsters now drop poison potions, webbed creatures struggle instead of fighting, and CAST works only with a prepared spell, as in the original game.
 
 ### New: Emberfrost Vale (Midwinter Feast)
 - While the feast tree stands in Bazaar Center, CONCENTRATE ON TREE opens a portal to the Feastmother’s camp for 15 minutes. A portal in the camp always leads back, and anyone who falls in the vale wakes at the camp

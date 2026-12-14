@@ -1,6 +1,6 @@
 # Emberfrost Vale (Midwinter Feast hunting grounds) — GM Runbook
 
-The Ember Baron and the Ice Baron, brothers, are at war again. Their mother, the Feastmother, keeps a feast camp at the north end of the vale and pays experience for help.
+Baron Ember and Baron Ice, brothers, are at war again. Their mother, the Feastmother, keeps a feast camp at the north end of the vale and pays experience for help.
 
 One permanent script file, `scripts/EMBERFROST.SCR` (in `LEGENDS.CFG`, after `FEASTITEMS.SCR`). The area is always loaded but only reachable while the feast tree stands in Bazaar Center (206), i.e. while `FEASTSHOPS.SCR` is live. The tree's `CONCENTRATE` script is in `FEASTITEMS.SCR` (item 9660).
 
@@ -28,7 +28,7 @@ West is heat, east is cold. Levels are guidance only; nothing is gated.
 | 9850–9854 | Rimespire slopes | cold, 21–30 | 9852, 9854: icy gold, randar | 9851, 9853 |
 | 9835 / 9855 | Skies above each peak (AERIAL) | ember drake / frost wyrm | | |
 | 9836 / 9856 | Lair mouths | magma / glacial elementals, the lieutenants | elkyri (fiery / icy) | |
-| 9837 / 9857 | Throne rooms | the Ember Baron / the Ice Baron | | |
+| 9837 / 9857 | Throne rooms | Baron Ember / Baron Ice | | |
 
 The front connects to Cinderreach at 9812 and 9814 (west) and to Rimeholt at 9813 and 9815 (east).
 
@@ -63,15 +63,15 @@ Heat creatures take no heat damage and double cold damage; cold creatures the re
 | 9818 / 9822 | magma / glacial elemental | lair mouths |
 | 9819 / 9823 | ember drake / frost wyrm | the skies; breath, claws and bite; skins: fiery drake hide / icy wyrm hide |
 | 9820 / 9824 | flamebound captain / blizzard knight | lair mouths; Mystic Armor; flaming or freezing sword special; drop a smoking / frosty broadsword (+8, 30% heat or cold flare); back 20 minutes after death |
-| 9821 / 9825 | Ember Baron / Ice Baron | throne rooms; Flaming Sphere + Globe of Protection II / Freezing Sphere + Slow; summon fire spirits / frost sprites; sing; drop an ember / frozen crown; back 30 minutes after death |
+| 9821 / 9825 | Baron Ember / Baron Ice | throne rooms; Flaming Sphere + Globe of Protection II / Freezing Sphere + Slow; summon fire spirits / frost sprites; sing; drop an ember / frozen crown; back 30 minutes after death |
 | 9826 | Feastmother | the camp; put back within a minute if she is ever missing |
 
-Target the barons as `ember` and `ice` (`ATTACK EMBER`). `ATTACK BARON` doesn't match a unique name.
+Players target them as `ATTACK BARON` (each is alone in his throne room) or `ATTACK BARON EMBER` / `ATTACK BARON ICE`. Monster names match from the start, so `ATTACK EMBER` doesn't.
 
 **Approximations** (things the engine can't do for monsters; each uses the closest existing mechanic):
 
 - Inferno Blade and Winter Blade: the salamander and the lieutenants get a flaming or freezing weapon special attack instead.
-- Spell Shield: the Ember Baron has Globe of Protection II and high magic resistance instead.
+- Spell Shield: Baron Ember has Globe of Protection II and high magic resistance instead.
 - The ash troll's Body Restoration II: monsters can't heal, so it has extra body points.
 - Stuns: the yeti's roar casts Fear, and the furnace wight's smoke does heat damage but doesn't stun.
 - The magma slug's splash hits one target, not everyone.
@@ -103,9 +103,9 @@ Per character: `INTNUM9801`–`9807` = the year a quest was finished; `INTNUM981
 |---|---|
 | `@set EFCLOSED 1` | The tree no longer opens the portal (0 = opens, the default) |
 | `@set EFPORTAL 15` | Close the Bazaar portal within a minute |
-| `@peek PVAL9800` / `PVAL9801` | Ember / Ice Baron: 0 due, 1 alive, 2 just killed, 3 dead (timer `EBTIMER` / `IBTIMER`, 15-second ticks, back at 120) |
+| `@peek PVAL9800` / `PVAL9801` | Baron Ember / Baron Ice: 0 due, 1 alive, 2 just killed, 3 dead (timer `EBTIMER` / `IBTIMER`, 15-second ticks, back at 120) |
 | `@peek PVAL9802` / `PVAL9803` | Flamebound captain / blizzard knight, same values (timer `FCTIMER` / `BKTIMER`, back at 80) |
-| `@set EBTIMER 119` | Bring a dead Ember Baron back within 30 seconds (likewise `IBTIMER`, `FCTIMER 79`, `BKTIMER 79`) |
+| `@set EBTIMER 119` | Bring a dead Baron Ember back within 30 seconds (likewise `IBTIMER`, `FCTIMER 79`, `BKTIMER 79`) |
 | `@set FCLIVE 0` / `@set BKLIVE 0` | Only if you `@zap`ped a lieutenant: lets him respawn. Setting this while he is alive makes a second one |
 
 A `@zap`ped baron comes back by himself (his throne room is empty). A restart puts all four bosses back unless they were dead, in which case their timers start again.

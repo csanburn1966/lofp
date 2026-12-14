@@ -379,3 +379,18 @@ func TestEmberfrostCrownsMarked(t *testing.T) {
 		t.Errorf("borrowed crowns: %q, xp +%d, INTNUMs %v", out, b.Experience-xp, b.IntNums)
 	}
 }
+
+// Players attack the barons as BARON (or BARON EMBER / BARON ICE).
+func TestEmberfrostBaronTarget(t *testing.T) {
+	e := loadFullEngine(t)
+	p := e.CreateNewPlayer(context.Background(), "Hunter", "Test", RaceHuman, GenderMale, nil)
+	for _, c := range []struct{ cevent, room, def int }{{9801, 9837, 9821}, {9802, 9857, 9825}} {
+		efRunCEvent(t, e, c.cevent)
+		p.RoomNumber = c.room
+		for _, target := range []string{"baron", "baron " + map[int]string{9821: "ember", 9825: "ice"}[c.def]} {
+			if inst, def := e.findMonsterInRoom(p, target); inst == nil || def.Number != c.def {
+				t.Errorf("room %d: %q found %+v", c.room, target, def)
+			}
+		}
+	}
+}
