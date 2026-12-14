@@ -2622,6 +2622,9 @@ func (e *GameEngine) analyzeItem(player *Player, ii *InventoryItem, def *gamewor
 		if spell == nil {
 			return &CommandResult{Messages: []string{fmt.Sprintf("You analyze %s, but can't identify its magical properties.", itemName)}}
 		}
+		if spell.ID == poisonAffliction.spellID {
+			return &CommandResult{Messages: []string{fmt.Sprintf("You analyze %s. It contains the effects of '%s' (spell #%d), a level %d poison.", itemName, spell.Name, spell.ID, poisonPotionLevel(ii))}}
+		}
 		return &CommandResult{Messages: []string{fmt.Sprintf("You analyze %s. It contains the effects of '%s' (spell #%d).", itemName, spell.Name, spell.ID)}}
 	}
 

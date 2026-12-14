@@ -541,7 +541,7 @@ func (e *GameEngine) runPutIntoTargetScripts(ctx context.Context, player *Player
 			Adj1: srcItem.Adj1, Adj2: srcItem.Adj2, Adj3: srcItem.Adj3,
 			Val1: srcItem.Val1, Val2: srcItem.Val2, Val3: srcItem.Val3, Val4: srcItem.Val4, Val5: srcItem.Val5, CraftedValue: srcItem.CraftedValue,
 			Sharpness: srcItem.Sharpness, HardnessMod: srcItem.HardnessMod, Tempered: srcItem.Tempered, TemperedUntil: srcItem.TemperedUntil, ItemBits: srcItem.ItemBits, State: srcItem.State,
-			PotionVal1: srcItem.PotionVal1, PotionVal5: srcItem.PotionVal5,
+			PotionVal1: srcItem.PotionVal1, PotionVal5: srcItem.PotionVal5, PotionPoison: srcItem.PotionPoison,
 		},
 		ItemDef:    srcDef,
 		activeVerb: "PUT",
@@ -966,9 +966,9 @@ func (e *GameEngine) doPour(ctx context.Context, player *Player, args []string) 
 	if dst.Val2 <= 0 {
 		// Empty destination — a straight transfer.
 		dst.Val2, dst.Val3, dst.Val4 = src.Val2, src.Val3, src.Val4
-		dst.PotionVal1, dst.PotionVal5 = src.PotionVal1, src.PotionVal5
+		dst.PotionVal1, dst.PotionVal5, dst.PotionPoison = src.PotionVal1, src.PotionVal5, src.PotionPoison
 		if src.Val3 > 0 {
-			dst.Val1 = potionValue(dst.Val3, dst.Val2)
+			dst.Val1 = potionValue(dst.Val3, dst.Val2, dst.PotionPoison)
 		}
 		src.Val2, src.Val3, src.Val4 = 0, 0, 0
 		clearPotionState(src)
@@ -977,8 +977,11 @@ func (e *GameEngine) doPour(ctx context.Context, player *Player, args []string) 
 	}
 
 	msgs, exploded := mixLiquids(src, dst)
-	// A mixed potion is a different potion: any psi-ritual state is gone.
+	// A mixed potion is a different potion: any psi-ritual state is gone. Its
+	// poison level is whatever mixLiquids worked out.
+	poison := dst.PotionPoison
 	clearPotionState(dst)
+	dst.PotionPoison = poison
 	if src.Val2 <= 0 {
 		clearPotionState(src)
 	}
@@ -1006,10 +1009,13 @@ const (
 )
 
 // potionValue is a potion's copper value (Val1) by bound spell level and sips,
-// the same formula randomPotionDrop uses.
-func potionValue(spellID, sips int) int {
+// the same formula randomPotionDrop uses. A Poison potion with a poison level
+// is priced by that level instead of the spell's.
+func potionValue(spellID, sips, poisonLevel int) int {
 	level := 1
-	if sp := FindSpellByID(spellID); sp != nil {
+	if spellID == poisonAffliction.spellID && poisonLevel > 0 {
+		level = poisonLevel
+	} else if sp := FindSpellByID(spellID); sp != nil {
 		level = sp.Level
 	}
 	return level*20 + sips*5
@@ -1056,6 +1062,10 @@ func mixLiquids(src, dst *InventoryItem) ([]string, bool) {
 		dst.Val3, dst.Val4 = 0, appearance
 		msgs = append(msgs, "The mixture appears to become dilute.")
 	case src.Val3 == dst.Val3:
+		// Two Poison potions: the mixture's level is the sip-weighted average.
+		if dst.Val3 == poisonAffliction.spellID && sips > 0 {
+			dst.PotionPoison = (poisonPotionLevel(src)*src.Val2 + poisonPotionLevel(dst)*dst.Val2) / sips
+		}
 		dst.Val4 = randomPotionAppearance(src.Val4, dst.Val4)
 		msgs = append(msgs, "The potions combine, and the mixture changes color.")
 	default:
@@ -1066,7 +1076,7 @@ func mixLiquids(src, dst *InventoryItem) ([]string, bool) {
 			// dst keeps its own potion and appearance.
 			msgs = append(msgs, "The liquids swirl together and settle.")
 		case roll < mixKeepOriginalWeight+mixKeepAddedWeight:
-			dst.Val3, dst.Val4 = src.Val3, src.Val4
+			dst.Val3, dst.Val4, dst.PotionPoison = src.Val3, src.Val4, src.PotionPoison
 			msgs = append(msgs, "The liquids swirl together and settle.")
 		case roll < mixKeepOriginalWeight+mixKeepAddedWeight+mixDifferentWeight:
 			var candidates []int
@@ -1097,12 +1107,15 @@ func mixLiquids(src, dst *InventoryItem) ([]string, bool) {
 		msgs = append(msgs, "The container overflows, and some of the liquid spills away.")
 	}
 	dst.Val2 = sips
+	if dst.Val3 != poisonAffliction.spellID {
+		dst.PotionPoison = 0
+	}
 	if dst.Val3 > 0 {
-		dst.Val1 = potionValue(dst.Val3, sips)
+		dst.Val1 = potionValue(dst.Val3, sips, dst.PotionPoison)
 	} else if dst.Val4 != 0 {
 		dst.Val1 = 0 // useless liquid — worth only the vessel's base value
 	}
-	src.Val2, src.Val3, src.Val4 = 0, 0, 0
+	src.Val2, src.Val3, src.Val4, src.PotionPoison = 0, 0, 0, 0
 	return msgs, false
 }
 
@@ -2022,6 +2035,7 @@ func inventoryFromRoomItem(ri *gameworld.RoomItem) InventoryItem {
 		CraftedValue:         ri.CraftedValue,
 		PotionVal1:           ri.PotionVal1,
 		PotionVal5:           ri.PotionVal5,
+		PotionPoison:         ri.PotionPoison,
 		EssenceCharges:       ri.EssenceCharges,
 		ItemBits:             ri.ItemBits,
 		State:                ri.State,
@@ -2071,6 +2085,7 @@ func roomItemFromInventory(ii *InventoryItem) gameworld.RoomItem {
 		CraftedValue:         ii.CraftedValue,
 		PotionVal1:           ii.PotionVal1,
 		PotionVal5:           ii.PotionVal5,
+		PotionPoison:         ii.PotionPoison,
 		EssenceCharges:       ii.EssenceCharges,
 		ItemBits:             ii.ItemBits,
 		State:                ii.State,

@@ -62,7 +62,17 @@ func applyPotionScriptItem(ii *InventoryItem, ri *gameworld.RoomItem) {
 
 // clearPotionState drops the potion-ritual state when a vessel's potion is gone.
 func clearPotionState(ii *InventoryItem) {
-	ii.PotionVal1, ii.PotionVal5 = 0, 0
+	ii.PotionVal1, ii.PotionVal5, ii.PotionPoison = 0, 0, 0
+}
+
+// poisonPotionLevel is the poison level of a Poison potion (Val3 321): its own
+// PotionPoison, or the spell's item level for one without (a Body Destruction III
+// potion transmuted by Mind over Matter, or one from before poison levels).
+func poisonPotionLevel(ii *InventoryItem) int {
+	if ii.PotionPoison > 0 {
+		return min(ii.PotionPoison, maxAfflictionLevel)
+	}
+	return poisonAffliction.itemLevel
 }
 
 // runVesselPotionPreverb runs the potion's IFPREVERB blocks for verb (PROJECT,

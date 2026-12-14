@@ -114,6 +114,9 @@ type InventoryItem struct {
 	// vessel, whose own Val1 and Val5 mean other things (potion_scripts.go).
 	PotionVal1 int `bson:"potionVal1,omitempty" json:"potionVal1,omitempty"`
 	PotionVal5 int `bson:"potionVal5,omitempty" json:"potionVal5,omitempty"`
+	// PotionPoison is a Poison potion's (Val3 321) poison level, 1-50, set by the
+	// treasure level it dropped at. 0 means the spell's item level (affliction.go).
+	PotionPoison int `bson:"potionPoison,omitempty" json:"potionPoison,omitempty"`
 	// EssenceCharges is the jeweler's "essence" in a freshly made spell-holding
 	// item (LEGENDS.DOC, Jeweler): extra charges Enchant an Item adds when it
 	// first charges the item, then cleared (jewelerEssenceCharges).

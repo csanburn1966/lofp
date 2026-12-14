@@ -408,6 +408,15 @@ func (e *GameEngine) randomPotionDrop(treasureLevel int) *gameworld.RoomItem {
 	}
 	item.Val2 = sips
 
+	// Some potions are poison (the Poison spell), whatever the treasure level:
+	// the strength of the poison is what scales with it.
+	if rand.Intn(100) < poisonPotionDropPercent {
+		item.Val3 = poisonAffliction.spellID
+		item.PotionPoison = randomPoisonPotionLevel(treasureLevel)
+		item.Val1 = potionValue(item.Val3, sips, item.PotionPoison)
+		return item
+	}
+
 	maxLevel := treasureLevel / 2
 	if maxLevel < 1 {
 		maxLevel = 1
@@ -440,6 +449,18 @@ func (e *GameEngine) randomPotionDrop(treasureLevel int) *gameworld.RoomItem {
 	item.Val1 = spellLevel*20 + sips*5
 
 	return item
+}
+
+// poisonPotionDropPercent is the share of potion drops that are poison.
+const poisonPotionDropPercent = 15
+
+// randomPoisonPotionLevel picks a dropped poison potion's level: a quarter to a
+// half of the treasure level, at least 1 and at most maxAfflictionLevel. A
+// treasure-10 monster drops level 2-5 poison, a treasure-40 one level 10-20.
+func randomPoisonPotionLevel(treasureLevel int) int {
+	lo := max(1, treasureLevel/4)
+	hi := max(lo, treasureLevel/2)
+	return min(lo+rand.Intn(hi-lo+1), maxAfflictionLevel)
 }
 
 // randomChestDrop creates a locked chest (possibly trapped) with coin contents.

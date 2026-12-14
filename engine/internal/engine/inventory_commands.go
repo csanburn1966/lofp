@@ -3374,6 +3374,7 @@ func (e *GameEngine) drinkItem(ctx context.Context, player *Player, ii *Inventor
 		}
 	}
 	spellNum := tempRI.Val3
+	poisonLevel := poisonPotionLevel(ii) // read before the last sip clears it
 
 	// Potions (Val4 set to a liquid-appearance adjective) get flavor text naming
 	// the vessel.
@@ -3421,6 +3422,12 @@ func (e *GameEngine) drinkItem(ctx context.Context, player *Player, ii *Inventor
 	var extraRoomMsgs []string
 	if spellNum == 403 { // Mindlink — each sip stacks like a recast of the spell
 		msgs = append(msgs, herbMindlinkMessage(player))
+	} else if spellNum == poisonAffliction.spellID && isContainer {
+		// A Poison potion poisons at its own level, not the spell's item level.
+		if poisonPlayer(player, poisonLevel) {
+			msgs = append(msgs, "You are poisoned!")
+			extraRoomMsgs = append(extraRoomMsgs, fmt.Sprintf("%s is poisoned!", player.DisplayName()))
+		}
 	} else if msg := applyHerbSpell(player, spellNum); msg != "" {
 		msgs = append(msgs, msg)
 	} else if spellNum != 0 {

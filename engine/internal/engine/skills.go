@@ -431,7 +431,8 @@ func (e *GameEngine) doSelfTrain(ctx context.Context, player *Player, args []str
 // (VAL3), to the poison level they give: Body Destruction I, II and III are
 // level 1, 2 and 3 poisons. No poison potion survives in the original data
 // (LEGENDS.DOC's "ANOINT <weapon> WITH <poison potion>" names none), so these
-// were chosen as the game's poisons.
+// were chosen as the game's poisons. Poison potions (Val3 321) carry their own
+// level, see poisonPotionLevel.
 var poisonPotionLevels = map[int]int{313: 1, 314: 2, 315: 3}
 
 // doAnoint handles ANOINT/POISON <weapon> WITH <potion> (Trap & Poison Lore,
@@ -464,6 +465,9 @@ func (e *GameEngine) doAnoint(ctx context.Context, player *Player, args []string
 		return &CommandResult{Messages: []string{"You don't have that."}}
 	}
 	level := poisonPotionLevels[potion.Val3]
+	if potion.Val3 == poisonAffliction.spellID {
+		level = poisonPotionLevel(potion)
+	}
 	if level == 0 || potion.Val2 <= 0 {
 		return &CommandResult{Messages: []string{"That isn't a poison you can use on a weapon."}}
 	}
