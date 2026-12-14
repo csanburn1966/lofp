@@ -9,6 +9,42 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.25.0 &mdash; December 14, 2026</h2>
+            <p className="text-gray-400 mb-3">The Midwinter Feast has its own hunting grounds. Concentrate on the feast tree in Bazaar Center to step through to Emberfrost Vale, where the Ember Baron and the Ice Baron are at war again and their mother, the Feastmother, pays well for help. Monsters now drop poison potions, webbed creatures struggle instead of fighting, and CAST works only with a prepared spell, as in the original game.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Emberfrost Vale (Midwinter Feast)</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>While the feast tree stands in Bazaar Center, CONCENTRATE ON TREE opens a portal to the Feastmother&rsquo;s camp for 15 minutes. A portal in the camp always leads back, and anyone who falls in the vale wakes at the camp</li>
+                  <li>Fire on the west side of the vale, ice on the east, and four kinds of ground: the Front, where both armies&rsquo; youngest troops clash (to about level 10); Cinderreach and Rimeholt (to 20); the slopes of the Cinderhorn and the Rimespire (to 30); and, reachable only by flying, each Baron&rsquo;s lair near the peak (40 and up). Creatures of fire shrug off heat and suffer double from cold, and creatures of ice the reverse</li>
+                  <li>The deeper you go, the better the mining: copper and iron on the Front, steel and silver further in, gold and randar on the slopes, elkyri in the lairs. Away from the Front, half of what you dig is fiery or icy ore</li>
+                  <li>Many of the vale&rsquo;s creatures can be skinned, and foragers with Wood Lore can find an emberbloom on the fire side or a rimefrost lily on the ice side</li>
+                  <li>The Barons&rsquo; lieutenants carry smoking and frosty broadswords that flare with heat or cold. The Barons themselves sing, summon help, and drop an ember or frozen crown that casts Inferno Blade or Winter Blade when worn and rubbed</li>
+                  <li>The Feastmother has seven tasks for you, each worth experience once per Midwinter. SAY QUEST in her camp, and GIVE her what she asks for. She looks over the Barons&rsquo; crowns and hands them back, marked with a sprig of holly so they count only once</li>
+                  <li>There&rsquo;s hot cocoa by her fire: GET COCOA</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Items and combat</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Monsters can now drop poison potions, with a stronger poison from monsters that carry better treasure. Drink it and you are poisoned at that level; ANOINT a weapon with it and the weapon carries it, up to what your Trap &amp; Poison Lore allows. ANALYZE tells you how strong it is</li>
+                  <li>A webbed or tentacled creature can&rsquo;t advance or attack. It struggles against the web instead, and a guard no longer gets dragged into a fight by one that was webbed before it noticed you</li>
+                  <li>Tapping, rubbing, pushing, pulling, turning or concentrating on an item that does nothing now shows the room what you did</li>
+                  <li>CAST casts only the spell you have prepared, as in the original game. With nothing prepared you are told &ldquo;You have not prepared a spell.&rdquo;</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>CONCENTRATE ON &lt;item&gt; works the same as CONCENTRATE &lt;item&gt;</li>
+                  <li>GIVE 2 CROWN TO &lt;creature&gt; gives your second crown. It used to be read as two gold crowns, and only players can take money. To a player, GIVE 2 CROWN still means two gold coins: use GIVE SECOND CROWN for the item</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.24.0 &mdash; December 13, 2026</h2>
             <p className="text-gray-400 mb-3">Spells strike where they land: a blast to the head or body hurts far more than one to a hand or tail. Mastery now adds damage in proportion to the spell, every spell takes 3 seconds to prepare as it did in the original game, and Slow cancels mastery just as Haste does.</p>
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## v15.25.0 — 2026-12-14
+
+The Midwinter Feast has its own hunting grounds. Concentrate on the feast tree in Bazaar Center to step through to Emberfrost Vale, where the Ember Baron and the Ice Baron are at war again and their mother, the Feastmother, pays well for help. Monsters now drop poison potions, webbed creatures struggle instead of fighting, and CAST works only with a prepared spell, as in the original game.
+
+### New: Emberfrost Vale (Midwinter Feast)
+- While the feast tree stands in Bazaar Center, CONCENTRATE ON TREE opens a portal to the Feastmother’s camp for 15 minutes. A portal in the camp always leads back, and anyone who falls in the vale wakes at the camp
+- Fire on the west side of the vale, ice on the east, and four kinds of ground: the Front, where both armies’ youngest troops clash (to about level 10); Cinderreach and Rimeholt (to 20); the slopes of the Cinderhorn and the Rimespire (to 30); and, reachable only by flying, each Baron’s lair near the peak (40 and up). Creatures of fire shrug off heat and suffer double from cold, and creatures of ice the reverse
+- The deeper you go, the better the mining: copper and iron on the Front, steel and silver further in, gold and randar on the slopes, elkyri in the lairs. Away from the Front, half of what you dig is fiery or icy ore
+- Many of the vale’s creatures can be skinned, and foragers with Wood Lore can find an emberbloom on the fire side or a rimefrost lily on the ice side
+- The Barons’ lieutenants carry smoking and frosty broadswords that flare with heat or cold. The Barons themselves sing, summon help, and drop an ember or frozen crown that casts Inferno Blade or Winter Blade when worn and rubbed
+- The Feastmother has seven tasks for you, each worth experience once per Midwinter. SAY QUEST in her camp, and GIVE her what she asks for. She looks over the Barons’ crowns and hands them back, marked with a sprig of holly so they count only once
+- There’s hot cocoa by her fire: GET COCOA
+
+### Changed: Items and combat
+- Monsters can now drop poison potions, with a stronger poison from monsters that carry better treasure. Drink it and you are poisoned at that level; ANOINT a weapon with it and the weapon carries it, up to what your Trap & Poison Lore allows. ANALYZE tells you how strong it is
+- A webbed or tentacled creature can’t advance or attack. It struggles against the web instead, and a guard no longer gets dragged into a fight by one that was webbed before it noticed you
+- Tapping, rubbing, pushing, pulling, turning or concentrating on an item that does nothing now shows the room what you did
+- CAST casts only the spell you have prepared, as in the original game. With nothing prepared you are told “You have not prepared a spell.”
+
+### Fixed
+- CONCENTRATE ON <item> works the same as CONCENTRATE <item>
+- GIVE 2 CROWN TO <creature> gives your second crown. It used to be read as two gold crowns, and only players can take money. To a player, GIVE 2 CROWN still means two gold coins: use GIVE SECOND CROWN for the item
+
 ## v15.24.0 — 2026-12-13
 
 Spells strike where they land: a blast to the head or body hurts far more than one to a hand or tail. Mastery now adds damage in proportion to the spell, every spell takes 3 seconds to prepare as it did in the original game, and Slow cancels mastery just as Haste does.
