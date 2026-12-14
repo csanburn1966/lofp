@@ -1386,8 +1386,15 @@ func (e *GameEngine) doAttackMonster(ctx context.Context, player *Player, target
 		return &CommandResult{Messages: []string{fmt.Sprintf("You don't see '%s' here to attack.", target)}}
 	}
 
-	// Check if a guard monster intervenes
-	guardInst, guardDef := e.findGuardFor(inst, player.RoomNumber)
+	// Check if a guard monster intervenes. A backstab from hiding is a surprise
+	// attack: the guard never sees it coming, so it lands on the intended target.
+	// (doBackstab requires Hidden; it's still set here, cleared below once the
+	// attack is committed.)
+	var guardInst *MonsterInstance
+	var guardDef *gameworld.MonsterDef
+	if !(player.BackstabNext && player.Hidden) {
+		guardInst, guardDef = e.findGuardFor(inst, player.RoomNumber)
+	}
 	if guardInst != nil && guardDef != nil {
 		guardName := FormatMonsterName(guardDef, e.monAdjs)
 		guardArticle := articleFor(guardName, guardDef.Unique)
