@@ -832,6 +832,11 @@ IFPREVERB GET -1
   CLEARVERB
   ECHO PLAYER The tree is twice your height and firmly planted. It stays.
 ENDIF
+; CONCENTRATE opens the portal to Emberfrost Vale (EMBERFROST.SCR MACRO 9800).
+IFPREVERB CONCENTRATE -1
+  CLEARVERB
+  CALL 9800
+ENDIF
 IFPREVERB2 PUT -1
   CLEARVERB
   EQUAL DUMMY1 0

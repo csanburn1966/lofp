@@ -25,10 +25,15 @@ var bareVerbNeedsObject = map[string]bool{
 	"USE": true, "YELL": true, "GO": true, "BUY": true, "GIVE": true, "WIELD": true,
 }
 
-// bareVerbPreverbOnly: handlers that run the room's IFVERB blocks themselves
-// but skip IFPREVERB. Only the IFPREVERB blocks run here.
+// bareVerbPreverbOnly: handlers that skip the room's IFPREVERB blocks (the
+// posture verbs and RECALL run its IFVERB blocks themselves). Only the
+// IFPREVERB blocks run here. FORAGE is here so a room can offer a find of its
+// own ahead of the terrain's FORAGEDEF table, which is the same everywhere
+// (EMBERFROST.SCR's emberbloom and rimefrost lily grow only on their own side
+// of the vale); a block that doesn't CLEARVERB lets the normal forage go on.
 var bareVerbPreverbOnly = map[string]bool{
 	"SIT": true, "KNEEL": true, "LAY": true, "STAND": true, "PRAY": true, "RECALL": true,
+	"FORAGE": true,
 }
 
 // bareVerbAliases lists the spellings room scripts use for the same verb.

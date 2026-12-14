@@ -1,0 +1,2332 @@
+; EMBERFROST.SCR — Emberfrost Vale: the Midwinter Feast hunting grounds
+; =============================================================================
+; Author: csanburn. Added 2026-12-14. New content, not part of the 1996 game.
+; Loaded from LEGENDS.CFG. See original/EMBERFROST_RUNBOOK.md.
+;
+; The Ember Baron and the Ice Baron, brothers, are at war again, and their
+; armies fight across Emberfrost Vale. Their mother, the Feastmother, keeps a
+; feast camp at the north end of the vale under a truce neither son dares
+; break, and rewards anyone who helps her bring them to heel.
+;
+; The whole area is permanent, but the only way in is the portal that opens
+; when someone CONCENTRATEs on the feast tree in Bazaar Center (206), and the
+; tree is only there while FEASTSHOPS.SCR is live (FEASTITEMS.SCR's tree,
+; item 9660, CALLs MACRO 9800 here). The camp's portal back to 206 is always
+; there, so nobody is stranded when the feast ends.
+;
+; Layout (west = heat, east = cold):
+;   9800-9801  Feast Camp (Feastmother, portal to 206)            no monsters
+;   9810-9815  The Front: both armies' low-level troops, copper/iron, lvl 1-10
+;   9820-9825  Cinderreach (heat), steel/silver ore, lvl 11-20
+;   9840-9845  Rimeholt (cold), steel/silver ore, lvl 11-20
+;   9830-9834  Cinderhorn's slopes (heat), gold/randar ore, lvl 21-30
+;   9850-9854  Rimespire's slopes (cold), gold/randar ore, lvl 21-30
+;   9835/9855  the skies above each peak (ASCEND while flying), drake / wyrm
+;   9836/9856  lair mouths: elementals, the barons' lieutenants, elkyri ore
+;   9837/9857  throne rooms: the Ember Baron / the Ice Baron        lvl 40-50
+; Heat creatures are immune to heat and take double damage from cold; cold
+; creatures the reverse (IMMUNITY 3/5).
+;
+; ID ranges (the 98xx block is reserved for Emberfrost Vale):
+;   NUMBER 9800-9857   INUMBER 9800-9815   MNUMBER 9800-9826
+;   NOUNDEF 9800-9802  ADJDEF 9800-9809    MADJDEF 9800-9815
+;   MACRO 9800-9839    CEVENT 9800-9806    REGIONDEF 9800-9807
+;   MONSTER_GROUP/MLIST 9801-9809
+;   PVAL 9800-9803 (boss states)
+;   INTNUM9801-9807 (quest done, = year), 9811-9817 (heat half given),
+;   9821-9827 (cold half given)
+; =============================================================================
+
+VARIABLE EFCLOSED
+VARIABLE EFPORTAL
+VARIABLE EFRND
+VARIABLE EBTIMER
+VARIABLE IBTIMER
+VARIABLE FCTIMER
+VARIABLE BKTIMER
+VARIABLE FCLIVE
+VARIABLE BKLIVE
+
+; ── Vocabulary ────────────────────────────────────────────────────────────────
+NOUNDEF 9800 portal
+NOUNDEF 9801 emberbloom
+NOUNDEF 9802 lily
+
+ADJDEF 9800 ash
+ADJDEF 9801 cinder
+ADJDEF 9802 drake
+ADJDEF 9803 wyrm
+ADJDEF 9804 smoking
+ADJDEF 9805 frosty
+ADJDEF 9806 ember
+ADJDEF 9807 rimefrost
+ADJDEF 9808 hound
+; 1400 "winter" is only in scripts LEGENDS.CFG doesn't load.
+ADJDEF 9809 winter
+
+MADJDEF 9800 fire
+MADJDEF 9801 smoldering
+MADJDEF 9802 frost
+MADJDEF 9803 frozen
+MADJDEF 9804 cinder
+MADJDEF 9805 magma
+MADJDEF 9806 shimmering
+MADJDEF 9807 greater winter
+MADJDEF 9808 slush
+MADJDEF 9809 ash
+MADJDEF 9810 furnace
+MADJDEF 9811 frost giant
+MADJDEF 9812 ember
+MADJDEF 9813 flamebound
+MADJDEF 9814 glacial
+MADJDEF 9815 blizzard
+
+; ── Regions ───────────────────────────────────────────────────────────────────
+; DEPART: the dead depart to the Feast Camp. MINE_METALS (engine, crafting.go)
+; picks each tier's metals; MINE_ADJ makes half of every find fiery or icy.
+REGIONDEF 9800 DEPART 9800
+REGIONDEF 9801 DEPART 9800
+REGIONDEF 9801 MINE_METALS copper:60 iron:40
+REGIONDEF 9802 DEPART 9800
+REGIONDEF 9802 MINE_ADJ 125
+REGIONDEF 9802 MINE_METALS steel:60 silver:40
+REGIONDEF 9803 DEPART 9800
+REGIONDEF 9803 MINE_ADJ 166
+REGIONDEF 9803 MINE_METALS steel:60 silver:40
+REGIONDEF 9804 DEPART 9800
+REGIONDEF 9804 MINE_ADJ 125
+REGIONDEF 9804 MINE_METALS gold:65 randar:35
+REGIONDEF 9805 DEPART 9800
+REGIONDEF 9805 MINE_ADJ 166
+REGIONDEF 9805 MINE_METALS gold:65 randar:35
+REGIONDEF 9806 DEPART 9800
+REGIONDEF 9806 MINE_ADJ 125
+REGIONDEF 9806 MINE_METALS elkyri
+REGIONDEF 9807 DEPART 9800
+REGIONDEF 9807 MINE_ADJ 166
+REGIONDEF 9807 MINE_METALS elkyri
+
+; ── Monster lists (MLIST <group> <monster> <% per check> <max per room>) ──────
+; The Front: both armies' low-level troops.
+MLIST 9801 9800 15 1
+MLIST 9801 9801 15 1
+MLIST 9801 9802 12 1
+MLIST 9801 9803 15 1
+MLIST 9801 9804 15 1
+MLIST 9801 9805 12 1
+; Cinderreach
+MLIST 9802 9806 30 3
+MLIST 9802 9807 20 1
+MLIST 9802 9808 20 1
+; Rimeholt
+MLIST 9803 9809 25 2
+MLIST 9803 9810 20 1
+MLIST 9803 9811 20 1
+; Cinderhorn's slopes
+MLIST 9804 9812 25 1
+MLIST 9804 9813 25 1
+MLIST 9804 9814 20 1
+; Rimespire's slopes
+MLIST 9805 9815 25 1
+MLIST 9805 9816 25 1
+MLIST 9805 9817 20 1
+; Lair mouths (the lieutenants are spawned by CEVENT 9803/9804)
+MLIST 9806 9818 35 2
+MLIST 9807 9822 35 2
+; The skies
+MLIST 9808 9819 50 1
+MLIST 9809 9823 50 1
+
+; ── Items ─────────────────────────────────────────────────────────────────────
+; The portal: in Bazaar Center (made by MACRO 9800, VAL2=9800) and in the
+; Feast Camp (VAL2=206). GO PORTAL.
+INUMBER 9800
+NAME 9800
+ADJECTIVE 705
+PORTAL
+WEIGHT 1000
+VOLUME 28
+*DESCRIPTION_START EXAMINE
+A ring of light as tall as a door turns slowly in the air, snowflakes swirling one way around its rim and glowing embers the other. Through it you can smell woodsmoke, pine and roasting chestnuts.
+*DESCRIPTION_END
+
+; Skins (SKINITEM archetypes; the monster's SKINADJ goes in front of the name).
+; ash troll hide
+INUMBER 9801
+NAME 453
+ADJECTIVE 433
+SKIN
+WEIGHT 1
+VOLUME 1
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A thick, grey-black hide that sheds a fine powder of ash whenever it is moved. It is still faintly warm.
+*DESCRIPTION_END
+; snow-white yeti pelt
+INUMBER 9802
+NAME 449
+ADJECTIVE 1136
+SKIN
+WEIGHT 1
+VOLUME 1
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A long-haired pelt as white as fresh snow, so thick that your hand disappears into it to the wrist.
+*DESCRIPTION_END
+; fiery drake hide
+INUMBER 9803
+NAME 453
+ADJECTIVE 9802
+SKIN
+WEIGHT 1
+VOLUME 1
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A sheet of overlapping copper-red scales. Deep within each scale an ember still glows, and the hide is uncomfortably hot to hold.
+*DESCRIPTION_END
+; icy wyrm hide
+INUMBER 9804
+NAME 453
+ADJECTIVE 9803
+SKIN
+WEIGHT 1
+VOLUME 1
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A sheet of blue-white scales, each as clear as river ice at its edge. Frost creeps across your fingers where you hold it.
+*DESCRIPTION_END
+; fire lizard scale
+INUMBER 9805
+NAME 448
+ADJECTIVE 550
+SKIN
+WEIGHT 1
+VOLUME 0
+SUBSTANCE BRITTLE
+*DESCRIPTION_START EXAMINE
+A small orange scale, warm as a coal fresh from the hearth.
+*DESCRIPTION_END
+; ice newt skin
+INUMBER 9806
+NAME 459
+ADJECTIVE 1105
+SKIN
+WEIGHT 1
+VOLUME 1
+SUBSTANCE PAPER
+*DESCRIPTION_START EXAMINE
+A thin, translucent skin, pale blue and cold to the touch.
+*DESCRIPTION_END
+; cinder hound fang
+INUMBER 9807
+NAME 475
+ADJECTIVE 9808
+SKIN
+WEIGHT 1
+VOLUME 0
+SUBSTANCE BRITTLE
+*DESCRIPTION_START EXAMINE
+A long, curved fang, blackened as if it had been held in a fire, with a dull red glow at the root.
+*DESCRIPTION_END
+; winter worg pelt
+INUMBER 9808
+NAME 449
+ADJECTIVE 1135
+SKIN
+WEIGHT 1
+VOLUME 1
+SUBSTANCE CLOTH
+*DESCRIPTION_START EXAMINE
+A heavy silver-white pelt, larger than any wolf's, with frost still caught in the fur.
+*DESCRIPTION_END
+
+; Foraged finds, one per side (MACROs 9810 and 9811).
+INUMBER 9809
+NAME 9801
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE PAPER
+*DESCRIPTION_START EXAMINE
+A small flower whose petals are thin flakes of glowing red. It gives off a gentle warmth, like a hand held near a candle, and smells of cinnamon.
+*DESCRIPTION_END
+INUMBER 9810
+NAME 9802
+ADJECTIVE 9807
+MISC
+WEIGHT 1
+VOLUME 1
+SUBSTANCE PAPER
+*DESCRIPTION_START EXAMINE
+A pale lily whose petals are rimmed with frost that never melts. It smells faintly of peppermint and snow.
+*DESCRIPTION_END
+
+; The barons' crowns (dropped by CEVENTs 9801/9802). Worn, RUB casts the
+; spell in VAL3 (Inferno Blade 136 / Winter Blade 137), VAL2 charges.
+INUMBER 9811
+NAME 63
+ADJECTIVE 9806
+MISC
+WORN_HEAD
+WEIGHT 1
+VOLUME 2
+SUBSTANCE HARDMETAL
+*DESCRIPTION_START EXAMINE
+A circlet of blackened iron set with points like tongues of flame. Coals glow in the hollows between them and never burn down, and it is warm enough to keep a whole head cozy in a blizzard.
+*DESCRIPTION_END
+IFPREVERB RUB -1
+  IFITEM -1 WORN
+    CLEARVERB
+    ECHO PLAYER You rub the ember crown.
+    ECHO OTHERS The coals in %N's ember crown flare brightly.
+    ROUTINE 1
+  ENDIF
+ENDIF
+INUMBER 9812
+NAME 63
+ADJECTIVE 913
+MISC
+WORN_HEAD
+WEIGHT 1
+VOLUME 2
+SUBSTANCE HARDMETAL
+*DESCRIPTION_START EXAMINE
+A circlet of clear blue ice that does not melt, its points shaped like icicles. Snowflakes form in the air around it and drift down onto the wearer's shoulders.
+*DESCRIPTION_END
+IFPREVERB RUB -1
+  IFITEM -1 WORN
+    CLEARVERB
+    ECHO PLAYER You rub the frozen crown.
+    ECHO OTHERS A flurry of snow swirls around %N's frozen crown.
+    ROUTINE 1
+  ENDIF
+ENDIF
+
+; The lieutenants' broadswords (dropped by CEVENTs 9803/9804 with a +8 bonus
+; and a 30% heat or cold flare, VAL3 10 / 11).
+INUMBER 9813
+NAME 1041
+ADJECTIVE 9804
+WEIGHT 12
+VOLUME 5
+PARAMETER1 10
+SLASH_WEAPON
+ENCRUSTABLE
+SUBSTANCE HARDMETAL
+*DESCRIPTION_START EXAMINE
+A heavy broadsword of dark steel. A thread of smoke rises from its edge at all times, and the blade is hot enough to scorch leather.
+*DESCRIPTION_END
+INUMBER 9814
+NAME 1041
+ADJECTIVE 9805
+WEIGHT 12
+VOLUME 5
+PARAMETER1 10
+SLASH_WEAPON
+ENCRUSTABLE
+SUBSTANCE HARDMETAL
+*DESCRIPTION_START EXAMINE
+A heavy broadsword of pale steel rimed with frost that grows back as fast as you wipe it away.
+*DESCRIPTION_END
+; Fire salamander's scimitar ("black iron scimitar": WEAPON adjective black).
+INUMBER 9815
+NAME 179
+ADJECTIVE 169
+WEIGHT 4
+VOLUME 6
+PARAMETER1 8
+SLASH_WEAPON
+CRAFTABLE
+ENCRUSTABLE
+SUBSTANCE HARDMETAL
+
+; ── Monsters: the Front (levels 1-10) ─────────────────────────────────────────
+
+MNUMBER 9800
+NAME spirit
+ADJECTIVE 9800
+HUMAN
+PART 15
+PART 16
+*DESCRIPTION_START
+A flickering little imp-like creature no taller than your knee, made of flame from its horns to its toes. Its bat-like wings leak a steady trail of smoke.
+*DESCRIPTION_END
+BODY 30
+ATTACK1 45
+DEFENSE 45
+DISCORPORATE
+IMMUNITY 3 0
+IMMUNITY 5 4
+IMMUNITY 9 0
+RACE 21
+SPECUSE 20
+SPECBASE 1
+SPECDMG 5
+SPECDMGTYPE HEAT
+speed 2
+STRATEGY 501
+WEAPON 279 -1 10
+TEXE A fire spirit flutters in, trailing smoke.
+TEXG A fire spirit bursts out of a gout of flame!
+TEXM A fire spirit flutters
+TEXX %s spits a shower of sparks at %s!
+TEXD sputters out in a puff of smoke.
+TEX1 A fire spirit cackles and does a loop in the air.
+TEX2 A fire spirit's wings leave a smudge of smoke across the sky.
+
+MNUMBER 9801
+NAME lizard
+ADJECTIVE 9800
+ANIMAL
+*DESCRIPTION_START
+A heavy-bodied lizard the size of a dog, its orange scales glowing at the edges like coals. Heat shimmers above its back, and wisps of smoke curl from its nostrils.
+*DESCRIPTION_END
+BODY 45
+ATTACK1 50
+DEFENSE 35
+IMMUNITY 3 0
+IMMUNITY 5 4
+SKINADJ 126
+SKINITEM 9805 10 25 0
+SPECUSE 25
+SPECBASE 1
+SPECDMG 6
+SPECDMGTYPE HEAT
+speed 3
+STRATEGY 501
+TREASURE 1
+WEAPON 280 -1 10
+TEXE A fire lizard waddles in, smoke curling from its nostrils.
+TEXM A fire lizard waddles
+TEXA A fire lizard scuttles toward
+TEXX %s opens its jaws and breathes a gout of fire at %s!
+TEX1 A fire lizard flicks its tongue, tasting the smoky air.
+
+MNUMBER 9802
+NAME skeleton
+ADJECTIVE 9801
+HUMAN
+*DESCRIPTION_START
+A skeleton in the charred remains of a soldier's tabard, its bones blackened and glowing faintly red. Flames flicker in its eye sockets and along its ribs.
+*DESCRIPTION_END
+BODY 40
+ATTACK1 50
+DEFENSE 35
+IMMUNITY 1 4
+IMMUNITY 2 1
+IMMUNITY 3 0
+IMMUNITY 5 4
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 8 3
+IMMUNITY 9 0
+RACE 22
+speed 3
+STRATEGY 502
+TREASURE 2
+WEAPON 544 -1 10
+TEXE A smoldering skeleton clatters in, trailing smoke.
+TEXG A smoldering skeleton claws its way out of the ashes!
+TEXM A smoldering skeleton clatters
+TEXD collapses into a heap of smoking bones.
+TEX1 The flames along a smoldering skeleton's ribs flare up.
+
+MNUMBER 9803
+NAME sprite
+ADJECTIVE 9802
+HUMAN
+PART 15
+PART 16
+GENDER 1
+*DESCRIPTION_START
+A tiny winged woman with skin like hoarfrost and hair of drifting snow. Her wings are thin as ice on a puddle, and the air around her glitters.
+*DESCRIPTION_END
+BODY 30
+ATTACK1 30
+DEFENSE 50
+DISCORPORATE
+IMMUNITY 3 4
+IMMUNITY 5 0
+IMMUNITY 9 0
+MANA 40
+SPELLSKILL 40
+SPELLUSE 40
+CASTLEVEL 5
+SPELL 119
+speed 2
+STRATEGY 501
+TREASURE 2
+WEAPON 544 -1 10
+TEXE A frost sprite darts in on glittering wings.
+TEXG A frost sprite shakes herself out of a snowdrift!
+TEXM A frost sprite darts
+TEXS A frost sprite draws a snowflake in the air with one finger.
+TEXL A frost sprite flings her hand
+TEXD shatters into a cloud of glittering snow.
+TEX1 A frost sprite giggles, a sound like breaking icicles.
+
+MNUMBER 9804
+NAME newt
+ADJECTIVE 169
+ANIMAL
+*DESCRIPTION_START
+A pale blue newt as long as your arm, so cold that frost forms on the ground where it rests. Its eyes are like two chips of ice.
+*DESCRIPTION_END
+BODY 40
+ATTACK1 45
+DEFENSE 35
+IMMUNITY 3 4
+IMMUNITY 5 0
+SKINADJ 165
+SKINITEM 9806 10 25 0
+SPECUSE 30
+SPECBASE 1
+SPECDMG 6
+SPECDMGTYPE COLD
+speed 3
+STRATEGY 501
+TREASURE 1
+WEAPON 280 -1 10
+TEXE An ice newt slithers in, leaving a trail of frost.
+TEXM An ice newt slithers
+TEXX %s bites %s, and frost spreads out from the wound!
+TEX1 An ice newt blinks its icy eyes slowly.
+
+MNUMBER 9805
+NAME corpse
+ADJECTIVE 9803
+HUMAN
+*DESCRIPTION_START
+A dead soldier, frozen solid and still walking. Ice coats its armor and beard, and its eyes are white with frost. It carries an old, rusty long sword.
+*DESCRIPTION_END
+BODY 55
+ATTACK1 55
+DEFENSE 40
+GUARD 9803
+IMMUNITY 3 4
+IMMUNITY 5 0
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 8 3
+IMMUNITY 9 0
+RACE 22
+speed 3
+STRATEGY 502
+TREASURE 2
+WEAPON 1474 272 10
+TEXE A frozen corpse lurches in, ice cracking at its joints.
+TEXG A frozen corpse heaves itself out of a snowbank!
+TEXM A frozen corpse lurches
+TEXD topples over and shatters like a dropped icicle.
+TEX1 Ice creaks as a frozen corpse turns its head.
+
+; ── Monsters: Cinderreach and Rimeholt (levels 11-20) ─────────────────────────
+
+MNUMBER 9806
+NAME hound
+ADJECTIVE 9804
+ANIMAL
+*DESCRIPTION_START
+A lean hound with a coat of smoldering black cinders. Its eyes glow like coals, and sparks scatter from its paws as it runs. Cinder hounds hunt in packs.
+*DESCRIPTION_END
+BODY 110
+ATTACK1 110
+DEFENSE 80
+IMMUNITY 3 0
+IMMUNITY 5 4
+SKINADJ 9801
+SKINITEM 9807 10 120 0
+SPECUSE 30
+SPECBASE 2
+SPECDMG 11
+SPECDMGTYPE HEAT
+speed 2
+STRATEGY 501
+TREASURE 3
+WEAPON 280 -1 10
+TEXE A cinder hound lopes in, scattering sparks.
+TEXG A cinder hound bounds out of the ash, baying!
+TEXM A cinder hound lopes
+TEXA A cinder hound bares its glowing teeth and rushes
+TEXX %s sinks its red-hot fangs into %s!
+TEX1 A cinder hound bays, and somewhere nearby another answers.
+TEX2 A cinder hound shakes itself, throwing off a shower of sparks.
+
+MNUMBER 9807
+NAME slug
+ADJECTIVE 9805
+PART 0
+PART 1
+*DESCRIPTION_START
+A slug as long as a wagon, made of crusted black rock over a glowing orange core. It leaves a smoking trail behind it, and blobs of molten goo drip from its mouth.
+*DESCRIPTION_END
+BODY 200
+ATTACK1 100
+DEFENSE 50
+ARMOR 40
+IMMUNITY 0 0
+IMMUNITY 1 1
+IMMUNITY 3 0
+IMMUNITY 5 4
+IMMUNITY 9 0
+SPECUSE 35
+SPECBASE 2
+SPECDMG 7
+SPECDMGTYPE HEAT
+speed 4
+STRATEGY 501
+TREASURE 3
+WEAPON 280 -1 10
+TEXE A magma slug oozes in, its trail smoking.
+TEXM A magma slug oozes
+TEXX %s spits a blob of flaming goo that splashes over %s!
+TEXD cracks apart, and its glow fades to dull black rock.
+TEX1 A magma slug's crust cracks, showing the molten orange beneath.
+
+MNUMBER 9808
+NAME wraith
+ADJECTIVE 9806
+HUMAN
+*DESCRIPTION_START
+A tall, thin shape like a figure seen through the heat over a fire. You can see through it, and it wavers at the edges. In one hand it holds a scorched dagger.
+*DESCRIPTION_END
+ALIGNMENT -40
+BODY 130
+ATTACK1 120
+DEFENSE 110
+HIDESKILL 50
+MAGICWEAPON 1
+IMMUNITY 0 0
+IMMUNITY 3 0
+IMMUNITY 5 4
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 8 2
+IMMUNITY 9 0
+RACE 22
+RESIST 30
+speed 2
+STRATEGY 550
+TREASURE 4
+WEAPON 12 727 10
+TEXE A shimmering wraith wavers into view.
+TEXH A shimmering wraith flickers but fails to fade from sight.
+TEXM A shimmering wraith drifts
+TEXI Your weapon passes through the wraith like a hand through hot air.
+TEXD wavers, thins, and is gone, leaving only a smell of smoke.
+TEX1 The air ripples around a shimmering wraith.
+
+MNUMBER 9809
+NAME worg
+ADJECTIVE 9807
+ANIMAL
+*DESCRIPTION_START
+A wolf the size of a pony, with a silver-white coat and red eyes. It is bigger and older than the winter worgs that prowl near Fayd, and its breath hangs in the air as a freezing mist.
+*DESCRIPTION_END
+BODY 140
+ATTACK1 125
+DEFENSE 70
+IMMUNITY 3 4
+IMMUNITY 5 0
+SKINADJ 9809
+SKINITEM 9808 10 150 0
+SPECUSE 20
+SPECBASE 6
+SPECDMG 10
+SPECDMGTYPE COLD
+speed 2
+STRATEGY 501
+TREASURE 3
+WEAPON 280 -1 10
+TEXE A greater winter worg pads in, its breath steaming.
+TEXG A greater winter worg charges out of the snow!
+TEXM A greater winter worg runs
+TEXA A greater winter worg runs directly at
+TEXX %s breathes a blast of freezing mist at %s!
+TEX1 A greater winter worg howls, long and cold.
+TEX2 A greater winter worg circles, eyeing you hungrily.
+
+MNUMBER 9810
+NAME golem
+ADJECTIVE 9808
+HUMAN
+*DESCRIPTION_START
+A lumpy giant of grey slush and dirty ice, packed together around a core of blue cold. Bits of it slide off and freeze again as it moves. It stays close to the snow banshee it serves.
+*DESCRIPTION_END
+BODY 220
+ATTACK1 110
+DEFENSE 60
+ARMOR 30
+GUARD 9811
+IMMUNITY 1 1
+IMMUNITY 3 4
+IMMUNITY 5 0
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 9 0
+RACE 28
+MANA 80
+SPELLSKILL 70
+SPELLUSE 35
+CASTLEVEL 10
+SPELL 120
+speed 4
+STRATEGY 501
+TREASURE 3
+WEAPON 544 -1 10
+TEXE A slush golem squelches in.
+TEXM A slush golem squelches
+TEXS A slush golem's core flares a bright, cold blue.
+TEXL A slush golem points a dripping arm
+TEXD slumps into a heap of dirty slush.
+TEX1 A lump of slush falls off a slush golem and freezes where it lands.
+
+MNUMBER 9811
+NAME banshee
+ADJECTIVE 167
+HUMAN
+GENDER 1
+*DESCRIPTION_START
+The ghost of a woman in a gown of blowing snow, her hair a streaming white blizzard and her face a mask of ice. Wherever she passes, the snow rises in her wake.
+*DESCRIPTION_END
+ALIGNMENT -40
+BODY 120
+ATTACK1 100
+DEFENSE 110
+DISCORPORATE
+MAGICWEAPON 1
+IMMUNITY 0 0
+IMMUNITY 3 4
+IMMUNITY 5 0
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 8 3
+IMMUNITY 9 0
+RACE 22
+RESIST 40
+MANA 90
+SPELLSKILL 80
+SPELLUSE 40
+CASTLEVEL 10
+SPELL 345
+speed 2
+STRATEGY 501
+TREASURE 4
+WEAPON 544 -1 10
+TEXE A snow banshee sweeps in on a gust of snow.
+TEXM A snow banshee sweeps
+TEXS A snow banshee wails, and a blade of ghostly light forms in the air before her.
+TEXL A snow banshee flings out her arm
+TEXI Your weapon passes through the banshee like a hand through falling snow.
+TEXD wails one last time and blows away as a flurry of snow.
+TEX1 A snow banshee keens across the snowfield.
+
+; ── Monsters: the mountain slopes (levels 21-30) ──────────────────────────────
+
+MNUMBER 9812
+NAME salamander
+ADJECTIVE 9800
+HUMAN
+PART 17
+*DESCRIPTION_START
+A tall, lizard-like warrior that walks upright, its scales wreathed in a low, steady flame. It wields a black iron scimitar, and fire runs along the blade when it swings.
+*DESCRIPTION_END
+BODY 300
+ATTACK1 210
+DEFENSE 160
+ARMOR 20
+IMMUNITY 3 0
+IMMUNITY 5 4
+SPECUSE 25
+SPECBASE 10
+SPECDMG 20
+SPECDMGTYPE HEAT
+speed 2
+STRATEGY 550
+TREASURE 8
+WEAPON 9815 25 10
+WEAPONPLUS 5
+TEXE A fire salamander strides in, flames rippling along its scales.
+TEXM A fire salamander strides
+TEXX Flames roar along the blade of %s's scimitar as it cuts into %s!
+TEXD hisses, and the flames along its scales gutter out.
+TEX1 A fire salamander runs a clawed thumb along its scimitar, and the blade catches fire.
+
+MNUMBER 9813
+NAME troll
+ADJECTIVE 9809
+HUMAN
+*DESCRIPTION_START
+A huge, stooped troll with skin like cooled ash, cracked through with glowing orange seams. Where it is wounded, hot ash pours in to fill the gap, and it is very hard to kill.
+*DESCRIPTION_END
+BODY 380
+EXTRABODY 160
+ATTACK1 220
+DEFENSE 140
+ARMOR 25
+IMMUNITY 3 0
+IMMUNITY 5 4
+RACE 25
+SKINADJ 9800
+SKINITEM 9801 10 600 0
+speed 3
+STRATEGY 550
+TREASURE 9
+WEAPON 9 -1 10
+TEXE An ash troll stomps in, shedding ash with every step.
+TEXM An ash troll stomps
+TEXA An ash troll lumbers toward
+TEXD crumbles into a mound of cooling ash.
+TEX1 Hot ash trickles into a wound on an ash troll and hardens over it.
+TEX2 An ash troll sniffs the air and grunts.
+
+MNUMBER 9814
+NAME wight
+ADJECTIVE 9810
+HUMAN
+*DESCRIPTION_START
+A gaunt undead figure in blackened mail, its skin like the inside of a furnace door. Smoke pours from its mouth and the gaps in its armor, thick and choking.
+*DESCRIPTION_END
+ALIGNMENT -60
+BODY 280
+ATTACK1 200
+DEFENSE 170
+ARMOR 20
+FATIGUE 30 15
+MAGICWEAPON 1
+IMMUNITY 3 0
+IMMUNITY 5 4
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 8 2
+IMMUNITY 9 0
+RACE 22
+RESIST 50
+SPECUSE 20
+SPECBASE 10
+SPECDMG 15
+SPECDMGTYPE HEAT
+speed 2
+STRATEGY 550
+TREASURE 8
+WEAPON 279 -1 10
+TEXE A furnace wight shambles in, wreathed in smoke.
+TEXM A furnace wight shambles
+TEXX %s breathes a cloud of scalding smoke over %s!
+TEXD collapses, and the smoke pouring out of it slowly thins away.
+TEX1 Choking smoke rolls off a furnace wight.
+
+MNUMBER 9815
+NAME scout
+ADJECTIVE 9811
+HUMAN
+*DESCRIPTION_START
+A giant twice the height of a man, blue-skinned, with a beard of icicles and a fur cloak. A frost giant scout keeps a pile of boulders handy, and it can throw them a long way.
+*DESCRIPTION_END
+BODY 400
+ATTACK1 230
+DEFENSE 130
+ARMOR 30
+IMMUNITY 3 4
+IMMUNITY 5 0
+RACE 27
+SPECUSE 25
+SPECBASE 15
+SPECDMG 25
+SPECDMGTYPE CRUSH
+speed 3
+STRATEGY 550
+TREASURE 10
+WEAPON 16 -1 10
+TEXE A frost giant scout ducks under an icy ledge and stomps in.
+TEXM A frost giant scout stomps
+TEXX %s heaves a boulder over its head and hurls it at %s!
+TEXD falls like an avalanche, shaking snow from every ledge.
+TEX1 A frost giant scout shades its eyes and peers across the valley.
+
+MNUMBER 9816
+NAME yeti
+ADJECTIVE 167
+HUMAN
+*DESCRIPTION_START
+A shaggy, white-furred beast taller than a man, with long arms, black claws and a mouth full of yellow teeth. Its roar can freeze a grown warrior in place.
+*DESCRIPTION_END
+BODY 360
+ATTACK1 220
+DEFENSE 150
+IMMUNITY 3 4
+IMMUNITY 5 0
+MANA 60
+SPELLSKILL 120
+SPELLUSE 20
+CASTLEVEL 15
+SPELL 200
+SKINADJ 1108
+SKINITEM 9802 10 650 0
+speed 3
+STRATEGY 550
+TREASURE 8
+WEAPON 858 166 10
+TEXE A snow yeti lumbers in, shaking snow from its fur.
+TEXM A snow yeti lumbers
+TEXS A snow yeti throws back its head and draws in a huge breath.
+TEXL A snow yeti lets loose a fearsome, bone-rattling roar
+TEX1 A snow yeti beats its chest with both fists.
+TEX2 A snow yeti sniffs the wind, then turns toward you.
+
+MNUMBER 9817
+NAME stalker
+ADJECTIVE 9803
+HUMAN
+*DESCRIPTION_START
+A lean undead hunter, its flesh frozen blue-black, with long icicles growing from its forearms like daggers. It moves without a sound across the snow.
+*DESCRIPTION_END
+ALIGNMENT -60
+BODY 300
+ATTACK1 220
+DEFENSE 170
+HIDESKILL 40
+MAGICWEAPON 1
+IMMUNITY 3 4
+IMMUNITY 5 0
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 8 2
+IMMUNITY 9 0
+RACE 22
+RESIST 50
+SPECUSE 25
+SPECBASE 10
+SPECDMG 20
+SPECDMGTYPE SLASH
+speed 2
+STRATEGY 550
+TREASURE 8
+WEAPON 279 -1 10
+TEXE A frozen stalker steps soundlessly in.
+TEXH A frozen stalker crouches, but the snow shows its outline.
+TEXM A frozen stalker stalks
+TEXX %s snaps an icicle off its forearm and drives it into %s!
+TEXD falls and does not move, and frost spreads slowly over it.
+
+; ── Monsters: the lairs (levels 40-50) ────────────────────────────────────────
+
+MNUMBER 9818
+NAME elemental
+ADJECTIVE 9805
+*DESCRIPTION_START
+A towering shape of molten rock, its surface crusting black and splitting open again to show the white-hot core. The air around it is too hot to breathe.
+*DESCRIPTION_END
+PART 0
+PART 1
+PART 5
+PART 6
+BODY 700
+ATTACK1 400
+DEFENSE 300
+ARMOR 40
+DISCORPORATE
+MAGICWEAPON 2
+IMMUNITY 0 0
+IMMUNITY 1 1
+IMMUNITY 3 0
+IMMUNITY 5 4
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 9 0
+RACE 21
+SPECUSE 20
+SPECBASE 20
+SPECDMG 40
+SPECDMGTYPE HEAT
+speed 3
+STRATEGY 550
+WEAPON 544 -1 10
+TEXE A magma elemental heaves itself in, the rock smoking beneath it.
+TEXG The floor splits, and a magma elemental rises out of the glowing crack!
+TEXM A magma elemental heaves itself
+TEXX %s swings a fist of molten rock at %s!
+TEXD slumps into a pool of cooling stone.
+TEX1 A magma elemental's crust splits with a sound like a boulder breaking.
+
+MNUMBER 9819
+NAME drake
+ADJECTIVE 9812
+ANIMAL
+PART 15
+PART 16
+PART 17
+*DESCRIPTION_START
+A long, sinuous dragon with copper-red scales and wide, ragged wings, smaller than the great wyrms of legend but quite big enough. Embers drift from its jaws, and the air shakes with heat where it flies. It guards the way up to the Ember Baron's lair.
+*DESCRIPTION_END
+BODY 850
+ATTACK1 420
+DEFENSE 330
+ARMOR 50
+MAGICWEAPON 1
+IMMUNITY 0 0
+IMMUNITY 3 0
+IMMUNITY 5 4
+RACE 31
+SKINADJ 125
+SKINITEM 9803 10 1500 0
+SPECUSE 20
+SPECBASE 30
+SPECDMG 50
+SPECDMGTYPE HEAT
+speed 2
+STRATEGY 550
+TREASURE 14
+WEAPON 768 -1 6
+WEAPON 280 -1 4
+TEXE An ember drake swoops in on a blast of hot wind.
+TEXG An ember drake drops out of the smoke with a shriek!
+TEXM An ember drake wheels away
+TEXX %s rears back and breathes a roaring torrent of fire at %s!
+TEXD shrieks and tumbles, its wings folding, and its fire goes out.
+TEX1 An ember drake circles overhead, trailing smoke.
+TEX2 An ember drake snaps its wings, sending embers whirling.
+
+MNUMBER 9820
+NAME captain
+ADJECTIVE 9813
+HUMAN
+*DESCRIPTION_START
+A big man in black plate, chased with copper flames, whose eyes burn red behind the slit of his helm. He is the Ember Baron's right hand, and his smoking broadsword has never once been sheathed.
+*DESCRIPTION_END
+ALIGNMENT -30
+BODY 1100
+ATTACK1 480
+DEFENSE 380
+ARMOR 50
+DISCORPORATE
+ETERNAL
+IMMUNITY 3 0
+IMMUNITY 5 4
+MANA 200
+SPELLSKILL 200
+SPELLUSE 15
+CASTLEVEL 30
+SPELL 102
+RESIST 100
+SPECUSE 25
+SPECBASE 25
+SPECDMG 40
+SPECDMGTYPE HEAT
+PVAL 9802 2
+speed 2
+STRATEGY 650
+WEAPON 9813 -1 10
+TEXE The flamebound captain strides in, his broadsword smoking.
+TEXG A pillar of fire roars up, and the flamebound captain steps out of it!
+TEXS The flamebound captain raises a gauntleted fist, and flames crawl over his armor.
+TEXL The flamebound captain clenches his fist
+TEXX The flamebound captain's broadsword bursts into roaring flame as %s brings it down on %s!
+TEXD sinks to one knee, and his armor crumbles into ash and glowing cinders.
+TEX1 The flamebound captain says, "No one sees the Baron without going through me."
+TEX2 The flamebound captain spins his broadsword, leaving a ring of smoke hanging in the air.
+
+MNUMBER 9821
+UNIQUE
+NAME Ember Baron
+HUMAN
+GENDER 0
+*DESCRIPTION_START
+A stout, red-faced man with a beard of flickering flame and hair that stands straight up like a bonfire. He wears a coat of red and gold, and an ember crown sits crooked on his head. He is very pleased with himself, and very, very hot.
+*DESCRIPTION_END
+ALIGNMENT -10
+BODY 2000
+ATTACK1 560
+DEFENSE 450
+ARMOR 60
+ETERNAL
+MAGICWEAPON 2
+IMMUNITY 0 0
+IMMUNITY 3 0
+IMMUNITY 5 4
+IMMUNITY 6 1
+MANA 600
+SPELLSKILL 300
+SPELLUSE 35
+CASTLEVEL 30
+NONDISRUPTABLE
+SPELL 118
+SPELL 133
+RESIST 250
+PVAL 9800 2
+speed 2
+STRATEGY 650
+TREASURE 25
+WEAPON 544 -1 10
+TEXE The Ember Baron struts in.
+TEXG With a roar of flame, the Ember Baron appears upon his throne!
+TEXS The Ember Baron rubs his hands together, and they burst into flame.
+TEXL The Ember Baron flings out a blazing hand
+TEXD staggers, and gasps, "Mother... will hear... about this!" Then he crumbles into a heap of glowing coals.
+TEX1 The Ember Baron sings, "Who stokes the forge and who browns the bread? Who keeps every hearth fire burning red? The Ember Baron! That's me!"
+TEX2 The Ember Baron sings, "Snow is a nuisance and ice is a bore! Give me a cinder and I'll give you some more!"
+TEX3 The Ember Baron sings, "Kindle the kindling and pile on the coal! A little more fire is good for the soul!"
+TEX4 The Ember Baron snaps, "My brother couldn't chill a glass of cider!"
+
+; Cold side lairs.
+MNUMBER 9822
+NAME elemental
+ADJECTIVE 9814
+*DESCRIPTION_START
+A towering shape of grinding blue ice, like a glacier that got up and walked. Cold pours off it in a white fog, and its fists are boulders of ice.
+*DESCRIPTION_END
+PART 0
+PART 1
+PART 5
+PART 6
+BODY 700
+ATTACK1 400
+DEFENSE 300
+ARMOR 40
+DISCORPORATE
+MAGICWEAPON 2
+IMMUNITY 0 0
+IMMUNITY 1 1
+IMMUNITY 3 4
+IMMUNITY 5 0
+IMMUNITY 6 0
+IMMUNITY 7 0
+IMMUNITY 9 0
+RACE 21
+SPECUSE 20
+SPECBASE 20
+SPECDMG 40
+SPECDMGTYPE COLD
+speed 3
+STRATEGY 550
+WEAPON 544 -1 10
+TEXE A glacial elemental grinds its way in.
+TEXG The ice floor heaves, and a glacial elemental rises out of it!
+TEXM A glacial elemental grinds away
+TEXX %s brings a fist of ice crashing down on %s!
+TEXD cracks from top to bottom and falls apart into blocks of ice.
+TEX1 A glacial elemental groans like a frozen river in spring.
+
+MNUMBER 9823
+NAME wyrm
+ADJECTIVE 9802
+ANIMAL
+PART 15
+PART 16
+PART 17
+*DESCRIPTION_START
+A long, pale dragon with scales of blue-white ice and wings like frozen sails. Its breath freezes the air into falling snow. It guards the way up to the Ice Baron's lair.
+*DESCRIPTION_END
+BODY 850
+ATTACK1 420
+DEFENSE 330
+ARMOR 50
+MAGICWEAPON 1
+IMMUNITY 0 0
+IMMUNITY 3 4
+IMMUNITY 5 0
+RACE 31
+SKINADJ 166
+SKINITEM 9804 10 1500 0
+SPECUSE 20
+SPECBASE 30
+SPECDMG 50
+SPECDMGTYPE COLD
+speed 2
+STRATEGY 550
+TREASURE 14
+WEAPON 768 -1 6
+WEAPON 280 -1 4
+TEXE A frost wyrm glides in on an icy wind.
+TEXG A frost wyrm dives out of the clouds with a piercing cry!
+TEXM A frost wyrm wheels away
+TEXX %s rears back and breathes a howling blast of frost at %s!
+TEXD shrieks and tumbles from the air, frost spreading over its scales.
+TEX1 A frost wyrm circles overhead, snow streaming from its wings.
+
+MNUMBER 9824
+NAME knight
+ADJECTIVE 9815
+HUMAN
+*DESCRIPTION_START
+A tall knight in white plate rimed with frost, a cloak of blowing snow at his back. He is the Ice Baron's right hand, and frost spreads from his frosty broadsword to anything it touches.
+*DESCRIPTION_END
+ALIGNMENT -30
+BODY 1100
+ATTACK1 480
+DEFENSE 380
+ARMOR 50
+DISCORPORATE
+ETERNAL
+IMMUNITY 3 4
+IMMUNITY 5 0
+MANA 200
+SPELLSKILL 200
+SPELLUSE 15
+CASTLEVEL 30
+SPELL 102
+RESIST 100
+SPECUSE 25
+SPECBASE 25
+SPECDMG 40
+SPECDMGTYPE COLD
+PVAL 9803 2
+speed 2
+STRATEGY 650
+WEAPON 9814 -1 10
+TEXE The blizzard knight strides in on a gust of snow.
+TEXG A whirlwind of snow spins up, and the blizzard knight steps out of it!
+TEXS The blizzard knight raises his hand, and frost spreads over his armor.
+TEXL The blizzard knight clenches his fist
+TEXX The blizzard knight's broadsword howls with winter cold as %s brings it down on %s!
+TEXD falls to his knees, and his armor collapses into a drift of snow.
+TEX1 The blizzard knight says, "The Baron is not receiving visitors."
+TEX2 The blizzard knight lowers his visor, and frost spreads across it.
+
+MNUMBER 9825
+UNIQUE
+NAME Ice Baron
+HUMAN
+GENDER 0
+*DESCRIPTION_START
+A tall, thin, blue-faced man with a long nose, a beard of icicles, and a cloak of sparkling white. A frozen crown sits squarely on his head. He looks down his nose at everything, and the frost on the floor spreads wherever he steps.
+*DESCRIPTION_END
+ALIGNMENT -10
+BODY 2000
+ATTACK1 560
+DEFENSE 450
+ARMOR 60
+ETERNAL
+MAGICWEAPON 2
+IMMUNITY 0 0
+IMMUNITY 3 4
+IMMUNITY 5 0
+IMMUNITY 6 1
+MANA 600
+SPELLSKILL 300
+SPELLUSE 35
+CASTLEVEL 30
+NONDISRUPTABLE
+SPELL 121
+SPELL 211
+RESIST 250
+PVAL 9801 2
+speed 2
+STRATEGY 650
+TREASURE 25
+WEAPON 544 -1 10
+TEXE The Ice Baron glides in.
+TEXG With a howl of wind, the Ice Baron appears upon his throne!
+TEXS The Ice Baron draws a long, cold breath through his nose.
+TEXL The Ice Baron points a long blue finger
+TEXD shivers, and whispers, "Mother... will hear... about this!" Then he shatters into a heap of snow.
+TEX1 The Ice Baron sings, "Who silvers the pond and who whitens the hill? Who paints every windowpane, frosty and still? The Ice Baron! That's me!"
+TEX2 The Ice Baron sings, "Heat is a bother and fire's a fuss! There's nothing so lovely as frost upon us!"
+TEX3 The Ice Baron sings, "Shiver and quiver and button your coat! Winter is coming, and I wrote the note!"
+TEX4 The Ice Baron sniffs, "My brother couldn't toast a crumpet."
+
+; The Feastmother (Feast Camp, 9800). Quest turn-ins: GIVE <item> TO FEASTMOTHER
+; (MACROs 9820-9839). CEVENT 9800 puts her back if she is ever missing.
+MNUMBER 9826
+UNIQUE
+NAME Feastmother
+HUMAN
+GENDER 1
+*DESCRIPTION_START
+A broad, rosy-cheeked old woman in a green and white gown embroidered with holly and snowflakes, her silver hair pinned up under a crown of evergreen. Her eyes are kind and very sharp. One sleeve is dusted with frost and the other singed. She is the mother of the Ember Baron and the Ice Baron, and she has had about enough of the pair of them.
+*DESCRIPTION_END
+BODY 5000
+ATTACK1 300
+DEFENSE 900
+ETERNAL
+IMMUNITY 0 0
+IMMUNITY 3 0
+IMMUNITY 5 0
+IMMUNITY 6 0
+RESIST 1000
+speed 1
+STRATEGY 150
+WEAPON 544 -1 10
+TEXG The fire in the hearth flares up, and the Feastmother is sitting beside it.
+TEX1 The Feastmother stirs a great iron pot and tastes the soup. "More pepper," she decides.
+TEX2 The Feastmother sighs, "Those two boys. Every single winter."
+TEX3 The Feastmother smiles at you. "There's cocoa by the fire, dear. And if you're looking for something to do, just ask me about a quest."
+TEX4 The Feastmother knits a scarf, half red and half white, with remarkable speed.
+IFPREVERB GIVE -1
+  CLEARVERB
+  CALL 9820
+ENDIF
+
+; ── Rooms: the Feast Camp ─────────────────────────────────────────────────────
+
+NUMBER 9800
+NAME Emberfrost Vale, the Feast Camp
+OUTDOOR_OTHER
+REGION 9800
+*DESCRIPTION_START
+A great bonfire roars at the heart of a ring of evergreen-draped tents, and long trestle tables groan under roast geese, plum puddings, cocoa pots and whole wheels of cheese. Snow falls gently here, and never quite reaches the ground. A swirling portal of snow and embers turns in the air beside the fire. To the west the sky glows red over a smoking mountain; to the east it is white with blowing snow over a mountain of ice. A path leads south toward the sounds of battle.
+*DESCRIPTION_END
+ITEM 0 9800 VAL2=206
+EXIT S 9801
+IFSAY QUEST
+  CALL 9812
+ENDIF
+IFSAY TASK
+  CALL 9812
+ENDIF
+IFSAY BROTHER
+  CALL 9813
+ENDIF
+IFSAY BARON
+  CALL 9813
+ENDIF
+IFSAY SONS
+  CALL 9813
+ENDIF
+IFSAY HELLO
+  ECHO ALL The Feastmother says, "Hello, dear! Welcome to Emberfrost. Warm yourself by the fire, and ask me about a quest if you'd like to be useful."
+ENDIF
+
+NUMBER 9801
+NAME Emberfrost Vale, Edge of the Feast Camp
+OUTDOOR_OTHER
+REGION 9800
+*DESCRIPTION_START
+A line of holly-hung stakes marks the edge of the Feastmother's camp. Neither army crosses it: the scorch marks and frozen footprints all stop a careful pace short. To the south, the Front stretches away, a ragged strip of half-melted snow and steaming ash where the two armies meet. The camp's warmth and the smell of roasting chestnuts lie to the north.
+*DESCRIPTION_END
+EXIT N 9800
+EXIT S 9810
+
+; ── Rooms: the Front (levels 1-10; copper and iron) ───────────────────────────
+
+NUMBER 9810
+NAME Emberfrost Vale, the Front
+PLAIN
+REGION 9801
+MONSTER_GROUP 9801
+*DESCRIPTION_START
+The battlefield begins here. To the west the snow is melted into black slush and the ground steams; to the east it is drifted deep and hard as stone. The line where they meet zigzags across the field, pushed back and forth by a hundred skirmishes. Broken spears and abandoned shields lie everywhere. The camp is north, and the Front runs on to the south.
+*DESCRIPTION_END
+EXIT N 9801
+EXIT S 9811
+
+NUMBER 9811
+NAME Emberfrost Vale, the Front
+PLAIN
+REGION 9801
+MONSTER_GROUP 9801
+*DESCRIPTION_START
+A trench runs along the middle of the Front, its western wall baked hard and its eastern wall glazed with ice. Both armies have used it, and neither has kept it. Steam rises wherever a snowball has struck a hot rock.
+*DESCRIPTION_END
+EXIT N 9810
+EXIT S 9812
+
+NUMBER 9812
+NAME Emberfrost Vale, the Front, by an outcrop
+PLAIN
+REGION 9801
+MONSTER_GROUP 9801
+MINEC
+*DESCRIPTION_START
+A low outcrop of rock juts from the battlefield, half scorched and half frozen, with veins of copper and iron showing in its broken face. A trail climbs west toward a red glow and drifting ash: Cinderreach, the Ember Baron's country. The Front continues north and south.
+*DESCRIPTION_END
+EXIT N 9811
+EXIT S 9813
+EXIT W 9820
+
+NUMBER 9813
+NAME Emberfrost Vale, the Front
+PLAIN
+REGION 9801
+MONSTER_GROUP 9801
+*DESCRIPTION_START
+Two siege engines face each other across the field here: a catapult loaded with a block of ice to the east, and one loaded with a smoldering boulder to the west. Both are broken. East, a path leads into blowing snow and pale pines: Rimeholt, the Ice Baron's country. The Front runs north and south.
+*DESCRIPTION_END
+EXIT N 9812
+EXIT S 9814
+EXIT E 9840
+
+NUMBER 9814
+NAME Emberfrost Vale, the Front, by a quarry
+PLAIN
+REGION 9801
+MONSTER_GROUP 9801
+MINEC
+*DESCRIPTION_START
+Somebody started a quarry here before the war, and the armies have been fighting over it ever since. The pit walls show copper and iron, and the floor is littered with picks dropped in a hurry. A path leads west toward Cinderreach. The Front runs north and south.
+*DESCRIPTION_END
+EXIT N 9813
+EXIT S 9815
+EXIT W 9823
+
+NUMBER 9815
+NAME Emberfrost Vale, the Front, southern end
+PLAIN
+REGION 9801
+MONSTER_GROUP 9801
+*DESCRIPTION_START
+The Front ends against a line of cliffs, one side blackened by fire and the other hung with icicles as long as lances. A trampled path leads east into Rimeholt. The battlefield stretches away to the north.
+*DESCRIPTION_END
+EXIT N 9814
+EXIT E 9843
+
+; ── Rooms: Cinderreach (levels 11-20; fiery steel and silver) ────────────────
+
+NUMBER 9820
+NAME Cinderreach, the Ash Road
+PLAIN
+REGION 9802
+MONSTER_GROUP 9802
+*DESCRIPTION_START
+A road of packed grey ash runs west from the Front between drifts of cinders. The air is warm and smoky, and flakes of ash fall like snow. Off to the south the ashfields stretch on, and to the west the ash grows deeper.
+*DESCRIPTION_END
+EXIT E 9812
+EXIT W 9821
+EXIT S 9823
+
+NUMBER 9821
+NAME Cinderreach, the Ember Thicket
+FOREST
+REGION 9802
+MONSTER_GROUP 9802
+*DESCRIPTION_START
+A thicket of black, leafless trees glows at every knot and twig, like a forest built of fireplace pokers. Among their roots, in pockets of warm ash, small red flowers bloom. The Ash Road runs east and west, and the ashfields lie south.
+*DESCRIPTION_END
+EXIT E 9820
+EXIT W 9822
+EXIT S 9824
+IFPREVERB FORAGE -1
+  CALL 9810
+ENDIF
+
+NUMBER 9822
+NAME Cinderreach, below Cinderhorn
+PLAIN
+REGION 9802
+MONSTER_GROUP 9802
+*DESCRIPTION_START
+The ash gives way to cracked black rock at the foot of Cinderhorn, the Ember Baron's mountain, which rises to the west with a plume of smoke at its peak. The Ash Road runs east, and the ashfields lie south.
+*DESCRIPTION_END
+EXIT E 9821
+EXIT S 9825
+EXIT W 9830
+
+NUMBER 9823
+NAME Cinderreach, the Ashfields
+PLAIN
+REGION 9802
+MONSTER_GROUP 9802
+MINEB
+*DESCRIPTION_START
+Low hills of ash and slag roll away under a red sky. Here and there the slag has split to show veins of steel-grey and silver ore, still warm from below. The Front lies east, the Ash Road north, and the ashfields go on to the west.
+*DESCRIPTION_END
+EXIT N 9820
+EXIT E 9814
+EXIT W 9824
+
+NUMBER 9824
+NAME Cinderreach, the Smoldering Meadow
+FOREST
+REGION 9802
+MONSTER_GROUP 9802
+*DESCRIPTION_START
+Warm ash has drifted into a hollow between the slag hills, and a strange meadow grows in it: blackened grass, smoking brush, and here and there a little glowing flower. The ashfields lie east and west, the Ember Thicket north.
+*DESCRIPTION_END
+EXIT N 9821
+EXIT E 9823
+EXIT W 9825
+IFPREVERB FORAGE -1
+  CALL 9810
+ENDIF
+
+NUMBER 9825
+NAME Cinderreach, the Slag Pits
+PLAIN
+REGION 9802
+MONSTER_GROUP 9802
+MINEB
+*DESCRIPTION_START
+Pits of cooling slag pock the ground, and between them old diggings show veins of fiery ore. The heat makes the air shimmer. Cinderhorn's lower slopes rise to the north, beyond the road, and the ashfields lie east.
+*DESCRIPTION_END
+EXIT N 9822
+EXIT E 9824
+
+; ── Rooms: Cinderhorn's slopes (levels 21-30; fiery gold and randar) ────────
+
+NUMBER 9830
+NAME Cinderhorn, the Foothills
+MOUNTAIN
+REGION 9804
+MONSTER_GROUP 9804
+*DESCRIPTION_START
+The black rock of Cinderhorn's foothills is warm underfoot, and steam hisses from cracks in it. The mountain rises steeply to the west, its peak lost in smoke. Cinderreach lies east.
+*DESCRIPTION_END
+EXIT E 9822
+EXIT W 9831
+
+NUMBER 9831
+NAME Cinderhorn, the Firebloom Terraces
+MOUNTAIN
+REGION 9804
+MONSTER_GROUP 9804
+*DESCRIPTION_START
+Rough terraces climb the mountainside, where old lava flows cooled in steps. Warm ash has gathered on them, and red flowers glow among the rocks. A trail climbs northwest; the foothills lie east.
+*DESCRIPTION_END
+EXIT E 9830
+EXIT NW 9832
+IFPREVERB FORAGE -1
+  CALL 9810
+ENDIF
+
+NUMBER 9832
+NAME Cinderhorn, the Golden Seam
+MOUNTAIN
+REGION 9804
+MONSTER_GROUP 9804
+MINEA
+*DESCRIPTION_START
+A wide shelf on the mountainside is scarred by old diggings, where a seam of gold and dark randar ore runs through the black rock. The rock here is hot enough to warm your boots. The trail climbs up a steep chimney in the rock, and descends southeast.
+*DESCRIPTION_END
+EXIT SE 9831
+EXIT U 9833
+
+NUMBER 9833
+NAME Cinderhorn, the Smoking Ridge
+MOUNTAIN
+REGION 9804
+MONSTER_GROUP 9804
+*DESCRIPTION_START
+A narrow ridge runs north along the mountain's flank. Smoke pours up from vents on either side, and through it you catch glimpses of the whole Vale spread out below. Hardy red flowers cling to the warm rock. A chimney leads down, and the ridge continues north.
+*DESCRIPTION_END
+EXIT D 9832
+EXIT N 9834
+IFPREVERB FORAGE -1
+  CALL 9810
+ENDIF
+
+NUMBER 9834
+NAME Cinderhorn, the High Ledge
+MOUNTAIN
+REGION 9804
+MONSTER_GROUP 9804
+MINEA
+*DESCRIPTION_START
+The trail ends on a high ledge veined with gold and randar. Above it, the last of Cinderhorn rises as a sheer black cliff, too hot to touch and too smooth to climb. High up in it, the mouth of a cave glows red: the Ember Baron's lair. Only something with wings could reach it. The ridge lies south.
+*DESCRIPTION_END
+EXIT S 9833
+EXIT ABOVE 9835
+
+NUMBER 9835
+NAME The Skies above Cinderhorn
+AERIAL
+REGION 9804
+MONSTER_GROUP 9808
+*DESCRIPTION_START
+You hang in hot, smoky air high above the High Ledge, buffeted by updrafts from the vents below. The black cliff face rises beside you, and to the west the mouth of the Ember Baron's lair glows like an open furnace.
+*DESCRIPTION_END
+EXIT BELOW 9834
+EXIT W 9836
+
+NUMBER 9836
+NAME Cinderhorn, the Mouth of the Lair
+CAVE
+FIXED_LIGHT
+REGION 9806
+MONSTER_GROUP 9806
+MINEA
+*DESCRIPTION_START
+The cave mouth opens onto empty air to the east, hundreds of feet above the ledge. Inside, the walls glow a dull red, and bright threads of elkyri glitter in the rock. The heat is tremendous. A passage leads north, deeper into the mountain, toward the sound of somebody singing.
+*DESCRIPTION_END
+EXIT E 9835
+EXIT N 9837
+
+NUMBER 9837
+NAME Cinderhorn, the Ember Throne
+CAVE
+FIXED_LIGHT
+REGION 9806
+*DESCRIPTION_START
+A great hall carved out of the mountain's heart, lit by a river of lava that runs through a channel in the floor. Braziers blaze along every wall. At the far end stands a throne of black iron, its back shaped like a sunburst, and above it hangs a banner showing a flame that is very much bigger than a snowflake. The lair's mouth is south.
+*DESCRIPTION_END
+EXIT S 9836
+IFENTRY
+  IFVAR PVAL9800 = 1
+    ECHO PLAYER The Ember Baron spreads his arms. "Visitors! Come in, come in, you're letting the heat out!"
+  ENDIF
+ENDIF
+
+; ── Rooms: Rimeholt (levels 11-20; icy steel and silver) ─────────────────────
+
+NUMBER 9840
+NAME Rimeholt, the Frozen Road
+PLAIN
+REGION 9803
+MONSTER_GROUP 9803
+*DESCRIPTION_START
+A road of packed snow, smooth as glass, runs east from the Front between banks of drifted white. The wind bites, and every breath stings. The snowfields stretch away to the south, and to the east the road winds on.
+*DESCRIPTION_END
+EXIT W 9813
+EXIT E 9841
+EXIT S 9843
+
+NUMBER 9841
+NAME Rimeholt, the Glass Pines
+FOREST
+REGION 9803
+MONSTER_GROUP 9803
+*DESCRIPTION_START
+A stand of pines so thickly coated in ice that they look like glass, and chime against each other in the wind. Between their roots, pale frost-rimmed lilies grow up through the snow. The road runs east and west, and the snowfields lie south.
+*DESCRIPTION_END
+EXIT W 9840
+EXIT E 9842
+EXIT S 9844
+IFPREVERB FORAGE -1
+  CALL 9811
+ENDIF
+
+NUMBER 9842
+NAME Rimeholt, below Rimespire
+PLAIN
+REGION 9803
+MONSTER_GROUP 9803
+*DESCRIPTION_START
+The road ends at the foot of Rimespire, the Ice Baron's mountain, a white needle of ice and rock rising to the east with a banner of blowing snow at its peak. The road runs back west, and the snowfields lie south.
+*DESCRIPTION_END
+EXIT W 9841
+EXIT S 9845
+EXIT E 9850
+
+NUMBER 9843
+NAME Rimeholt, the Snowfields
+PLAIN
+REGION 9803
+MONSTER_GROUP 9803
+MINEB
+*DESCRIPTION_START
+Wide snowfields roll away under a white sky. Wind has scoured the snow off a few rocky knolls, and silvery veins of ore show in the frozen stone. The Front lies west, the road north, and the snowfields go on to the east.
+*DESCRIPTION_END
+EXIT N 9840
+EXIT W 9815
+EXIT E 9844
+
+NUMBER 9844
+NAME Rimeholt, the Frost Garden
+FOREST
+REGION 9803
+MONSTER_GROUP 9803
+*DESCRIPTION_START
+In a sheltered hollow, the frost has grown into strange shapes like ferns and bushes, all made of ice. Real plants grow among them: low blue heather and, here and there, a pale lily rimmed with frost. The snowfields lie east and west, the Glass Pines north.
+*DESCRIPTION_END
+EXIT N 9841
+EXIT W 9843
+EXIT E 9845
+IFPREVERB FORAGE -1
+  CALL 9811
+ENDIF
+
+NUMBER 9845
+NAME Rimeholt, the Ice Quarry
+PLAIN
+REGION 9803
+MONSTER_GROUP 9803
+MINEB
+*DESCRIPTION_START
+Someone has cut deep into a frozen hillside here, and the walls of the quarry show bands of icy ore between layers of blue ice. Rimespire's lower slopes rise to the north beyond the road, and the snowfields lie west.
+*DESCRIPTION_END
+EXIT N 9842
+EXIT W 9844
+
+; ── Rooms: Rimespire's slopes (levels 21-30; icy gold and randar) ───────────
+
+NUMBER 9850
+NAME Rimespire, the Foothills
+MOUNTAIN
+REGION 9805
+MONSTER_GROUP 9805
+*DESCRIPTION_START
+Rimespire's foothills are buried in snow to the knee, and icicles hang from every rock. The mountain climbs steeply to the east, its white peak lost in blowing snow. Rimeholt lies west.
+*DESCRIPTION_END
+EXIT W 9842
+EXIT E 9851
+
+NUMBER 9851
+NAME Rimespire, the Lily Terraces
+MOUNTAIN
+REGION 9805
+MONSTER_GROUP 9805
+*DESCRIPTION_START
+Shelves of ice step up the mountainside like a giant's staircase. Frost-rimmed lilies grow in the cracks, somehow, in spite of the cold. A trail climbs northeast; the foothills lie west.
+*DESCRIPTION_END
+EXIT W 9850
+EXIT NE 9852
+IFPREVERB FORAGE -1
+  CALL 9811
+ENDIF
+
+NUMBER 9852
+NAME Rimespire, the Frozen Seam
+MOUNTAIN
+REGION 9805
+MONSTER_GROUP 9805
+MINEA
+*DESCRIPTION_START
+A shelf on the mountainside where a seam of gold and dark randar ore shows through clear ice, like coins at the bottom of a frozen pond. The trail climbs up a steep chute of ice, and descends southwest.
+*DESCRIPTION_END
+EXIT SW 9851
+EXIT U 9853
+
+NUMBER 9853
+NAME Rimespire, the Windy Ridge
+MOUNTAIN
+REGION 9805
+MONSTER_GROUP 9805
+*DESCRIPTION_START
+A knife-edged ridge runs north along the mountain's flank, scoured by a wind that never stops. Far below, the whole Vale is laid out, white on one side and red on the other. Frosty lilies huddle in the lee of the rocks. A chute leads down, and the ridge continues north.
+*DESCRIPTION_END
+EXIT D 9852
+EXIT N 9854
+IFPREVERB FORAGE -1
+  CALL 9811
+ENDIF
+
+NUMBER 9854
+NAME Rimespire, the High Ledge
+MOUNTAIN
+REGION 9805
+MONSTER_GROUP 9805
+MINEA
+*DESCRIPTION_START
+The trail ends on a high ledge veined with gold and randar. Above it, the last of Rimespire rises as a sheer wall of blue ice, too smooth and too cold to climb. High up in it, the mouth of a cave glints white: the Ice Baron's lair. Only something with wings could reach it. The ridge lies south.
+*DESCRIPTION_END
+EXIT S 9853
+EXIT ABOVE 9855
+
+NUMBER 9855
+NAME The Skies above Rimespire
+AERIAL
+REGION 9805
+MONSTER_GROUP 9809
+*DESCRIPTION_START
+You hang in the bitter wind high above the High Ledge, snow whipping past you. The ice wall rises beside you, and to the east the mouth of the Ice Baron's lair gleams like a frozen eye.
+*DESCRIPTION_END
+EXIT BELOW 9854
+EXIT E 9856
+
+NUMBER 9856
+NAME Rimespire, the Mouth of the Lair
+CAVE
+FIXED_LIGHT
+REGION 9807
+MONSTER_GROUP 9807
+MINEA
+*DESCRIPTION_START
+The cave mouth opens onto empty air to the west, hundreds of feet above the ledge. Inside, the walls are clear blue ice lit from within, and bright threads of elkyri glitter in the rock behind them. The cold is ferocious. A passage leads north, deeper into the mountain, toward the sound of somebody singing.
+*DESCRIPTION_END
+EXIT W 9855
+EXIT N 9857
+
+NUMBER 9857
+NAME Rimespire, the Frozen Throne
+CAVE
+FIXED_LIGHT
+REGION 9807
+*DESCRIPTION_START
+A vast hall of ice, its pillars carved like icicles and its ceiling lost in glittering frost. A frozen waterfall fills one wall. At the far end stands a throne of solid ice, its back shaped like a snowflake, and above it hangs a banner showing a snowflake that is very much bigger than a flame. The lair's mouth is south.
+*DESCRIPTION_END
+EXIT S 9856
+IFENTRY
+  IFVAR PVAL9801 = 1
+    ECHO PLAYER The Ice Baron looks down his nose at you. "Close the door behind you. Were you raised in a furnace?"
+  ENDIF
+ENDIF
+
+; ── Macros ────────────────────────────────────────────────────────────────────
+
+; MACRO 9800: CONCENTRATE on the feast tree (FEASTITEMS.SCR item 9660) opens
+; the portal (room item 97) beside it for 15 minutes (CEVENT 9800).
+MACRO 9800
+IFVAR EFCLOSED = 1
+  ECHO PLAYER You concentrate on the feast tree. You smell pine needles and cold air, and nothing else happens.
+ELSE
+  EQUAL ROUNDTIME 3
+  IFITEM 97
+    ECHO PLAYER You concentrate on the feast tree, and the swirling portal beside it brightens. It is already open.
+    EQUAL EFPORTAL 0
+  ELSE
+    ECHO PLAYER You concentrate on the feast tree. Its lights brighten, the scent of pine and woodsmoke fills the air, and snowflakes and embers begin to swirl around it, faster and faster, until they form a ring of light as tall as a door!
+    ECHO OTHERS %N concentrates on the feast tree. Its lights brighten, and snowflakes and embers begin to swirl around it, faster and faster, until they form a ring of light as tall as a door!
+    NEWITEM 97 9800 VAL2=9800
+    EXTEND 97 beside the feast tree
+    EQUAL EFPORTAL 0
+  ENDIF
+ENDIF
+
+; MACRO 9810 / 9811: IFPREVERB FORAGE in the heat / cold forage rooms. With
+; Wood Lore, a (5 + Wood Lore)% chance of the side's own flower instead of the
+; terrain's usual finds; otherwise the normal FORAGE goes ahead.
+MACRO 9810
+IFVAR ROUNDTIME = 0
+  IFVAR SKILL18 > 0
+    RANDOM DUMMY1 1 100
+    EQUAL DUMMY2 SKILL18
+    ADD DUMMY2 5
+    IFVAR DUMMY1 <= DUMMY2
+      CLEARVERB
+      EQUAL ROUNDTIME 10
+      NEWITEM -1 9809
+      ECHO PLAYER You search the warm ash and find an emberbloom!
+      ECHO PLAYER [Round: 10 sec]
+      ECHO OTHERS %N forages in the area.
+    ENDIF
+  ENDIF
+ENDIF
+MACRO 9811
+IFVAR ROUNDTIME = 0
+  IFVAR SKILL18 > 0
+    RANDOM DUMMY1 1 100
+    EQUAL DUMMY2 SKILL18
+    ADD DUMMY2 5
+    IFVAR DUMMY1 <= DUMMY2
+      CLEARVERB
+      EQUAL ROUNDTIME 10
+      NEWITEM -1 9810
+      ECHO PLAYER You search the snow and find a rimefrost lily!
+      ECHO PLAYER [Round: 10 sec]
+      ECHO OTHERS %N forages in the area.
+    ENDIF
+  ENDIF
+ENDIF
+
+; MACRO 9812: the Feastmother's list of quests (SAY QUEST / TASK).
+MACRO 9812
+ECHO PLAYER The Feastmother counts on her fingers. "My boys are at it again, and I need help putting things right. Each of these, once a Midwinter:
+ECHO PLAYER   A fire lizard scale and an ice newt skin, from the Front. Easy work for a youngster.
+ECHO PLAYER   A cinder hound fang from Cinderreach and a winter worg pelt from Rimeholt.
+ECHO PLAYER   An ash troll hide and a snow-white yeti pelt, from the slopes of the two mountains.
+ECHO PLAYER   A fiery drake hide and an icy wyrm hide. Those beasts guard my sons' doors, and you'll need wings to find them.
+ECHO PLAYER   An emberbloom and a rimefrost lily, for my table. They grow on the mountains and in Cinderreach and Rimeholt, if you know how to forage.
+ECHO PLAYER   A lump of fiery ore and one of icy ore, so I know you've seen both sides of this valley.
+ECHO PLAYER   And if you're very brave, my boys' crowns: the ember crown and the frozen crown. Show them to me and I'll give them right back.
+ECHO PLAYER Just give me each thing as you find it, dear."
+ECHO OTHERS The Feastmother counts off a list of chores on her fingers for %N.
+
+; MACRO 9813: the Feastmother on her sons.
+MACRO 9813
+ECHO ALL The Feastmother sighs. "My boys, the Ember Baron and the Ice Baron. Every Midwinter they quarrel over who should rule the weather, and every Midwinter they drag their armies out to fight about it. The Ember Baron lives at the top of Cinderhorn, to the west, and the Ice Baron at the top of Rimespire, to the east. Neither of them will come down to dinner. If someone were to knock some sense into them and bring me their crowns, I'd be very grateful."
+
+; (MACROs 9821-9827 below check each quest pair after a half is handed in.)
+
+; MACRO 9820: the Feastmother's GIVE handler. DUMMY8 is the feast year: change
+; 2026 to the new year each December, or no one can do the quests again.
+MACRO 9820
+EQUAL DUMMY8 2026
+EQUAL DUMMY1 0
+IFVAR ARCHNUM = 9805
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9801 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9811 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9811 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9821
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9806
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9801 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9821 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9821 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9821
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9807
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9802 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9812 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9812 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9822
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9808
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9802 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9822 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9822 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9822
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9801
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9803 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9813 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9813 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9823
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9802
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9803 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9823 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9823 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9823
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9803
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9804 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9814 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9814 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9824
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9804
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9804 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9824 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9824 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9824
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9809
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9805 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9815 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9815 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9825
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9810
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9805 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9825 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9825 DUMMY8
+      REMOVEITEM -1
+      CALL 9832
+      CALL 9825
+    ENDIF
+  ENDIF
+ENDIF
+; Ore (1369): fiery (ADJ1 125) and icy (ADJ1 166), any metal.
+IFVAR ARCHNUM = 1369
+  IFVAR ITEMADJ1 = 125
+    EQUAL DUMMY1 1
+    IFVAR INTNUM9806 = DUMMY8
+      CALL 9830
+    ELSE
+      IFVAR INTNUM9816 = DUMMY8
+        CALL 9831
+      ELSE
+        EQUAL INTNUM9816 DUMMY8
+        REMOVEITEM -1
+        CALL 9832
+        CALL 9826
+      ENDIF
+    ENDIF
+  ENDIF
+  IFVAR ITEMADJ1 = 166
+    EQUAL DUMMY1 1
+    IFVAR INTNUM9806 = DUMMY8
+      CALL 9830
+    ELSE
+      IFVAR INTNUM9826 = DUMMY8
+        CALL 9831
+      ELSE
+        EQUAL INTNUM9826 DUMMY8
+        REMOVEITEM -1
+        CALL 9832
+        CALL 9826
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+; The crowns are looked at and handed back.
+IFVAR ARCHNUM = 9811
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9807 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9817 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9817 DUMMY8
+      CALL 9833
+      CALL 9827
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR ARCHNUM = 9812
+  EQUAL DUMMY1 1
+  IFVAR INTNUM9807 = DUMMY8
+    CALL 9830
+  ELSE
+    IFVAR INTNUM9827 = DUMMY8
+      CALL 9831
+    ELSE
+      EQUAL INTNUM9827 DUMMY8
+      CALL 9833
+      CALL 9827
+    ENDIF
+  ENDIF
+ENDIF
+IFVAR DUMMY1 = 0
+  ECHO PLAYER The Feastmother looks at %a and smiles kindly. "That's lovely, dear, but it isn't anything I need. Ask me about a quest if you'd like to help."
+  ECHO OTHERS %N offers the Feastmother %a, and she politely declines.
+ENDIF
+
+; MACROs 9821-9827: has the character handed in both halves this year?
+; INTNUM981x = heat half, INTNUM982x = cold half, INTNUM980x = quest done.
+MACRO 9821
+IFVAR INTNUM9811 = DUMMY8
+  IFVAR INTNUM9821 = DUMMY8
+    EQUAL INTNUM9801 DUMMY8
+    ECHO ALL The Feastmother beams. "A lizard scale and a newt skin! You'll make a fine warrior yet."
+    ADDEXP 2500
+  ELSE
+    ECHO PLAYER The Feastmother says, "Now an ice newt skin, dear, from the Front."
+  ENDIF
+ELSE
+  ECHO PLAYER The Feastmother says, "Now a fire lizard scale, dear, from the Front."
+ENDIF
+MACRO 9822
+IFVAR INTNUM9812 = DUMMY8
+  IFVAR INTNUM9822 = DUMMY8
+    EQUAL INTNUM9802 DUMMY8
+    ECHO ALL The Feastmother beams. "A hound's fang and a worg's pelt! That's two fewer beasts snapping at my guests."
+    ADDEXP 15000
+  ELSE
+    ECHO PLAYER The Feastmother says, "Now a winter worg pelt, dear, from Rimeholt."
+  ENDIF
+ELSE
+  ECHO PLAYER The Feastmother says, "Now a cinder hound fang, dear, from Cinderreach."
+ENDIF
+MACRO 9823
+IFVAR INTNUM9813 = DUMMY8
+  IFVAR INTNUM9823 = DUMMY8
+    EQUAL INTNUM9803 DUMMY8
+    ECHO ALL The Feastmother beams. "A troll hide and a yeti pelt! Those will make a lovely pair of rugs."
+    ADDEXP 40000
+  ELSE
+    ECHO PLAYER The Feastmother says, "Now a snow-white yeti pelt, dear, from Rimespire."
+  ENDIF
+ELSE
+  ECHO PLAYER The Feastmother says, "Now an ash troll hide, dear, from Cinderhorn."
+ENDIF
+MACRO 9824
+IFVAR INTNUM9814 = DUMMY8
+  IFVAR INTNUM9824 = DUMMY8
+    EQUAL INTNUM9804 DUMMY8
+    ECHO ALL The Feastmother beams. "A drake and a wyrm! My, my. Perhaps now those boys will listen."
+    ADDEXP 100000
+  ELSE
+    ECHO PLAYER The Feastmother says, "Now an icy wyrm hide, dear. The wyrm flies above Rimespire."
+  ENDIF
+ELSE
+  ECHO PLAYER The Feastmother says, "Now a fiery drake hide, dear. The drake flies above Cinderhorn."
+ENDIF
+MACRO 9825
+IFVAR INTNUM9815 = DUMMY8
+  IFVAR INTNUM9825 = DUMMY8
+    EQUAL INTNUM9805 DUMMY8
+    ECHO ALL The Feastmother tucks the flowers into her hair. "An emberbloom and a rimefrost lily, side by side. If only my boys got along as well."
+    EQUAL DUMMY3 LEV
+    MUL DUMMY3 250
+    ADDEXP DUMMY3
+  ELSE
+    ECHO PLAYER The Feastmother says, "Now a rimefrost lily, dear. They grow in the snow on the cold side."
+  ENDIF
+ELSE
+  ECHO PLAYER The Feastmother says, "Now an emberbloom, dear. They grow in the ash on the hot side."
+ENDIF
+MACRO 9826
+IFVAR INTNUM9816 = DUMMY8
+  IFVAR INTNUM9826 = DUMMY8
+    EQUAL INTNUM9806 DUMMY8
+    ECHO ALL The Feastmother weighs the two lumps of ore in her hands. "Fire and ice. You've seen both sides of this valley now."
+    EQUAL DUMMY3 LEV
+    MUL DUMMY3 250
+    ADDEXP DUMMY3
+  ELSE
+    ECHO PLAYER The Feastmother says, "Now some icy ore, dear, from the cold side."
+  ENDIF
+ELSE
+  ECHO PLAYER The Feastmother says, "Now some fiery ore, dear, from the hot side."
+ENDIF
+MACRO 9827
+IFVAR INTNUM9817 = DUMMY8
+  IFVAR INTNUM9827 = DUMMY8
+    EQUAL INTNUM9807 DUMMY8
+    ECHO ALL The Feastmother looks at both crowns, and her eyes fill with tears. "Both my boys, humbled in one Midwinter. Perhaps they'll come to dinner now." She hugs you tightly, and you smell cinnamon and woodsmoke.
+    ADDEXP 150000
+  ELSE
+    ECHO PLAYER The Feastmother says, "And now the other one, dear. My younger boy wears a frozen crown."
+  ENDIF
+ELSE
+  ECHO PLAYER The Feastmother says, "And now the other one, dear. My elder boy wears an ember crown."
+ENDIF
+
+; MACROs 9830-9833: the Feastmother's replies.
+MACRO 9830
+ECHO PLAYER The Feastmother pats your hand. "You've already done that for me this Midwinter, dear. Keep it."
+MACRO 9831
+ECHO PLAYER The Feastmother says, "You've already brought me one of those, dear."
+MACRO 9832
+ECHO PLAYER The Feastmother takes %a from you. "Thank you, dear!"
+ECHO OTHERS %N gives the Feastmother %a.
+MACRO 9833
+ECHO PLAYER The Feastmother turns %a over in her hands, shakes her head, and gives it back to you. "Keep it, dear. He'll want it back, and it will do him good to ask."
+ECHO OTHERS %N shows the Feastmother %a. She looks it over and hands it back.
+
+; ── Cyclic events (keep these last) ───────────────────────────────────────────
+
+; CEVENT 9800 (every minute): the portal in Bazaar Center closes after 15
+; minutes, or when the feast tree is taken away; the Feastmother is put back
+; in the camp if she is missing.
+CEVENT 9800 20 206
+AFFECT 206
+IFITEM 97
+  ADD EFPORTAL 1
+  IFVAR EFPORTAL > 14
+    ECHO ALL The swirling portal beside the feast tree shrinks to a single snowflake and winks out.
+    REMOVEITEM 97
+    EQUAL EFPORTAL 0
+  ENDIF
+  IFNOITEM 96
+    ECHO ALL The swirling portal shrinks to a single snowflake and winks out.
+    REMOVEITEM 97
+    EQUAL EFPORTAL 0
+  ENDIF
+ENDIF
+AFFECT 9800
+IFVAR MONINROOM = 0
+  GENMON 9826
+ENDIF
+
+; CEVENT 9801 (every 15 seconds): the Ember Baron (PVAL9800: 0 not yet here,
+; 1 alive, 2 just killed, 3 dead). On his death his crown drops and his
+; spirits go out; he returns 30 minutes later. While players are in the
+; throne room he summons fire spirits and sings.
+CEVENT 9801 5 9837
+AFFECT 9837
+IFVAR PVAL9800 = 2
+  ZAPMON
+  ECHO ALL The fire spirits gutter out one by one, and the Baron's coals crumble to ash. Something gleams among them: an ember crown!
+  NEWITEM 20 9811 VAL2=10 VAL3=136
+  EQUAL PVAL9800 3
+  EQUAL EBTIMER 0
+ENDIF
+IFVAR PVAL9800 = 3
+  ADD EBTIMER 1
+  IFVAR EBTIMER > 119
+    EQUAL PVAL9800 0
+  ENDIF
+ENDIF
+IFVAR PVAL9800 < 2
+  IFVAR MONINROOM = 0
+    GENMON 9821
+    EQUAL PVAL9800 1
+  ENDIF
+ENDIF
+IFVAR PVAL9800 = 1
+  IFVAR PLRSINROOM > 0
+    RANDOM EFRND 1 12
+    IFVAR EFRND < 4
+      IFVAR MONINROOM < 4
+        ECHO ALL The Ember Baron snaps his fingers, and a fire spirit leaps out of a brazier!
+        GENMON 9800
+      ENDIF
+    ENDIF
+    IFVAR EFRND = 12
+      ECHO ALL The Ember Baron throws back his head and sings, "I'm the lord of the furnace, the king of the coal! I'm the warmth in your porridge, the glow in your bowl! When the snow piles up and the frost bites your toes, it's the Ember Baron who keeps you from froze! ...Frozen. It's the Ember Baron!"
+    ENDIF
+  ENDIF
+ENDIF
+
+; CEVENT 9802 (every 15 seconds): the Ice Baron, as 9801 (PVAL9801).
+CEVENT 9802 5 9857
+AFFECT 9857
+IFVAR PVAL9801 = 2
+  ZAPMON
+  ECHO ALL The frost sprites shatter one by one, and the Baron's snow blows away. Something gleams where it lay: a frozen crown!
+  NEWITEM 20 9812 VAL2=10 VAL3=137
+  EQUAL PVAL9801 3
+  EQUAL IBTIMER 0
+ENDIF
+IFVAR PVAL9801 = 3
+  ADD IBTIMER 1
+  IFVAR IBTIMER > 119
+    EQUAL PVAL9801 0
+  ENDIF
+ENDIF
+IFVAR PVAL9801 < 2
+  IFVAR MONINROOM = 0
+    GENMON 9825
+    EQUAL PVAL9801 1
+  ENDIF
+ENDIF
+IFVAR PVAL9801 = 1
+  IFVAR PLRSINROOM > 0
+    RANDOM EFRND 1 12
+    IFVAR EFRND < 4
+      IFVAR MONINROOM < 4
+        ECHO ALL The Ice Baron flicks his fingers, and a frost sprite spins out of a snowflake!
+        GENMON 9803
+      ENDIF
+    ENDIF
+    IFVAR EFRND = 12
+      ECHO ALL The Ice Baron clasps his hands and sings, "I'm the lord of the snowdrift, the king of the cold! I'm the sparkle on rooftops, the silver, the gold! When the fire burns down and the hearth's gone to grey, it's the Ice Baron, darling, who's here, and will stay!"
+    ENDIF
+  ENDIF
+ENDIF
+
+; CEVENT 9803 (every 15 seconds): the flamebound captain at the lair mouth
+; (PVAL9802 as above; FCLIVE is 0 after a restart, so he is put back). On his
+; death his smoking broadsword drops (+8, 30% heat flare); he returns 20
+; minutes later.
+CEVENT 9803 5 9836
+AFFECT 9836
+IFVAR PVAL9802 = 2
+  ECHO ALL A smoking broadsword clatters to the floor among the cinders.
+  NEWITEM 21 9813 VAL2=8 VAL3=10
+  EQUAL PVAL9802 3
+  EQUAL FCTIMER 0
+ENDIF
+IFVAR PVAL9802 = 3
+  ADD FCTIMER 1
+  IFVAR FCTIMER > 79
+    EQUAL PVAL9802 0
+    EQUAL FCLIVE 0
+  ENDIF
+ENDIF
+IFVAR PVAL9802 < 2
+  IFVAR FCLIVE = 0
+    GENMON 9820
+    EQUAL FCLIVE 1
+    EQUAL PVAL9802 1
+  ENDIF
+ENDIF
+
+; CEVENT 9804 (every 15 seconds): the blizzard knight, as 9803 (PVAL9803,
+; BKLIVE); his frosty broadsword has a 30% cold flare.
+CEVENT 9804 5 9856
+AFFECT 9856
+IFVAR PVAL9803 = 2
+  ECHO ALL A frosty broadsword clatters to the ice among the snow.
+  NEWITEM 21 9814 VAL2=8 VAL3=11
+  EQUAL PVAL9803 3
+  EQUAL BKTIMER 0
+ENDIF
+IFVAR PVAL9803 = 3
+  ADD BKTIMER 1
+  IFVAR BKTIMER > 79
+    EQUAL PVAL9803 0
+    EQUAL BKLIVE 0
+  ENDIF
+ENDIF
+IFVAR PVAL9803 < 2
+  IFVAR BKLIVE = 0
+    GENMON 9824
+    EQUAL BKLIVE 1
+    EQUAL PVAL9803 1
+  ENDIF
+ENDIF
+
+; CEVENT 9805 (every ~90 seconds): the war goes on along the Front.
+CEVENT 9805 30 9810
+RANDOM EFRND 1 8
+IFVAR EFRND = 1
+  AFFECT 9810
+  ECHO ALL A fire spirit and a frost sprite collide overhead in a burst of steam, and both tumble away squabbling.
+ENDIF
+IFVAR EFRND = 2
+  AFFECT 9811
+  ECHO ALL Far to the west a war-horn blares, and from the east an answering horn sounds, high and cold.
+ENDIF
+IFVAR EFRND = 3
+  AFFECT 9812
+  ECHO ALL A rank of smoldering skeletons charges a line of frozen corpses across the field. There is a great hiss of steam, and when it clears, neither side has moved an inch.
+ENDIF
+IFVAR EFRND = 4
+  AFFECT 9813
+  ECHO ALL A flaming boulder and a block of ice pass each other high overhead, going opposite ways.
+ENDIF
+IFVAR EFRND = 5
+  AFFECT 9814
+  ECHO ALL A fire lizard and an ice newt meet nose to nose in the quarry, hiss at each other, and back away.
+ENDIF
+IFVAR EFRND = 6
+  AFFECT 9815
+  ECHO ALL An icicle as long as a lance breaks from the cliffs and shatters on a smoking rock.
+ENDIF
+IFVAR EFRND = 7
+  AFFECT 9811
+  ECHO ALL A frost sprite pelts a fire spirit with snowballs. The fire spirit melts every one, and looks smug about it.
+ENDIF
+IFVAR EFRND = 8
+  AFFECT 9810
+  ECHO ALL The smell of roasting chestnuts drifts down from the Feast Camp, and for a moment both armies stop to sniff the air.
+ENDIF

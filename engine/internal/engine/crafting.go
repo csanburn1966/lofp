@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -213,6 +214,42 @@ func gemXPBase(gemName string) int {
 
 // roomMineGrade returns the room's ore grade ("A", "B" or "C") from its
 // MINEA/MINEB/MINEC modifier, or "" if the room can't be mined.
+// regionMineMetals returns a region's MINE_METALS list ("" if none):
+// REGIONDEF <n> MINE_METALS copper:60 iron:40 makes MINE in its rooms give only
+// those metals, at the given weights (a bare name weighs 1). It replaces the
+// grade's usual metal table; the grade still sets purity and gem chances, and
+// MINE_ADJ still makes half the finds elemental. New for EMBERFROST.SCR, whose
+// battlefield tiers each give their own metals.
+func regionMineMetals(region *gameworld.Region) string {
+	if region == nil {
+		return ""
+	}
+	return strings.TrimSpace(region.Properties["MINE_METALS"])
+}
+
+type mineMetal struct {
+	name   string
+	weight int
+}
+
+// parseMineMetals parses a MINE_METALS list: names, each optionally ":weight".
+func parseMineMetals(list string) []mineMetal {
+	var out []mineMetal
+	for _, f := range strings.Fields(list) {
+		name, w := f, 1
+		if i := strings.IndexByte(f, ':'); i >= 0 {
+			name = f[:i]
+			if n, err := strconv.Atoi(f[i+1:]); err == nil && n > 0 {
+				w = n
+			}
+		}
+		if name = strings.ToLower(name); name != "" {
+			out = append(out, mineMetal{name, w})
+		}
+	}
+	return out
+}
+
 func roomMineGrade(room *gameworld.Room) string {
 	switch {
 	case containsModifier(room.Modifiers, "MINEA"):
@@ -535,6 +572,16 @@ func (e *GameEngine) doMineReal(ctx context.Context, player *Player, args []stri
 	}
 
 	switch {
+	case regionMineMetals(region) != "":
+		// The region names its own metals (REGIONDEF <n> MINE_METALS ...).
+		for _, m := range parseMineMetals(regionMineMetals(region)) {
+			if adj := e.adjByName(m.name); adj > 0 {
+				metals = append(metals, metalChoice{adj, m.name, m.weight})
+			}
+		}
+		if len(metals) == 0 {
+			metals = []metalChoice{{e.adjByName("copper"), "copper", 1}}
+		}
 	case isDeepRealms && grade == "A" && rand.Intn(100) < 30:
 		// Grade A deep realms: significant chance of exotic metals
 		metals = []metalChoice{

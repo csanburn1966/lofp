@@ -32,6 +32,8 @@ Background: the 1990s game ran holiday events with GM-made items. The live serve
 
 **The feast tree** stands by the fountain in Bazaar Center (206). `PUT RED ORNAMENT ON TREE` hangs a decoration (christmas ornaments, tinsel, jingling bells, candy canes, twinkling lights), up to 12; `PUT GOLD STAR ON TOP OF TREE` crowns it (one star). The decoration is used up. `LOOK TREE` or `EXAMINE TREE`: "You see a pine tree with a red christmas ornament, some gold tinsel and a gold star on the very top." The decorations are saved (PVALs) and survive a restart.
 
+**Emberfrost Vale:** `CONCENTRATE ON TREE` opens a portal to the feast's hunting grounds for 15 minutes. See `EMBERFROST_RUNBOOK.md`.
+
 **The aelfen on a shelf:** a little felt aelfen hides in one of 24 Fayd rooms (Main Street, the bazaar, Elm Street, Park Avenue, the Poor Quarter, Rosy's Cantina, the Saloon) and moves every 24 hours. The first time a character `LOOK`s at, `GET`s or `TOUCH`es it in each hiding place, they get 25 experience per level; after that it just winks at them until it moves. A server restart restarts its 24-hour clock (it stays put longer, never shorter).
 
 **Presents:** `OPEN`, `UNWRAP` or `RIP PRESENT` gives one of 20 equally likely outcomes. Trinkets: snow globe (2 of the 20), tin soldier, wooden nutcracker, painted top, plush reindeer, red or gold christmas ornament, jingling bell, music box, toy drum, tinsel. Treats: gingerbread man, candy cane, peppermint stick. Also mittens, mistletoe, holiday stocking, a silver snowflake pendant (rare), and sooty coal (the booby prize). `SHAKE PRESENT` gives a hint without opening it.

@@ -1,0 +1,318 @@
+package engine
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jonradoff/lofp/internal/gameworld"
+)
+
+// EMBERFROST.SCR: Emberfrost Vale, reached by concentrating on the feast tree.
+
+func efRunCEvent(t *testing.T, e *GameEngine, id int) {
+	t.Helper()
+	for _, ce := range e.cevents {
+		if ce.ID == id {
+			e.runCEvent(ce)
+			return
+		}
+	}
+	t.Fatalf("no CEVENT %d", id)
+}
+
+func efRoomItem(e *GameEngine, room, ref int) *gameworld.RoomItem {
+	for i := range e.rooms[room].Items {
+		if it := &e.rooms[room].Items[i]; it.Ref == ref && !it.IsPut {
+			return it
+		}
+	}
+	return nil
+}
+
+func TestEmberfrostWorldLoads(t *testing.T) {
+	e := loadFullEngine(t)
+	for n := 9800; n <= 9857; n++ {
+		switch {
+		case n <= 9801, n >= 9810 && n <= 9815, n >= 9820 && n <= 9825, n >= 9830 && n <= 9837,
+			n >= 9840 && n <= 9845, n >= 9850 && n <= 9857:
+			r := e.rooms[n]
+			if r == nil {
+				t.Errorf("room %d missing", n)
+				continue
+			}
+			for dir, dest := range r.Exits {
+				if e.rooms[dest] == nil {
+					t.Errorf("room %d exit %s -> missing room %d", n, dir, dest)
+				}
+			}
+		}
+	}
+	for n := 9800; n <= 9826; n++ {
+		if e.monsters[n] == nil {
+			t.Errorf("monster %d missing", n)
+		}
+	}
+	names := map[int]string{9801: "ash troll hide", 9802: "snow-white yeti pelt", 9803: "fiery drake hide",
+		9804: "icy wyrm hide", 9805: "fire lizard scale", 9806: "ice newt skin", 9807: "cinder hound fang",
+		9808: "winter worg pelt"}
+	skinAdj := map[int]int{9801: 9813, 9802: 9816, 9803: 9819, 9804: 9823, 9805: 9801, 9806: 9804, 9807: 9806, 9808: 9809}
+	for arch, want := range names {
+		m := e.monsters[skinAdj[arch]]
+		if got := e.formatItemNameNoArticle(e.items[arch], 0, m.SkinAdj, 0); got != want {
+			t.Errorf("skin %d from monster %d: %q, want %q", arch, m.Number, got, want)
+		}
+	}
+	if got := FormatMonsterName(e.monsters[9809], e.monAdjs); got != "greater winter worg" {
+		t.Errorf("worg name %q", got)
+	}
+	if got := e.formatItemNameNoArticle(e.items[9815], 25, 0, 0); got != "black iron scimitar" {
+		t.Errorf("scimitar %q", got)
+	}
+	if r := e.regions[9806]; r == nil || regionMineMetals(r) != "elkyri" {
+		t.Errorf("region 9806: %+v", r)
+	}
+}
+
+func TestEmberfrostPortalAndQuests(t *testing.T) {
+	e := loadFeastEngine(t)
+	ctx := context.Background()
+	p := e.CreateNewPlayer(ctx, "Holly", "Test", RaceHuman, GenderFemale, nil)
+
+	// The tree (FEASTSHOPS CEVENT 9651) is in Bazaar Center.
+	efRunCEvent(t, e, 9651)
+	p.RoomNumber = 206
+	out := feastCmd(e, p, "concentrate on tree")
+	if !strings.Contains(out, "ring of light") {
+		t.Fatalf("concentrate: %q", out)
+	}
+	portal := efRoomItem(e, 206, 97)
+	if portal == nil || portal.Archetype != 9800 || portal.Val2 != 9800 {
+		t.Fatalf("portal: %+v", portal)
+	}
+	if out := feastCmd(e, p, "concentrate on tree"); !strings.Contains(out, "already open") {
+		t.Errorf("second concentrate: %q", out)
+	}
+	feastCmd(e, p, "go portal")
+	if p.RoomNumber != 9800 {
+		t.Fatalf("go portal left the player in %d", p.RoomNumber)
+	}
+
+	// The Feastmother is put in the camp by CEVENT 9800.
+	efRunCEvent(t, e, 9800)
+	if n := len(e.monsterMgr.MonstersInRoom(9800)); n != 1 {
+		t.Fatalf("%d monsters in the camp", n)
+	}
+	efRunCEvent(t, e, 9800)
+	if n := len(e.monsterMgr.MonstersInRoom(9800)); n != 1 {
+		t.Fatalf("second tick: %d monsters in the camp", n)
+	}
+
+	// Quest 1, in two halves.
+	p.Inventory = []InventoryItem{{Archetype: 9805, Adj2: 126}, {Archetype: 9806, Adj2: 165}}
+	xp := p.Experience
+	out = feastCmd(e, p, "give scale to feastmother")
+	if !strings.Contains(out, "Thank you") || !strings.Contains(out, "ice newt skin") || len(p.Inventory) != 1 {
+		t.Errorf("first half: %q, inventory %d", out, len(p.Inventory))
+	}
+	out = feastCmd(e, p, "give skin to feastmother")
+	if !strings.Contains(out, "fine warrior") || p.Experience != xp+2500 || p.IntNums[9801] != 2026 {
+		t.Errorf("second half: %q, xp +%d, INTNUM9801 %d", out, p.Experience-xp, p.IntNums[9801])
+	}
+	p.Inventory = []InventoryItem{{Archetype: 9805, Adj2: 126}}
+	if out := feastCmd(e, p, "give scale to feastmother"); !strings.Contains(out, "already done") || len(p.Inventory) != 1 {
+		t.Errorf("repeat: %q", out)
+	}
+
+	// The crowns are shown and handed back.
+	p.Inventory = []InventoryItem{{Archetype: 9811, Val2: 10, Val3: 136}, {Archetype: 9812, Val2: 10, Val3: 137}}
+	xp = p.Experience
+	feastCmd(e, p, "give ember crown to feastmother")
+	out = feastCmd(e, p, "give frozen crown to feastmother")
+	if len(p.Inventory) != 2 || p.Experience != xp+150000 || !strings.Contains(out, "come to dinner") {
+		t.Errorf("crowns: %q, inventory %d, xp +%d", out, len(p.Inventory), p.Experience-xp)
+	}
+
+	// Ore: fiery and icy, any metal.
+	p.Inventory = []InventoryItem{{Archetype: 1369, Adj1: 125, Adj2: 310}, {Archetype: 1369, Adj1: 166, Adj2: 147}}
+	xp = p.Experience
+	feastCmd(e, p, "give fiery ore to feastmother")
+	feastCmd(e, p, "give ore to feastmother")
+	if len(p.Inventory) != 0 || p.Experience != xp+250*p.Level {
+		t.Errorf("ore: inventory %d, xp +%d (level %d)", len(p.Inventory), p.Experience-xp, p.Level)
+	}
+
+	// Something she doesn't want.
+	p.Inventory = []InventoryItem{{Archetype: 9809}}
+	p.IntNums[9805], p.IntNums[9815] = 0, 0
+	if out := feastCmd(e, p, "say hello"); !strings.Contains(out, "Welcome to Emberfrost") {
+		t.Errorf("say hello: %q", out)
+	}
+
+	// The portal closes after 15 minutes.
+	for i := 0; i < 15; i++ {
+		efRunCEvent(t, e, 9800)
+	}
+	if efRoomItem(e, 206, 97) != nil {
+		t.Error("portal still open after 15 minutes")
+	}
+	// The camp's portal always leads home.
+	p.RoomNumber = 9800
+	feastCmd(e, p, "go portal")
+	if p.RoomNumber != 206 {
+		t.Errorf("camp portal led to %d", p.RoomNumber)
+	}
+}
+
+// efCount counts living monsters of one kind in a room.
+func efCount(e *GameEngine, room, def int) int {
+	n := 0
+	for _, m := range e.monsterMgr.MonstersInRoom(room) {
+		if m.DefNumber == def {
+			n++
+		}
+	}
+	return n
+}
+
+func TestEmberfrostBaronCycle(t *testing.T) {
+	e := loadFullEngine(t)
+	// Without sessions PLRSINROOM reads 1, so the baron also summons spirits here.
+	for i := 0; i < 20; i++ {
+		efRunCEvent(t, e, 9801)
+	}
+	if efCount(e, 9837, 9821) != 1 || e.PVals[9800] != 1 {
+		t.Fatalf("baron: %d, PVAL %d", efCount(e, 9837, 9821), e.PVals[9800])
+	}
+	if n := len(e.monsterMgr.MonstersInRoom(9837)); n > 4 {
+		t.Errorf("%d monsters in the throne room", n)
+	}
+	// Killed: the death PVAL, then the crown.
+	e.PVals[9800] = 2
+	efRunCEvent(t, e, 9801)
+	crown := efRoomItem(e, 9837, 20)
+	if crown == nil || crown.Archetype != 9811 || crown.Val3 != 136 || e.PVals[9800] != 3 {
+		t.Fatalf("crown: %+v, PVAL %d", crown, e.PVals[9800])
+	}
+	if n := len(e.monsterMgr.MonstersInRoom(9837)); n != 0 {
+		t.Errorf("%d monsters left after the baron's death", n)
+	}
+	for i := 0; i < 121; i++ {
+		efRunCEvent(t, e, 9801)
+	}
+	if efCount(e, 9837, 9821) != 1 {
+		t.Errorf("baron didn't return")
+	}
+
+	// The captain: a GENMON per life, his sword when he dies.
+	efRunCEvent(t, e, 9803)
+	efRunCEvent(t, e, 9803)
+	if mons := e.monsterMgr.MonstersInRoom(9836); len(mons) != 1 || mons[0].DefNumber != 9820 {
+		t.Fatalf("captain: %+v", mons)
+	}
+	e.PVals[9802] = 2
+	efRunCEvent(t, e, 9803)
+	if s := efRoomItem(e, 9836, 21); s == nil || s.Archetype != 9813 || s.Val3 != 10 || s.Val2 != 8 {
+		t.Errorf("sword: %+v", s)
+	}
+}
+
+func TestEmberfrostForageAndMine(t *testing.T) {
+	e := loadFullEngine(t)
+	ctx := context.Background()
+	p := e.CreateNewPlayer(ctx, "Forager", "Test", RaceHuman, GenderMale, nil)
+	p.Skills[18] = 100 // a certain find
+	p.RoomNumber = 9821
+	out := feastCmd(e, p, "forage")
+	if !strings.Contains(out, "emberbloom") || len(p.Inventory) != 1 || p.Inventory[0].Archetype != 9809 {
+		t.Fatalf("heat forage: %q %+v", out, p.Inventory)
+	}
+	if !p.RoundTimeExpiry.After(time.Now()) {
+		t.Error("no round time")
+	}
+	// Still in round time: the room's find waits, and FORAGE refuses as usual.
+	if out := e.ProcessCommand(ctx, p, "forage"); len(p.Inventory) != 1 {
+		t.Errorf("forage in round time: %q", strings.Join(out.Messages, " "))
+	}
+	p.RoomNumber = 9844
+	if out := feastCmd(e, p, "forage"); !strings.Contains(out, "rimefrost lily") {
+		t.Errorf("cold forage: %q", out)
+	}
+	// Without Wood Lore the room adds nothing.
+	p.Skills[18] = 0
+	if out := feastCmd(e, p, "forage"); !strings.Contains(out, "no training in Wood Lore") {
+		t.Errorf("forage without Wood Lore: %q", out)
+	}
+
+	// Each tier mines only its own metals.
+	p.Skills[35] = 50
+	p.Inventory = []InventoryItem{{Archetype: e.findMiningToolArch(t)}}
+	for room, allowed := range map[int][]string{9812: {"copper", "iron"}, 9823: {"steel", "silver"},
+		9852: {"gold", "randar"}, 9836: {"elkyri"}} {
+		p.RoomNumber = room
+		for i := 0; i < 40; i++ {
+			p.Fatigue, p.RoundTimeExpiry = 100, time.Time{}
+			e.doMineReal(ctx, p, nil)
+		}
+		for _, it := range p.Inventory[1:] {
+			if it.Archetype != 1369 {
+				continue // a gem
+			}
+			metal := it.Adj1
+			if it.Adj2 != 0 {
+				metal = it.Adj2
+			}
+			name := e.adjectives[metal]
+			ok := false
+			for _, a := range allowed {
+				ok = ok || name == a
+			}
+			if !ok {
+				t.Errorf("room %d mined %s ore", room, name)
+			}
+		}
+		p.Inventory = p.Inventory[:1]
+	}
+}
+
+func (e *GameEngine) findMiningToolArch(t *testing.T) int {
+	t.Helper()
+	for n, d := range e.items {
+		if e.isMiningTool(d) {
+			return n
+		}
+	}
+	t.Fatal("no mining tool")
+	return 0
+}
+
+func TestParseMineMetals(t *testing.T) {
+	got := parseMineMetals("copper:60 Iron:40 elkyri bad:x")
+	want := []mineMetal{{"copper", 60}, {"iron", 40}, {"elkyri", 1}, {"bad", 1}}
+	if len(got) != len(want) {
+		t.Fatalf("%+v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("%d: %+v, want %+v", i, got[i], want[i])
+		}
+	}
+}
+
+// A worn ember crown casts Inferno Blade on RUB, one charge at a time.
+func TestEmberfrostCrownRub(t *testing.T) {
+	e := loadFullEngine(t)
+	p := e.CreateNewPlayer(context.Background(), "Crowned", "Test", RaceHuman, GenderMale, nil)
+	p.RoomNumber = 9837
+	p.Worn = []InventoryItem{{Archetype: 9811, Val2: 10, Val3: 136, WornSlot: e.items[9811].WornSlot}}
+	p.Wielded = &InventoryItem{Archetype: 1474}
+	out := feastCmd(e, p, "rub crown")
+	if strings.Contains(out, "no magical") || strings.Contains(out, "beyond") || strings.Contains(out, "Nothing happens") {
+		t.Fatalf("rub crown: %q", out)
+	}
+	if p.Worn[0].Val2 != 9 {
+		t.Errorf("charges %d after one rub: %q", p.Worn[0].Val2, out)
+	}
+	t.Logf("rub crown: %s", out)
+}

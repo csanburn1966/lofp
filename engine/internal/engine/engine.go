@@ -1689,6 +1689,11 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 		}
 		return e.doItemInteraction(ctx, player, verb, args)
 	case "CONCENTRATE":
+		// "CONCENTRATE ON TREE" (the feast tree, FEASTITEMS.SCR) names the
+		// same item as "CONCENTRATE TREE".
+		if len(args) > 1 && strings.EqualFold(args[0], "on") {
+			args = args[1:]
+		}
 		if len(args) > 0 {
 			return e.doItemInteraction(ctx, player, verb, args)
 		}
