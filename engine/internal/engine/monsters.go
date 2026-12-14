@@ -1110,6 +1110,10 @@ func (e *GameEngine) monsterTick(tick int) {
 			continue
 		}
 
+		// A web or tentacles wear off whether or not the monster is fighting, so
+		// an idle one is told free before it can advance on anyone.
+		e.expireMonsterHolds(inst, def, time.Now())
+
 		// Timed buff expiry (Strength, Agility, Haste, Mystic Armor) — see
 		// monsterEffectiveAttack/monsterEffectiveDefense/monsterEffectiveSpeed for where
 		// these are read, and castStrengthSpell/castAgilitySpell/castHasteSpell/
@@ -1219,6 +1223,14 @@ func (e *GameEngine) monsterTick(tick int) {
 		// Hostile monsters without a target — look for players in room (skip summoned
 		// creatures and GUARDIAN-flagged monsters, which never aggro players on sight —
 		// see the Guardian block below instead).
+		// A webbed or tentacled hostile can't advance on anyone. Where it would
+		// have, a webbed one struggles against the web instead.
+		if def.Strategy >= 301 && !def.Guardian && inst.Target == "" && !inst.IsSummoned && inst.webbedOrTentacled() {
+			if inst.Webbed && !inst.Sleeping && !inst.Hidden && e.hasAggroTargetInRoom(inst) {
+				e.monsterStrugglesInWeb(inst, def)
+			}
+			continue
+		}
 		if def.Strategy >= 301 && !def.Guardian && inst.Target == "" && !inst.IsSummoned && !e.snareHoldsBack(inst, def) {
 			if e.sessions != nil {
 				for _, p := range e.sessions.OnlinePlayers() {
@@ -1295,7 +1307,7 @@ func (e *GameEngine) monsterTick(tick int) {
 		// assignment in doAttackMonster) — but they do aggro any other monster in the
 		// room that's currently attacking a player, defending players from hostiles
 		// rather than hunting players themselves.
-		if def.Guardian && inst.Target == "" && inst.MonsterTargetID == 0 {
+		if def.Guardian && inst.Target == "" && inst.MonsterTargetID == 0 && !inst.webbedOrTentacled() {
 			for _, idx2 := range e.monsterMgr.monstersByRoom[inst.RoomNumber] {
 				if idx2 == idx || idx2 >= len(e.monsterMgr.instances) {
 					continue

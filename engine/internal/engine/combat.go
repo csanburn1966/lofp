@@ -4574,20 +4574,7 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 			e.localRoomBroadcast(inst.RoomNumber, []string{fmt.Sprintf("The %s stirs and wakes up.", strings.ToLower(name))})
 		}
 	}
-	if inst.Webbed && now.After(inst.WebExpiry) {
-		inst.Webbed = false
-		if e.localRoomBroadcast != nil {
-			name := FormatMonsterName(def, e.monAdjs)
-			e.localRoomBroadcast(inst.RoomNumber, []string{fmt.Sprintf("The %s breaks free of the webs.", strings.ToLower(name))})
-		}
-	}
-	if inst.Tentacled && now.After(inst.TentacleExpiry) {
-		inst.Tentacled = false
-		if e.localRoomBroadcast != nil {
-			name := FormatMonsterName(def, e.monAdjs)
-			e.localRoomBroadcast(inst.RoomNumber, []string{fmt.Sprintf("The tentacles release the %s and sink back into the ground.", strings.ToLower(name))})
-		}
-	}
+	e.expireMonsterHolds(inst, def, now)
 	if inst.Feared && now.After(inst.FearExpiry) {
 		inst.Feared = false
 	}
@@ -4635,7 +4622,9 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 	// handled once, uniformly, by the expiry block above — this just withholds the
 	// attack while any of them are still in effect.
 	if inst.MonsterTargetID > 0 {
-		if !inst.Sleeping && !inst.Webbed && !inst.Tentacled && !inst.Stunned && !inst.KnockedDown && !now.Before(inst.WarpedUntil) {
+		if inst.Webbed && !inst.Sleeping {
+			e.monsterStrugglesInWeb(inst, def)
+		} else if !inst.Sleeping && !inst.Webbed && !inst.Tentacled && !inst.Stunned && !inst.KnockedDown && !now.Before(inst.WarpedUntil) {
 			e.summonedAttackMonster(inst, def)
 		}
 		return
@@ -4650,8 +4639,9 @@ func (e *GameEngine) monsterCombatTick(inst *MonsterInstance, def *gameworld.Mon
 		return
 	}
 
-	// Webbed: cannot attack or flee
+	// Webbed: cannot attack or flee, only struggle (chan0409.txt)
 	if inst.Webbed {
+		e.monsterStrugglesInWeb(inst, def)
 		return
 	}
 
@@ -4983,6 +4973,13 @@ func (e *GameEngine) monsterCheckAggro(player *Player, roomNum int) {
 		}
 		def := e.monsters[inst.DefNumber]
 		if def == nil || def.Strategy < 301 || def.Guardian || e.snareHoldsBack(inst, def) {
+			continue
+		}
+		// Held by a web or tentacles it can't close on anyone.
+		if inst.webbedOrTentacled() {
+			if inst.Webbed && !inst.Sleeping && !inst.Hidden {
+				e.monsterStrugglesInWeb(inst, def)
+			}
 			continue
 		}
 		if containsInt(player.AdvancedOnMonsters, inst.ID) {

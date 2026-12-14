@@ -51,6 +51,53 @@ func (inst *MonsterInstance) heldInPlace() bool {
 		(inst.Webbed && now.Before(inst.WebExpiry)) || (inst.Tentacled && now.Before(inst.TentacleExpiry))
 }
 
+// webbedOrTentacled reports whether a Web or Tentacles still holds the monster:
+// it can't advance, attack or flee.
+func (inst *MonsterInstance) webbedOrTentacled() bool {
+	now := time.Now()
+	return (inst.Webbed && now.Before(inst.WebExpiry)) || (inst.Tentacled && now.Before(inst.TentacleExpiry))
+}
+
+// expireMonsterHolds frees a monster whose Web or Tentacles has run out.
+func (e *GameEngine) expireMonsterHolds(inst *MonsterInstance, def *gameworld.MonsterDef, now time.Time) {
+	if inst.Webbed && now.After(inst.WebExpiry) {
+		inst.Webbed = false
+		if e.localRoomBroadcast != nil {
+			name := FormatMonsterName(def, e.monAdjs)
+			e.localRoomBroadcast(inst.RoomNumber, []string{fmt.Sprintf("The %s breaks free of the webs.", strings.ToLower(name))})
+		}
+	}
+	if inst.Tentacled && now.After(inst.TentacleExpiry) {
+		inst.Tentacled = false
+		if e.localRoomBroadcast != nil {
+			name := FormatMonsterName(def, e.monAdjs)
+			e.localRoomBroadcast(inst.RoomNumber, []string{fmt.Sprintf("The tentacles release the %s and sink back into the ground.", strings.ToLower(name))})
+		}
+	}
+}
+
+// monsterStrugglesInWeb is what a webbed monster does with the action it would
+// have spent advancing or attacking (original/csanburn/chan0409.txt: "A kvantar
+// warrior struggles against the thick web.").
+func (e *GameEngine) monsterStrugglesInWeb(inst *MonsterInstance, def *gameworld.MonsterDef) {
+	name := FormatMonsterName(def, e.monAdjs)
+	e.broadcastCombatRoom(inst.RoomNumber, nil, []string{fmt.Sprintf("%s%s struggles against the thick web.", capArticle(articleFor(name, def.Unique)), name)})
+}
+
+// hasAggroTargetInRoom reports whether a player the hostile monster would go
+// after is in its room.
+func (e *GameEngine) hasAggroTargetInRoom(inst *MonsterInstance) bool {
+	if e.sessions == nil {
+		return false
+	}
+	for _, p := range e.sessions.OnlinePlayers() {
+		if p.RoomNumber == inst.RoomNumber && !p.Dead && !p.IsConcealed() && !p.IsImprisoned() {
+			return true
+		}
+	}
+	return false
+}
+
 // thorned reports whether a Wall of Thorns surrounds the monster.
 func (inst *MonsterInstance) thorned() bool { return spellActive(inst.ThornExpiry) }
 
