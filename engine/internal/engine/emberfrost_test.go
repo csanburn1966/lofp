@@ -348,3 +348,34 @@ func TestEmberfrostCocoa(t *testing.T) {
 		t.Errorf("cup after finishing the first: %q (inventory %+v)", out, p.Inventory)
 	}
 }
+
+// The Feastmother marks the crowns she accepts: passed to a second character,
+// they earn nothing. "give 2 crown" names the second crown, not two gold crowns.
+func TestEmberfrostCrownsMarked(t *testing.T) {
+	e := loadFullEngine(t)
+	ctx := context.Background()
+	efRunCEvent(t, e, 9800) // the Feastmother
+	a := e.CreateNewPlayer(ctx, "Victor", "Test", RaceHuman, GenderMale, nil)
+	b := e.CreateNewPlayer(ctx, "Borrower", "Test", RaceHuman, GenderFemale, nil)
+	a.RoomNumber, b.RoomNumber = 9800, 9800
+	a.Inventory = []InventoryItem{{Archetype: 9811, Val2: 10, Val3: 136}, {Archetype: 9812, Val2: 10, Val3: 137}}
+	gold, xp := a.Gold, a.Experience
+	feastCmd(e, a, "give crown to feastmother")
+	out := feastCmd(e, a, "give 2 crown to feastmother")
+	if a.Experience != xp+150000 || a.Gold != gold || !strings.Contains(out, "come to dinner") {
+		t.Fatalf("give 2 crown: %q, xp +%d, gold %d -> %d", out, a.Experience-xp, gold, a.Gold)
+	}
+	if len(a.Inventory) != 2 || a.Inventory[0].Val4 != 1 || a.Inventory[1].Val4 != 1 || a.Inventory[0].Val2 != 10 {
+		t.Fatalf("crowns after: %+v", a.Inventory)
+	}
+	if out := feastCmd(e, a, "look crown"); !strings.Contains(out, "sprig of holly") {
+		t.Errorf("look crown: %q", out)
+	}
+	b.Inventory, a.Inventory = a.Inventory, nil
+	xp = b.Experience
+	out = feastCmd(e, b, "give ember crown to feastmother")
+	out += feastCmd(e, b, "give frozen crown to feastmother")
+	if b.Experience != xp || b.IntNums[9807] != 0 || b.IntNums[9817] != 0 || !strings.Contains(out, "Win me one of your own") || len(b.Inventory) != 2 {
+		t.Errorf("borrowed crowns: %q, xp +%d, INTNUMs %v", out, b.Experience-xp, b.IntNums)
+	}
+}

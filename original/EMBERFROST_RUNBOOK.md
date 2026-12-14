@@ -91,7 +91,7 @@ The crowns: worn, `RUB CROWN` casts Inferno Blade (ember) or Winter Blade (froze
 | 4 | fiery drake hide + icy wyrm hide | 100,000 |
 | 5 | emberbloom + rimefrost lily | 250 × level |
 | 6 | any fiery ore + any icy ore | 250 × level |
-| 7 | ember crown + frozen crown (she hands them back) | 150,000 |
+| 7 | ember crown + frozen crown (she hands them back, marked; a marked crown doesn't count again) | 150,000 |
 
 Per character: `INTNUM9801`–`9807` = the year a quest was finished; `INTNUM9811`–`9817` / `9821`–`9827` = the year its heat / cold half was handed in.
 
@@ -118,7 +118,7 @@ A `@zap`ped baron comes back by himself (his throne room is empty). A restart pu
 | INUMBER | 9800 portal, 9801–9808 skins, 9809–9810 flowers, 9811–9812 crowns, 9813–9814 broadswords, 9815 scimitar, 9816 cocoa pot |
 | MNUMBER | 9800–9826 |
 | NOUNDEF / ADJDEF / MADJDEF | 9800–9802 / 9800–9809 / 9800–9815 |
-| MACRO | 9800, 9810–9814, 9820–9827, 9830–9833 |
+| MACRO | 9800, 9810–9814, 9820–9827, 9830–9834 |
 | CEVENT | 9800–9805 |
 | REGIONDEF, MONSTER_GROUP | 9800–9807, 9801–9809 |
 | PVAL | 9800–9803 |

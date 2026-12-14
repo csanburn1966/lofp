@@ -2388,12 +2388,13 @@ func (e *GameEngine) doGive(ctx context.Context, player *Player, args []string) 
 		return &CommandResult{Messages: []string{"Give what to whom? (give <item> to <player>)"}}
 	}
 	// Check for money giving: "give 5 gold to Taliesin", "give 10 kragenmark to Taliesin"
+	// Money only goes to players: with no such player here, "give 2 crown to
+	// feastmother" means the second crown item (the Emberfrost crowns), so it
+	// falls through to the item search below.
 	if amount, currency, ok := parseMoneyAmount(itemName); ok {
-		target := e.findPlayerInRoom(player, targetName)
-		if target == nil {
-			return &CommandResult{Messages: []string{"You don't see that person here."}}
+		if target := e.findPlayerInRoom(player, targetName); target != nil {
+			return e.doGiveMoney(ctx, player, target, amount, currency)
 		}
-		return e.doGiveMoney(ctx, player, target, amount, currency)
 	}
 
 	itemName, ordSkip := parseOrdinal(itemName)
@@ -2420,7 +2421,21 @@ func (e *GameEngine) doGive(ctx context.Context, player *Player, args []string) 
 			if monInst, monDef := e.findMonsterInRoom(player, targetName); monDef != nil {
 				room := e.rooms[player.RoomNumber]
 				itemCopy := ii
+				invLen := len(player.Inventory)
 				sc := e.RunMonsterPreverbScript(player, room, monDef, monInst, "GIVE", &itemCopy, itemDef)
+				// A handler that keeps the item but changes it (EQUAL ITEMVAL4 1: the
+				// Feastmother marks a crown she has seen, EMBERFROST.SCR MACRO 9820)
+				// changes the player's own copy.
+				if ri := sc.ItemRef; ri != nil && len(player.Inventory) == invLen && i < len(player.Inventory) &&
+					player.Inventory[i].Archetype == ii.Archetype {
+					inv := &player.Inventory[i]
+					if inv.Val1 != ri.Val1 || inv.Val2 != ri.Val2 || inv.Val3 != ri.Val3 || inv.Val4 != ri.Val4 ||
+						inv.Val5 != ri.Val5 || inv.CraftedValue != ri.CraftedValue || inv.ItemBits != ri.ItemBits {
+						inv.Val1, inv.Val2, inv.Val3, inv.Val4, inv.Val5 = ri.Val1, ri.Val2, ri.Val3, ri.Val4, ri.Val5
+						inv.CraftedValue, inv.ItemBits = ri.CraftedValue, ri.ItemBits
+						sc.NeedsSave = true
+					}
+				}
 				// PLREVENT/CONTPLREVENT/SETEVENT/CONTEVENT-deferred actions must be scheduled,
 				// or everything after the delay is lost — e.g. Ming-K'Tuk's tribute-accepted
 				// branch (MONSTERS.SCR MNUMBER 294 SCRIPTMACRO 21) defers its follow-up

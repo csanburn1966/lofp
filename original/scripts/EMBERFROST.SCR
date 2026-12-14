@@ -274,6 +274,12 @@ SUBSTANCE HARDMETAL
 *DESCRIPTION_START EXAMINE
 A circlet of blackened iron set with points like tongues of flame. Coals glow in the hollows between them and never burn down, and it is warm enough to keep a whole head cozy in a blizzard.
 *DESCRIPTION_END
+; A crown the Feastmother has accepted (MACRO 9820) carries her sprig of holly.
+IFVAR ITEMVAL4 > 0
+  IFVERB EXAMINE -1
+    ECHO PLAYER A sprig of holly has been tucked into it.
+  ENDIF
+ENDIF
 IFPREVERB RUB -1
   IFITEM -1 WORN
     CLEARVERB
@@ -293,6 +299,12 @@ SUBSTANCE HARDMETAL
 *DESCRIPTION_START EXAMINE
 A circlet of clear blue ice that does not melt, its points shaped like icicles. Snowflakes form in the air around it and drift down onto the wearer's shoulders.
 *DESCRIPTION_END
+; A crown the Feastmother has accepted (MACRO 9820) carries her sprig of holly.
+IFVAR ITEMVAL4 > 0
+  IFVERB EXAMINE -1
+    ECHO PLAYER A sprig of holly has been tucked into it.
+  ENDIF
+ENDIF
 IFPREVERB RUB -1
   IFITEM -1 WORN
     CLEARVERB
@@ -2055,9 +2067,17 @@ IFVAR ARCHNUM = 9811
     IFVAR INTNUM9817 = DUMMY8
       CALL 9831
     ELSE
-      EQUAL INTNUM9817 DUMMY8
-      CALL 9833
-      CALL 9827
+      ; [csanburn, 2026-12-14] She marks each crown she accepts (ITEMVAL4 1;
+      ; the GIVE handler's change sticks to the crown), so one crown can't be
+      ; passed around for everyone's reward.
+      IFVAR ITEMVAL4 > 0
+        CALL 9834
+      ELSE
+        EQUAL INTNUM9817 DUMMY8
+        EQUAL ITEMVAL4 1
+        CALL 9833
+        CALL 9827
+      ENDIF
     ENDIF
   ENDIF
 ENDIF
@@ -2069,9 +2089,17 @@ IFVAR ARCHNUM = 9812
     IFVAR INTNUM9827 = DUMMY8
       CALL 9831
     ELSE
-      EQUAL INTNUM9827 DUMMY8
-      CALL 9833
-      CALL 9827
+      ; [csanburn, 2026-12-14] She marks each crown she accepts (ITEMVAL4 1;
+      ; the GIVE handler's change sticks to the crown), so one crown can't be
+      ; passed around for everyone's reward.
+      IFVAR ITEMVAL4 > 0
+        CALL 9834
+      ELSE
+        EQUAL INTNUM9827 DUMMY8
+        EQUAL ITEMVAL4 1
+        CALL 9833
+        CALL 9827
+      ENDIF
     ENDIF
   ENDIF
 ENDIF
@@ -2171,7 +2199,7 @@ ELSE
   ECHO PLAYER The Feastmother says, "And now the other one, dear. My elder boy wears an ember crown."
 ENDIF
 
-; MACROs 9830-9833: the Feastmother's replies.
+; MACROs 9830-9834: the Feastmother's replies.
 MACRO 9830
 ECHO PLAYER The Feastmother pats your hand. "You've already done that for me this Midwinter, dear. Keep it."
 MACRO 9831
@@ -2182,6 +2210,9 @@ ECHO OTHERS %N gives the Feastmother %a.
 MACRO 9833
 ECHO PLAYER The Feastmother turns %a over in her hands, shakes her head, and gives it back to you. "Keep it, dear. He'll want it back, and it will do him good to ask."
 ECHO OTHERS %N shows the Feastmother %a. She looks it over and hands it back.
+MACRO 9834
+ECHO PLAYER The Feastmother touches the sprig of holly tucked into %a and shakes her head. "I put that there myself, dear, when someone else brought it to me. Win me one of your own."
+ECHO OTHERS %N shows the Feastmother %a. She touches the holly in it, shakes her head, and hands it back.
 
 ; ── Cyclic events (keep these last) ───────────────────────────────────────────
 
