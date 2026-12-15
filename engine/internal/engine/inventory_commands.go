@@ -4682,6 +4682,23 @@ func itemTurnScriptExists(itemDef *gameworld.ItemDef) bool {
 	return false
 }
 
+// pageBookNouns are the nouns doTurnPage treats as books. Val2 > 0 alone isn't
+// enough: Val2 is a generic per-item value, and charged items like the creod
+// staff (ITEM6.SCR 1302, Val1 = owner's INTNUM3, Val2 = stored mana) had their
+// Val1 "page" bumped and wrapped to 1 by a TURN PAGE, unlocking them from their
+// owner for good.
+var pageBookNouns = map[string]bool{
+	"book": true, "tome": true, "manuscript": true, "journal": true, "diary": true,
+	"notebook": true, "ledger": true, "codex": true, "volume": true, "primer": true,
+	"almanac": true, "grimoire": true, "spellbook": true,
+}
+
+// isPageBook reports whether doTurnPage may page through an item: a book noun
+// with a page count in Val2.
+func (e *GameEngine) isPageBook(itemDef *gameworld.ItemDef, val2 int) bool {
+	return val2 > 0 && pageBookNouns[strings.ToLower(e.getItemNounName(itemDef))]
+}
+
 func (e *GameEngine) doTurnPage(ctx context.Context, player *Player, args []string) *CommandResult {
 	if len(args) == 0 {
 		return nil // fall through to item interaction ("Turn what?")
@@ -4705,7 +4722,7 @@ func (e *GameEngine) doTurnPage(ctx context.Context, player *Player, args []stri
 			name := e.getItemNounName(itemDef)
 			if isPageKeyword {
 				// "turn page" — match any book in the room
-				if ri.Val2 <= 0 {
+				if !e.isPageBook(itemDef, ri.Val2) {
 					continue
 				}
 			} else {
@@ -4717,8 +4734,8 @@ func (e *GameEngine) doTurnPage(ctx context.Context, player *Player, args []stri
 				skip--
 				continue
 			}
-			// Check if it's a book (has Val2 = total pages > 0)
-			if ri.Val2 <= 0 {
+			// Check if it's a book (a book noun with Val2 = total pages > 0)
+			if !e.isPageBook(itemDef, ri.Val2) {
 				return nil // not a book, fall through to normal item interaction
 			}
 			// The room scripts its own TURN handling for this item — defer to that
@@ -4751,7 +4768,7 @@ func (e *GameEngine) doTurnPage(ctx context.Context, player *Player, args []stri
 		}
 		name := e.getItemNounName(itemDef)
 		if isPageKeyword {
-			if ii.Val2 <= 0 {
+			if !e.isPageBook(itemDef, ii.Val2) {
 				continue
 			}
 		} else {
@@ -4763,7 +4780,7 @@ func (e *GameEngine) doTurnPage(ctx context.Context, player *Player, args []stri
 			skip--
 			continue
 		}
-		if ii.Val2 <= 0 {
+		if !e.isPageBook(itemDef, ii.Val2) {
 			return nil // not a book, fall through
 		}
 		if itemTurnScriptExists(itemDef) {
