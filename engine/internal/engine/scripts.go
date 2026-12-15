@@ -1198,44 +1198,61 @@ func (sc *ScriptContext) doShowRoom(args []string) {
 }
 
 // doSetItemVal handles SETITEMVAL ref valIndex value — sets a Val field on a room item.
-// syncItemRefToPlayerItem writes sc.ItemRef's current Adj1-3/Val1-5 back onto the
-// matching player item (Worn/Inventory/Wielded/OffHand, matched by archetype). Needed
-// after SETITEMADJ/SETITEMVAL -1 mutate the temporary ItemRef built for a -1 ("the item
-// just interacted with") reference — without this the change never reaches the actual
-// inventory item and is lost.
-func (sc *ScriptContext) syncItemRefToPlayerItem() {
-	if sc.ItemRef == nil {
-		return
+// carriedScriptItem returns the player's carried item (Worn, Inventory, Wielded or
+// OffHand) that sc.ItemRef — the temporary Ref -1 copy a script runs against — stands
+// for. Call it BEFORE changing sc.ItemRef: every change is written straight back, so
+// until then the real item matches sc.ItemRef field for field, which tells it apart
+// from other carried items of the same archetype (two creod staffs locked to
+// different owners, say). Matching on archetype alone wrote one item's values onto
+// another. Falls back to the first item of the archetype if none matches exactly.
+func (sc *ScriptContext) carriedScriptItem() *InventoryItem {
+	if sc.ItemRef == nil || sc.Player == nil {
+		return nil
 	}
-	arch := sc.ItemRef.Archetype
-	apply := func(item *InventoryItem) {
-		item.Adj1, item.Adj2, item.Adj3 = sc.ItemRef.Adj1, sc.ItemRef.Adj2, sc.ItemRef.Adj3
-		item.Val1, item.Val2, item.Val3, item.Val4, item.Val5 =
-			sc.ItemRef.Val1, sc.ItemRef.Val2, sc.ItemRef.Val3, sc.ItemRef.Val4, sc.ItemRef.Val5
+	r := sc.ItemRef
+	var candidates []*InventoryItem
+	if sc.Player.Wielded != nil {
+		candidates = append(candidates, sc.Player.Wielded)
+	}
+	if sc.Player.OffHand != nil {
+		candidates = append(candidates, sc.Player.OffHand)
 	}
 	for i := range sc.Player.Worn {
-		if sc.Player.Worn[i].Archetype == arch {
-			apply(&sc.Player.Worn[i])
-			sc.NeedsSave = true
-			return
-		}
+		candidates = append(candidates, &sc.Player.Worn[i])
 	}
 	for i := range sc.Player.Inventory {
-		if sc.Player.Inventory[i].Archetype == arch {
-			apply(&sc.Player.Inventory[i])
-			sc.NeedsSave = true
-			return
+		candidates = append(candidates, &sc.Player.Inventory[i])
+	}
+	var first *InventoryItem
+	for _, it := range candidates {
+		if it.Archetype != r.Archetype {
+			continue
+		}
+		if it.Adj1 == r.Adj1 && it.Adj2 == r.Adj2 && it.Adj3 == r.Adj3 &&
+			it.Val1 == r.Val1 && it.Val2 == r.Val2 && it.Val3 == r.Val3 && it.Val4 == r.Val4 && it.Val5 == r.Val5 &&
+			it.ItemBits == r.ItemBits && it.CraftedValue == r.CraftedValue {
+			return it
+		}
+		if first == nil {
+			first = it
 		}
 	}
-	if sc.Player.Wielded != nil && sc.Player.Wielded.Archetype == arch {
-		apply(sc.Player.Wielded)
-		sc.NeedsSave = true
+	return first
+}
+
+// syncItemRefToPlayerItem writes sc.ItemRef's adjectives, values and item bits back
+// onto item, the carried item carriedScriptItem found before the change. Without
+// this a change to a Ref -1 item never reaches the real inventory item and is lost.
+func (sc *ScriptContext) syncItemRefToPlayerItem(item *InventoryItem) {
+	if sc.ItemRef == nil || item == nil {
 		return
 	}
-	if sc.Player.OffHand != nil && sc.Player.OffHand.Archetype == arch {
-		apply(sc.Player.OffHand)
-		sc.NeedsSave = true
-	}
+	r := sc.ItemRef
+	item.Adj1, item.Adj2, item.Adj3 = r.Adj1, r.Adj2, r.Adj3
+	item.Val1, item.Val2, item.Val3, item.Val4, item.Val5 = r.Val1, r.Val2, r.Val3, r.Val4, r.Val5
+	item.ItemBits = r.ItemBits
+	item.CraftedValue = r.CraftedValue
+	sc.NeedsSave = true
 }
 
 // doApplyRoll handles APPLYROLL — applies the seven core stats (STR/AGI/QUI/CON/
@@ -1278,6 +1295,7 @@ func (sc *ScriptContext) doSetItemVal(args []string) {
 		if sc.ItemRef == nil {
 			return
 		}
+		carried := sc.carriedScriptItem()
 		switch valIdx {
 		case 1:
 			sc.ItemRef.Val1 = val
@@ -1290,7 +1308,7 @@ func (sc *ScriptContext) doSetItemVal(args []string) {
 		case 5:
 			sc.ItemRef.Val5 = val
 		}
-		sc.syncItemRefToPlayerItem()
+		sc.syncItemRefToPlayerItem(carried)
 		return
 	}
 	if sc.Room == nil {
@@ -1410,6 +1428,7 @@ func (sc *ScriptContext) doSetItemAdj(args []string) {
 		if sc.ItemRef == nil {
 			return
 		}
+		carried := sc.carriedScriptItem()
 		switch adjIdx {
 		case 1:
 			sc.ItemRef.Adj1 = val
@@ -1418,7 +1437,7 @@ func (sc *ScriptContext) doSetItemAdj(args []string) {
 		case 3:
 			sc.ItemRef.Adj3 = val
 		}
-		sc.syncItemRefToPlayerItem()
+		sc.syncItemRefToPlayerItem(carried)
 		return
 	}
 	if sc.Room == nil {
@@ -2308,40 +2327,19 @@ func (sc *ScriptContext) setVar(name string, val int) {
 		if err != nil || sc.ItemRef == nil {
 			return
 		}
+		var carried *InventoryItem
+		if sc.ItemRef.Ref == -1 {
+			carried = sc.carriedScriptItem()
+		}
 		if val != 0 {
 			sc.ItemRef.ItemBits |= 1 << idx
 		} else {
 			sc.ItemRef.ItemBits &^= 1 << idx
 		}
-		// For inventory/worn items (Ref=-1), sync the updated bits back to the player's
-		// actual item so that SavePlayer persists them correctly (mirrors ITEMVAL below).
+		// For inventory/worn items (Ref=-1), write the change back to the player's
+		// actual item so that SavePlayer persists it.
 		if sc.ItemRef.Ref == -1 {
-			arch := sc.ItemRef.Archetype
-			bits := sc.ItemRef.ItemBits
-			for i := range sc.Player.Worn {
-				if sc.Player.Worn[i].Archetype == arch {
-					sc.Player.Worn[i].ItemBits = bits
-					sc.NeedsSave = true
-					return
-				}
-			}
-			for i := range sc.Player.Inventory {
-				if sc.Player.Inventory[i].Archetype == arch {
-					sc.Player.Inventory[i].ItemBits = bits
-					sc.NeedsSave = true
-					return
-				}
-			}
-			if sc.Player.Wielded != nil && sc.Player.Wielded.Archetype == arch {
-				sc.Player.Wielded.ItemBits = bits
-				sc.NeedsSave = true
-				return
-			}
-			if sc.Player.OffHand != nil && sc.Player.OffHand.Archetype == arch {
-				sc.Player.OffHand.ItemBits = bits
-				sc.NeedsSave = true
-				return
-			}
+			sc.syncItemRefToPlayerItem(carried)
 			sc.NeedsSave = true
 			return
 		}
@@ -2376,6 +2374,10 @@ func (sc *ScriptContext) setVar(name string, val int) {
 				return
 			}
 		}
+		var carried *InventoryItem
+		if sc.ItemRef.Ref == -1 {
+			carried = sc.carriedScriptItem()
+		}
 		switch idx {
 		case 0:
 			sc.ItemRef.CraftedValue = val
@@ -2390,36 +2392,10 @@ func (sc *ScriptContext) setVar(name string, val int) {
 		case 5:
 			sc.ItemRef.Val5 = val
 		}
-		// For inventory/worn items (Ref=-1), sync the updated vals back to the player's
-		// actual item so that SavePlayer persists them correctly.
+		// For inventory/worn items (Ref=-1), write the change back to the player's
+		// actual item so that SavePlayer persists it.
 		if sc.ItemRef.Ref == -1 {
-			arch := sc.ItemRef.Archetype
-			syncVals := func(item *InventoryItem) {
-				item.Val1 = sc.ItemRef.Val1
-				item.Val2 = sc.ItemRef.Val2
-				item.Val3 = sc.ItemRef.Val3
-				item.Val4 = sc.ItemRef.Val4
-				item.Val5 = sc.ItemRef.Val5
-				item.CraftedValue = sc.ItemRef.CraftedValue
-			}
-			for i := range sc.Player.Worn {
-				if sc.Player.Worn[i].Archetype == arch {
-					syncVals(&sc.Player.Worn[i])
-					break
-				}
-			}
-			for i := range sc.Player.Inventory {
-				if sc.Player.Inventory[i].Archetype == arch {
-					syncVals(&sc.Player.Inventory[i])
-					break
-				}
-			}
-			if sc.Player.Wielded != nil && sc.Player.Wielded.Archetype == arch {
-				syncVals(sc.Player.Wielded)
-			}
-			if sc.Player.OffHand != nil && sc.Player.OffHand.Archetype == arch {
-				syncVals(sc.Player.OffHand)
-			}
+			sc.syncItemRefToPlayerItem(carried)
 			sc.NeedsSave = true
 			return
 		}
@@ -2435,6 +2411,10 @@ func (sc *ScriptContext) setVar(name string, val int) {
 		if err != nil || sc.ItemRef == nil {
 			return
 		}
+		var carried *InventoryItem
+		if sc.ItemRef.Ref == -1 {
+			carried = sc.carriedScriptItem()
+		}
 		switch idx {
 		case 1:
 			sc.ItemRef.Adj1 = val
@@ -2444,7 +2424,7 @@ func (sc *ScriptContext) setVar(name string, val int) {
 			sc.ItemRef.Adj3 = val
 		}
 		if sc.ItemRef.Ref == -1 {
-			sc.syncItemRefToPlayerItem()
+			sc.syncItemRefToPlayerItem(carried)
 			return
 		}
 		itemCopy2 := *sc.ItemRef
@@ -3391,21 +3371,17 @@ func (sc *ScriptContext) doRoutine(args []string) {
 
 	if !sc.routineChargePaid {
 		newVal2 := sc.ItemRef.Val2 - 1
+		// Persist the charge to the actual carried item (not just the first of
+		// its archetype, see carriedScriptItem). Only a Ref -1 item is carried.
+		var carried *InventoryItem
+		if sc.ItemRef.Ref == -1 {
+			carried = sc.carriedScriptItem()
+		}
 		sc.ItemRef.Val2 = newVal2
 		sc.routineChargePaid = true
-		// Persist charge change to the actual player worn/inventory item.
-		arch := sc.ItemRef.Archetype
-		for i := range sc.Player.Worn {
-			if sc.Player.Worn[i].Archetype == arch && sc.Player.Worn[i].Val3 == spellID {
-				sc.Player.Worn[i].Val2 = newVal2
-				break
-			}
-		}
-		for i := range sc.Player.Inventory {
-			if sc.Player.Inventory[i].Archetype == arch && sc.Player.Inventory[i].Val3 == spellID {
-				sc.Player.Inventory[i].Val2 = newVal2
-				break
-			}
+		if carried != nil {
+			carried.Val2 = newVal2
+			sc.NeedsSave = true
 		}
 		if newVal2 == 0 {
 			sc.Messages = append(sc.Messages, fmt.Sprintf("The %s flickers as its last charge is spent.", itemNoun))
