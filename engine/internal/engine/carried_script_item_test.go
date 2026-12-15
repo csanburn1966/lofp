@@ -35,3 +35,27 @@ func TestScriptWritesHitTheRightCarriedItem(t *testing.T) {
 		t.Errorf("used staff Val1=%d Val3=%d, want 55 and 5 (one charge spent)", staffs[1].Val1, staffs[1].Val3)
 	}
 }
+
+// TestCreodStaffTapAddsMana: CONCENTRATE on a charged creod staff adds its
+// stored mana (Val2). The script caps the result at LEV*5, which in 1996 sat
+// above a caster's max mana; here max mana can exceed it, and the cap drained
+// mana (308 -> 225 at level 45, max 530). The cap is now the higher of the two.
+func TestCreodStaffTapAddsMana(t *testing.T) {
+	for _, c := range []struct {
+		level, maxMana, mana, want int
+	}{
+		{45, 530, 308, 395}, // 308 + 87, under max mana
+		{45, 530, 500, 530}, // capped at max mana, not LEV*5 (225)
+		{80, 317, 300, 387}, // 1996 scale: may overcharge past max, up to LEV*5 (400)
+	} {
+		b := newBatchEnv(t)
+		p := b.player("Chandra")
+		p.IntNums = map[int]int{3: 118}
+		p.Level, p.MaxMana, p.Mana = c.level, c.maxMana, c.mana
+		p.Inventory = append(p.Inventory, InventoryItem{Archetype: 1302, Val1: 118, Val2: 87, Val3: 8, ItemBits: 3})
+		out := b.do(p, "conc staff")
+		if p.Mana != c.want {
+			t.Errorf("level %d, %d/%d mana: after tap %d, want %d\n%s", c.level, c.mana, c.maxMana, p.Mana, c.want, out)
+		}
+	}
+}
