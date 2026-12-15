@@ -329,6 +329,15 @@ type Player struct {
 	TerrorUntil    time.Time `bson:"-" json:"-"` // Terror: -25 defense until then
 	BackstabNext   bool      `bson:"-" json:"-"` // next attack is a backstab
 
+	// Per-cast tally of magicResisted checks, reset by doCastSpell before each
+	// spell resolves: how many targets were checked, how many resisted, and the
+	// resist-adjusted success chance (-1 when targets differed). Lets the
+	// "[Success: N%, Roll R]" readout show the chance against the actual target
+	// and call a cast that every target resisted a failure.
+	castResistChecks int `bson:"-" json:"-"`
+	castResistFails  int `bson:"-" json:"-"`
+	castResistChance int `bson:"-" json:"-"`
+
 	// Melee engagement (ADVANCE/RETREAT — see advance.go). A melee-range weapon
 	// can only be used against a target the player has advanced on, or that has
 	// itself closed to melee with the player (see isEngagedInMelee). Room-scoped

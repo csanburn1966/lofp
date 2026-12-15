@@ -1327,11 +1327,9 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 		}
 	}
 
-	// Show success roll to caster
-	successMsg := fmt.Sprintf("[Success: %d%%, Roll %d] Success!", castChance, castRoll)
-	if spectacularSuccess {
-		successMsg = fmt.Sprintf("[Success: %d%%, Roll %d] Spectacular success!", castChance, castRoll)
-	}
+	// The success readout is built after the spell resolves (below), once the
+	// target's magic resistance is known.
+	player.castResistChecks, player.castResistFails, player.castResistChance = 0, 0, 0
 
 	result := &CommandResult{}
 
@@ -1538,8 +1536,25 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 	// "Success!" right before the handler's own message explains it was
 	// actually resisted. There's no such thing in the original game as a
 	// spell successfully casting and then separately being resisted.
+	//
+	// Multi-target spells (Chain Lightning, Flaming Arrows, Wail, Tentacles)
+	// resolve each target on its own; when every one of them resisted, nothing
+	// landed and the cast failed just the same.
+	if player.castResistChecks > 0 && player.castResistFails == player.castResistChecks {
+		result.Resisted = true
+	}
+	// Show the chance against the target, not the bare Spellcraft chance: a
+	// resistant target lowers it, and a roll over the lowered bar is resisted.
+	shownChance := castChance
+	if player.castResistChance > 0 && player.castResistChance < castChance {
+		shownChance = player.castResistChance
+	}
+	successMsg := fmt.Sprintf("[Success: %d%%, Roll %d] Success!", shownChance, castRoll)
+	if spectacularSuccess {
+		successMsg = fmt.Sprintf("[Success: %d%%, Roll %d] Spectacular success!", shownChance, castRoll)
+	}
 	if result.Resisted {
-		successMsg = fmt.Sprintf("[Success: %d%%, Roll %d] Failure.", castChance, castRoll)
+		successMsg = fmt.Sprintf("[Success: %d%%, Roll %d] Failure.", shownChance, castRoll)
 	} else if !result.SpellNoEffect {
 		if msg := spellAlignmentShift(player, spell.ID); msg != "" {
 			result.Messages = append(result.Messages, msg)
@@ -1711,30 +1726,14 @@ func elementalKillFlavor(dmgType string) string {
 
 // magicResisted reports whether monsterResist stops a spell from landing on
 // its target. RESIST in MONSTERS.SCR is a rating on the same scale as
-// ATTACK1/DEFENSE (tens to low thousands), not a 0-100 percentage — so it's
-// weighed against the caster's own spellcraft-based rating using the same
-// rating-vs-rating shape as calcToHit (combat.go) to size a penalty, rather
-// than compared directly to a fresh 0-99 roll of its own. That penalty is
-// subtracted from castChance — the same Spellcraft cast-chance doCastSpell
-// already rolled castRoll against once for this cast — and castRoll is
-// re-checked against that lowered bar. This is deliberate: the target's
-// resistance is a modifier on the ONE roll the caster already made, not a
-// second independent chance for the target to resist on top of it (that
-// double-roll isn't how the original game worked, per user correction).
-//
-// calcToHit itself returns a full 5-95 threshold that's centered on 50 for a
-// neutral (equal-rating) matchup — it's meant to be compared directly against
-// a fresh roll, not subtracted from an already-computed percentage. Using its
-// raw return value as "penalty" baked an unconditional -50 tax into every
-// resist check, even a perfectly even one, on top of the normal cast-success
-// roll: a caster whose rating exactly matched the monster's RESIST still lost
-// half their cast chance for free, and most real monsters (RESIST 100-200 is
-// typical — see MONSTERS.SCR) out-rated an average caster enough to clamp the
-// penalty to the max and leave the spell resistable only on a roll of ~5,
-// i.e. effectively immune. Subtracting the neutral baseline back out
-// (calcToHit(...)-50, so a matched rating contributes zero penalty) is what
-// actually makes this "a modifier on the one roll" instead of a de facto
-// second, much harsher roll layered underneath it.
+// ATTACK1/DEFENSE (tens to low thousands), not a 0-100 percentage, so it's
+// weighed against the caster's Spellcraft-based rating: the gap (RESIST minus
+// caster rating) comes off castChance, and castRoll — the one roll doCastSpell
+// already made for this cast — is re-checked against that lowered bar (floor
+// 5%). Resistance modifies that one roll; it is not a second independent roll
+// (per user correction: the original game didn't double-roll). A matched
+// rating costs nothing; a target the caster out-rates can't raise the chance.
+// The chance against the target also feeds the cast readout (castResist*).
 // bonus is an optional flat addition to the caster's rating (e.g. the worm
 // scale catalyst's +25 for Tentacles, see PreparedWormScaleBonus) — omit it
 // for the plain check. GMs always bypass this entirely (per user correction):
@@ -1751,12 +1750,31 @@ func magicResisted(player *Player, castRoll, castChance, monsterResist int, bonu
 	if len(bonus) > 0 {
 		casterRating += bonus[0]
 	}
-	penalty := calcToHit(casterRating, monsterResist) - 50
+	// The penalty is the rating gap itself, uncapped, the same way a monster's
+	// DEFENSE weighs against a weapon's attack rating. calcToHit's 5-95 clamp
+	// used to cap it at 45, so no RESIST, however high, could hold a caster
+	// below half their cast chance; now a high-RESIST boss (Baron Ember, 250)
+	// takes a high-Spellcraft caster, and the 5% floor below is the only limit.
+	penalty := monsterResist - casterRating
 	adjusted := castChance - penalty
 	if adjusted < 5 {
 		adjusted = 5
 	}
-	return castRoll > adjusted
+	if adjusted > castChance {
+		adjusted = castChance // a weak target can't make the cast itself likelier
+	}
+	resisted := castRoll > adjusted
+	player.castResistChecks++
+	if resisted {
+		player.castResistFails++
+	}
+	switch {
+	case player.castResistChecks == 1:
+		player.castResistChance = adjusted
+	case player.castResistChance != adjusted:
+		player.castResistChance = -1
+	}
+	return resisted
 }
 
 func (e *GameEngine) castDamageSpell(player *Player, spell *SpellDef, args []string, spectacular bool, castRoll, castChance int) *CommandResult {
