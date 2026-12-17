@@ -5588,37 +5588,45 @@ func applyWeaponBladeBuff(item *InventoryItem, spell *SpellDef, mult float64) (m
 	return durationMinutes(stackDuration), true
 }
 
+// bladeSpellWeapon returns the definition of the wielded weapon a blade spell
+// (135/136/137) would imbue, and why it can't be imbued ("" = it can). The
+// definition is nil when no weapon is wielded. Shared by CAST and item casts.
+//
+// A weapon that already carries a crit of its own — forged-in elemental damage
+// or a slayer bonus (see weaponCritDamage in combat.go) — can't also accept this
+// temporary imbue. An active BladeSpellExpiry means the current Val3 IS this
+// spell's own imbue (fine to recast/extend/swap), so only a natural crit with no
+// active timer blocks the cast. The archetype's Parameter3 is checked too since
+// weaponCritDamage falls back to it when the instance has no Val3 of its own.
+func (e *GameEngine) bladeSpellWeapon(player *Player) (*gameworld.ItemDef, string) {
+	w := player.Wielded
+	if w == nil {
+		return nil, "You aren't wielding a weapon."
+	}
+	def := e.items[w.Archetype]
+	if def == nil || !isWeapon(def.Type) {
+		return nil, "You aren't wielding a weapon."
+	}
+	if w.BladeSpellExpiry.IsZero() && (w.Val3 != 0 || def.Parameter3 != 0) {
+		return def, fmt.Sprintf("Your %s is already imbued with a power of its own and cannot accept the spell.",
+			e.formatItemNameNoArticle(def, w.Adj1, w.Adj2, w.Adj3, w.Tail))
+	}
+	return def, ""
+}
+
 // castWeaponBladeSpell handles Storm Blade (135), Inferno Blade (136), and
 // Winter Blade (137): imbues the caster's wielded weapon with a temporary
 // elemental crit (20% chance per hit, 1-20 bonus damage — see weaponCritDamage
 // in combat.go) for 20 minutes, reverted automatically by regen.go.
 func (e *GameEngine) castWeaponBladeSpell(player *Player, spell *SpellDef, args []string) *CommandResult {
-	if player.Wielded == nil {
-		return &CommandResult{Messages: []string{"You aren't wielding a weapon."}, TargetNotFound: true}
+	weaponDef, refusal := e.bladeSpellWeapon(player)
+	if weaponDef == nil {
+		return &CommandResult{Messages: []string{refusal}, TargetNotFound: true}
 	}
-	weaponDef := e.items[player.Wielded.Archetype]
-	if weaponDef == nil || !isWeapon(weaponDef.Type) {
-		return &CommandResult{Messages: []string{"You aren't wielding a weapon."}, TargetNotFound: true}
-	}
-
-	weaponName := e.formatItemName(weaponDef, player.Wielded.Adj1, player.Wielded.Adj2, player.Wielded.Adj3, player.Wielded.Tail)
-
-	// A weapon that already carries a crit of its own — forged-in elemental damage
-	// or a slayer bonus (see weaponCritDamage in combat.go) — can't also accept this
-	// temporary imbue. An active BladeSpellExpiry means the current Val3 IS this
-	// spell's own imbue (fine to recast/extend/swap), so only a natural crit with no
-	// active timer blocks the cast. The archetype's Parameter3 is checked too since
-	// weaponCritDamage falls back to it when the instance has no Val3 of its own.
-	if player.Wielded.BladeSpellExpiry.IsZero() {
-		naturalVal3 := player.Wielded.Val3
-		if naturalVal3 == 0 {
-			naturalVal3 = weaponDef.Parameter3
-		}
-		if naturalVal3 != 0 {
-			return &CommandResult{
-				Messages:      []string{fmt.Sprintf("Your %s is already imbued with a power of its own and cannot accept the spell.", weaponName)},
-				RoomBroadcast: []string{fmt.Sprintf("%s gestures and casts %s, but nothing happens.", player.DisplayName(), spell.Name)},
-			}
+	if refusal != "" {
+		return &CommandResult{
+			Messages:      []string{refusal},
+			RoomBroadcast: []string{fmt.Sprintf("%s gestures and casts %s, but nothing happens.", player.DisplayName(), spell.Name)},
 		}
 	}
 
@@ -5627,11 +5635,11 @@ func (e *GameEngine) castWeaponBladeSpell(player *Player, spell *SpellDef, args 
 	// Re-derive the name — applyWeaponBladeBuff may have added/swapped the elemental
 	// adjective (or left the weapon's existing adjectives untouched if all three
 	// slots were already full; see shiftAdjToFreeSlot).
-	newWeaponName := e.formatItemName(weaponDef, player.Wielded.Adj1, player.Wielded.Adj2, player.Wielded.Adj3, player.Wielded.Tail)
+	newWeaponName := e.formatItemNameNoArticle(weaponDef, player.Wielded.Adj1, player.Wielded.Adj2, player.Wielded.Adj3, player.Wielded.Tail)
 
 	if !applied {
 		return &CommandResult{
-			Messages:      []string{fmt.Sprintf("You gesture and cast %s on %s, renewing its power. (%d minutes remaining)", spell.Name, newWeaponName, mins)},
+			Messages:      []string{fmt.Sprintf("You gesture and cast %s on your %s, renewing its power. (%d minutes remaining)", spell.Name, newWeaponName, mins)},
 			RoomBroadcast: []string{fmt.Sprintf("%s gestures and casts %s.", player.DisplayName(), spell.Name)},
 		}
 	}

@@ -3369,6 +3369,14 @@ func (sc *ScriptContext) doRoutine(args []string) {
 		return
 	}
 
+	// A blade spell with no weapon to imbue doesn't cost a charge.
+	if _, _, verb := bladeSpellCrit(spellID); routineNum == 1 && verb != "" {
+		if _, refusal := sc.Engine.bladeSpellWeapon(sc.Player); refusal != "" {
+			sc.Messages = append(sc.Messages, refusal)
+			return
+		}
+	}
+
 	if !sc.routineChargePaid {
 		newVal2 := sc.ItemRef.Val2 - 1
 		// Persist the charge to the actual carried item (not just the first of
@@ -3573,6 +3581,22 @@ func (sc *ScriptContext) applyItemSpellOnPlayer(spell *SpellDef) {
 			mins, _ := applyMysticArmorBuff(player, spell, mult)
 			sc.Messages = append(sc.Messages, fmt.Sprintf("The item casts %s! (+%d defense, %d minutes)", spell.Name, spell.DefBonus, mins))
 			sc.RoomMsgs = append(sc.RoomMsgs, fmt.Sprintf("A shimmering barrier of energy surrounds %s.", player.FirstName))
+		case 135, 136, 137: // Storm / Inferno / Winter Blade — imbues the wielded weapon, same as CAST
+			weaponDef, refusal := sc.Engine.bladeSpellWeapon(player)
+			if refusal != "" {
+				sc.Messages = append(sc.Messages, refusal)
+				break
+			}
+			_, _, verb := bladeSpellCrit(spell.ID)
+			mins, applied := applyWeaponBladeBuff(player.Wielded, spell, mult)
+			w := player.Wielded
+			weaponName := sc.Engine.formatItemNameNoArticle(weaponDef, w.Adj1, w.Adj2, w.Adj3, w.Tail)
+			if !applied {
+				sc.Messages = append(sc.Messages, fmt.Sprintf("The item casts %s on your %s, renewing its power. (%d minutes remaining)", spell.Name, weaponName, mins))
+			} else {
+				sc.Messages = append(sc.Messages, fmt.Sprintf("The item casts %s. Your %s %s! (%s)", spell.Name, weaponName, verb, minutesText(mins)))
+				sc.RoomMsgs = append(sc.RoomMsgs, fmt.Sprintf("%s's weapon %s!", player.DisplayNameCap(), verb))
+			}
 		case 207, 208, 209: // Strength I/II/III
 			bonus, mins, applied, ok := applyStrengthBuff(player, spell, mult)
 			if !ok {

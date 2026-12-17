@@ -306,21 +306,41 @@ func TestParseMineMetals(t *testing.T) {
 	}
 }
 
-// A worn ember crown casts Inferno Blade on RUB, one charge at a time.
+// A worn crown's RUB imbues the wielded weapon, one charge at a time, and keeps
+// its charge when there is no weapon that can take the spell.
 func TestEmberfrostCrownRub(t *testing.T) {
 	e := loadFullEngine(t)
-	p := e.CreateNewPlayer(context.Background(), "Crowned", "Test", RaceHuman, GenderMale, nil)
-	p.RoomNumber = 9837
-	p.Worn = []InventoryItem{{Archetype: 9811, Val2: 10, Val3: 136, WornSlot: e.items[9811].WornSlot}}
-	p.Wielded = &InventoryItem{Archetype: 1474}
-	out := feastCmd(e, p, "rub crown")
-	if strings.Contains(out, "no magical") || strings.Contains(out, "beyond") || strings.Contains(out, "Nothing happens") {
-		t.Fatalf("rub crown: %q", out)
+	for _, c := range []struct{ arch, spell, crit int }{{9811, 136, 13}, {9812, 137, 14}} {
+		p := e.CreateNewPlayer(context.Background(), "Crowned", "Test", RaceHuman, GenderMale, nil)
+		p.RoomNumber = 9837
+		p.Worn = []InventoryItem{{Archetype: c.arch, Val2: 10, Val3: c.spell, WornSlot: e.items[c.arch].WornSlot}}
+
+		p.Wielded = nil
+		if out := feastCmd(e, p, "rub crown"); !strings.Contains(out, "aren't wielding") || p.Worn[0].Val2 != 10 {
+			t.Errorf("crown %d, no weapon: %d charges, %q", c.arch, p.Worn[0].Val2, out)
+		}
+		p.Wielded = &InventoryItem{Archetype: 501, Val3: 10} // forged-in heat
+		if out := feastCmd(e, p, "rub crown"); !strings.Contains(out, "power of its own") || p.Worn[0].Val2 != 10 || p.Wielded.Val3 != 10 {
+			t.Errorf("crown %d, flaring weapon: %d charges, %q", c.arch, p.Worn[0].Val2, out)
+		}
+
+		p.Wielded = &InventoryItem{Archetype: 501} // papenheimer
+		out := feastCmd(e, p, "rub crown")
+		if p.Wielded.Val3 != c.crit || p.Wielded.Val5 != bladeSpellCritMax || p.Wielded.BladeSpellExpiry.IsZero() {
+			t.Errorf("crown %d: weapon not imbued: %+v, %q", c.arch, *p.Wielded, out)
+		}
+		if p.Worn[0].Val2 != 9 {
+			t.Errorf("crown %d: %d charges after one rub", c.arch, p.Worn[0].Val2)
+		}
+		if !strings.Contains(out, "Your fiery papenheimer") && !strings.Contains(out, "Your icy papenheimer") {
+			t.Errorf("crown %d: message: %q", c.arch, out)
+		}
+		expiry := p.Wielded.BladeSpellExpiry
+		out = feastCmd(e, p, "rub crown")
+		if !p.Wielded.BladeSpellExpiry.After(expiry) || p.Worn[0].Val2 != 8 {
+			t.Errorf("crown %d: second rub didn't extend: %q", c.arch, out)
+		}
 	}
-	if p.Worn[0].Val2 != 9 {
-		t.Errorf("charges %d after one rub: %q", p.Worn[0].Val2, out)
-	}
-	t.Logf("rub crown: %s", out)
 }
 
 // GET COCOA by the camp fire: one cup at a time; drinking it works.
