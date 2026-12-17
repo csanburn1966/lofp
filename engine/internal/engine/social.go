@@ -549,10 +549,13 @@ func (e *GameEngine) moveGroupToRoom(ctx context.Context, srcRoom, destRoom int)
 	// arrived, making it look like the rest of the group didn't come along.
 	var moved []*Player
 	for _, p := range e.sessions.OnlinePlayers() {
-		if p.RoomNumber == srcRoom && !p.Dead {
+		// The dead stay behind unless someone is carrying them.
+		if p.RoomNumber == srcRoom && (!p.Dead || p.CarriedBy != "") {
 			p.RoomNumber = destRoom
 			p.breakGuard()
-			p.Submitting = false
+			if p.CarriedBy == "" {
+				p.Submitting = false
+			}
 			e.disengageCombat(p)
 			e.SavePlayer(ctx, p)
 			moved = append(moved, p)
@@ -562,6 +565,9 @@ func (e *GameEngine) moveGroupToRoom(ctx context.Context, srcRoom, destRoom int)
 		if e.sendToPlayer != nil {
 			lookResult := e.doLook(p)
 			e.sendToPlayer(p.FirstName, lookResult.Messages)
+		}
+		if p.Dead {
+			continue
 		}
 		// applyEntryScripts writes into whatever CommandResult it's handed — a bare
 		// &CommandResult{} literal here was a throwaway nobody ever read, so any
@@ -704,6 +710,7 @@ func (e *GameEngine) moveGroupFollowers(ctx context.Context, leader *Player, ori
 					e.sendToPlayer(p.FirstName, []string{line})
 				}
 			}
+			e.moveCarried(ctx, p, originalRoom, destNum)
 			moved = append(moved, p)
 			break
 		}
@@ -719,7 +726,13 @@ func (e *GameEngine) leaveBehindAtClosedDoor(leader *Player, originalRoom int, d
 		return
 	}
 	for _, p := range e.sessions.OnlinePlayers() {
-		if p.Following != leader.FirstName || p.RoomNumber != originalRoom || (!sealed && p.SlipsPastDoors()) {
+		if p.Following != leader.FirstName || p.RoomNumber != originalRoom {
+			continue
+		}
+		if !sealed && p.SlipsPastDoors() {
+			if c := e.carriedPlayer(p, originalRoom); c != nil && !c.SlipsPastDoors() {
+				e.breakCarryAsCarrier(context.Background(), p)
+			}
 			continue
 		}
 		e.removeFromGroup(p)
@@ -1168,7 +1181,7 @@ var helpTopics = map[string][]string{
 		"SUBMIT:                          Yield in combat, signaling you won't fight back",
 		"UNSUBMIT:                        Stop submitting",
 		"TEND <person>:                   Attempt to stabilize a dying or badly hurt player",
-		"CARRY <person>:                  Pick up and carry an incapacitated or submitting player",
+		"CARRY <person>:                  Pick up and carry a dead, unconscious, sleeping or submitting player (or GET <person>)",
 		"RELEASE:                         Let go of the person you're carrying",
 		"PUTDOWN:                         Set down the person you're carrying",
 	},

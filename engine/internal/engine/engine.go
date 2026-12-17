@@ -708,10 +708,21 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 
 	player.breakStaleGuard()
 
-	// Being carried is passive — any action the carried player takes breaks it.
-	if player.CarriedBy != "" {
-		e.breakCarryAsCarried(ctx, player, fmt.Sprintf("%s stirs and slips from your grip!", player.FirstName))
+	// Being carried is passive — any action the carried player takes breaks it,
+	// unless they're dead or out cold: a corpse typing LOOK doesn't stir.
+	stir := func() {
+		if player.CarriedBy != "" && !player.isLimp() {
+			e.breakCarryAsCarried(ctx, player, fmt.Sprintf("%s stirs and slips from your grip!", player.FirstName))
+		}
 	}
+	e.endStaleCarry(ctx, player)
+	stir()
+	defer func() {
+		e.endStaleCarry(ctx, player)
+		if !player.Submitting {
+			stir() // the command woke them
+		}
+	}()
 
 	// Clean up stale follow state — if leader is no longer online, clear Following
 	if player.Following != "" && e.sessions != nil {

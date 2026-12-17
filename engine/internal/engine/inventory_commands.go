@@ -730,6 +730,11 @@ func (e *GameEngine) doGetFloor(ctx context.Context, player *Player, verb string
 		}
 	}
 
+	// GET <player> picks up someone dead or otherwise unresisting (LEGENDS.DOC).
+	if e.findPlayerInRoom(player, strings.ToLower(strings.Join(args, " "))) != nil {
+		return e.doCarry(ctx, player, args)
+	}
+
 	return &CommandResult{Messages: []string{"You don't see that here."}}
 }
 

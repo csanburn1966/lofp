@@ -1330,7 +1330,7 @@ Obvious exits: north, south, east.
               <CommandEntry cmd="FORAGE" desc="Search wilderness for useful substances. Requires Wood Lore." />
               <CommandEntry cmd="FRENZY" desc="Murg battle frenzy: more damage, easier to hit." />
               <CommandEntry cmd="FULL" desc="Full room descriptions. Reversed by BRIEF." />
-              <CommandEntry cmd="GET <object>" desc="Pick up an object or unconscious/dead person. Synonym: TAKE." />
+              <CommandEntry cmd="GET <object>" desc="Pick up an object, or a person who is dead, unconscious, sleeping or submitting. DROP <name> sets them down. Synonym: TAKE." />
               <CommandEntry cmd="GET ALL [<object>] [FROM <container>]" desc="Pick up everything, or everything of one kind, from the ground or from a container." />
               <CommandEntry cmd="GO <object>" desc="Move through a portal, down a trail, etc." />
               <CommandEntry cmd="GUARD <target>" desc="Guard someone (or a portal or item) from melee engagement. GUARD alone lists what you're guarding." />

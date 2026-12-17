@@ -3378,16 +3378,29 @@ func (e *GameEngine) castBendSpaceII(ctx context.Context, player *Player, args [
 	// at dest before the group had actually arrived, making it look like they
 	// didn't follow (same bug class as doMove). The whole group comes along
 	// whether the caster leads it or is just a member: groupOf resolves the
-	// leader and every other member from either side. Members who aren't in
-	// the caster's room, or are dead, stay put.
-	var movedFollowers []*Player
-	for _, p := range e.groupOf(player)[1:] {
-		if p.RoomNumber != originalRoom || p.Dead {
+	// leader and every other member from either side. The dead come too, and so
+	// does anyone a group member is carrying. Members who aren't in the
+	// caster's room stay put.
+	var travellers, movedFollowers []*Player
+	for _, p := range e.groupOf(player) {
+		if p != player {
+			travellers = append(travellers, p)
+		}
+		if p == player || p.RoomNumber == originalRoom {
+			if c := e.carriedPlayer(p, originalRoom); c != nil {
+				travellers = append(travellers, c)
+			}
+		}
+	}
+	for _, p := range travellers {
+		if p.RoomNumber != originalRoom { // elsewhere, or already moved
 			continue
 		}
 		p.RoomNumber = dest.Number
 		p.breakGuard()
-		p.Submitting = false
+		if p.CarriedBy == "" {
+			p.Submitting = false
+		}
 		e.disengageCombat(p)
 		e.SavePlayer(ctx, p)
 		e.moveFollowingSummons(p, originalRoom, dest.Number)
@@ -3425,7 +3438,9 @@ func (e *GameEngine) castBendSpaceII(ctx context.Context, player *Player, args [
 			e.sendToPlayer(p.FirstName, followMsgs)
 		}
 		result.BroadcastExclude = append(result.BroadcastExclude, p.FirstName)
-		e.applyEntryScripts(ctx, p, dest, &CommandResult{})
+		if !p.Dead && p.CarriedBy == "" { // cargo doesn't set off entry scripts
+			e.applyEntryScripts(ctx, p, dest, &CommandResult{})
+		}
 	}
 
 	return result

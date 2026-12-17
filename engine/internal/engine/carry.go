@@ -6,10 +6,15 @@ import (
 	"strings"
 )
 
-// doCarry handles CARRY <player> — pick up a submitting or dead player so
-// they travel with you between rooms until released (see doRelease) or the
-// carry is broken (RELEASE/PUTDOWN, the carried player acting or
-// un-submitting, or the carrier entering combat).
+// isLimp reports whether p is in no state to resist being carried, or to slip
+// free by typing a command.
+func (p *Player) isLimp() bool { return p.Dead || p.Unconscious || p.Sleeping }
+
+// doCarry handles CARRY <player> and GET <player> (LEGENDS.DOC: GET picks up
+// "someone who is unconscious, sleeping, submitting or dead"). They travel with
+// you between rooms until released (see doRelease) or the carry is broken
+// (RELEASE/PUTDOWN, the carried player waking, acting or un-submitting, or the
+// carrier entering combat or dying).
 func (e *GameEngine) doCarry(ctx context.Context, player *Player, args []string) *CommandResult {
 	if len(args) == 0 {
 		return &CommandResult{Messages: []string{"Carry whom?"}}
@@ -29,8 +34,8 @@ func (e *GameEngine) doCarry(ctx context.Context, player *Player, args []string)
 	if found == player {
 		return &CommandResult{Messages: []string{"You can't carry yourself."}}
 	}
-	if !found.Dead && !found.Submitting {
-		return &CommandResult{Messages: []string{fmt.Sprintf("%s must be submitting or dead to be carried.", found.FirstName)}}
+	if !found.isLimp() && !found.Submitting {
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s must be submitting, sleeping, unconscious or dead to be carried.", found.DisplayNameCap())}}
 	}
 	if !found.Dead && e.isAvoiding(player.FirstName, found) {
 		return avoidBlockMessage(found.FirstName)
@@ -44,6 +49,15 @@ func (e *GameEngine) doCarry(ctx context.Context, player *Player, args []string)
 	e.SavePlayer(ctx, player)
 	e.SavePlayer(ctx, found)
 
+	if found.Dead {
+		// "Stefan heaves Airgid's body over his shoulder." (FUNERAL.TXT, shirla.cap)
+		return &CommandResult{
+			Messages:      []string{fmt.Sprintf("You heave %s's body over your shoulder.", found.FirstName)},
+			RoomBroadcast: []string{fmt.Sprintf("%s heaves %s's body over %s shoulder.", player.DisplayNameCap(), found.FirstName, player.Possessive())},
+			TargetName:    found.FirstName,
+			TargetMsg:     []string{fmt.Sprintf("%s heaves your body over %s shoulder.", player.DisplayNameCap(), player.Possessive())},
+		}
+	}
 	return &CommandResult{
 		Messages:      []string{fmt.Sprintf("You pick %s up.", found.FirstName)},
 		RoomBroadcast: []string{fmt.Sprintf("%s picks %s up.", player.FirstName, found.FirstName)},
@@ -150,6 +164,37 @@ func (e *GameEngine) carriedPlayer(player *Player, roomNum int) *Player {
 		}
 	}
 	return nil
+}
+
+// moveCarried brings whoever carrier is carrying from originalRoom to destNum.
+// They're passive cargo, so they see the new room but no entry scripts run.
+func (e *GameEngine) moveCarried(ctx context.Context, carrier *Player, originalRoom, destNum int) {
+	p := e.carriedPlayer(carrier, originalRoom)
+	if p == nil {
+		return
+	}
+	p.RoomNumber = destNum
+	p.breakGuard()
+	e.SavePlayer(ctx, p)
+	if e.sendToPlayer != nil {
+		e.sendToPlayer(p.FirstName, e.doLook(p).Messages)
+	}
+}
+
+// endStaleCarry ends a carry whose two sides are no longer in the same room,
+// e.g. after a teleport that takes only one of them.
+func (e *GameEngine) endStaleCarry(ctx context.Context, player *Player) {
+	if e.sessions == nil {
+		return
+	}
+	if player.Carrying != "" && e.carriedPlayer(player, player.RoomNumber) == nil {
+		e.breakCarryAsCarrier(ctx, player)
+	}
+	if player.CarriedBy != "" {
+		if c := e.findOnlinePlayerByName(player.CarriedBy); c == nil || c.RoomNumber != player.RoomNumber {
+			e.breakCarryAsCarried(ctx, player, fmt.Sprintf("You are no longer carrying %s.", player.FirstName))
+		}
+	}
 }
 
 // breakCarryAsCarried ends the carry relationship when the carried player is

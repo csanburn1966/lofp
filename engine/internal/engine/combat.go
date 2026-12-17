@@ -3384,6 +3384,7 @@ func (e *GameEngine) handlePlayerDeath(player *Player, killerName string) []stri
 
 	e.dismissSummonedCreature(player)
 	e.clearPlayerFromGuards(player.FirstName)
+	e.breakCarryAsCarrier(context.Background(), player)
 
 	// XP penalty: lose up to 90% of XP towards current build point
 	rate := getXPPerBP(player.Level)
@@ -3479,6 +3480,7 @@ func (e *GameEngine) doDepart(player *Player) *CommandResult {
 	// them as they were.
 	player.BodyPoints = max(1, player.MaxBodyPoints/4)
 	player.LastDepartRoom = fromRoom
+	e.breakCarryAsCarried(ctx, player, fmt.Sprintf("%s's body fades from your grip.", player.FirstName))
 	player.RoomNumber = dest
 
 	result := e.doLook(player)

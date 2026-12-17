@@ -145,20 +145,7 @@ func (e *GameEngine) doMove(ctx context.Context, player *Player, dir string) *Co
 
 	// A carried player travels along, silently — they're passive cargo, not
 	// an active participant, so no entry scripts run for them.
-	if player.Carrying != "" && e.sessions != nil {
-		for _, p := range e.sessions.OnlinePlayers() {
-			if p.FirstName == player.Carrying && p.RoomNumber == originalRoom {
-				p.RoomNumber = destNum
-				p.breakGuard()
-				e.SavePlayer(ctx, p)
-				if e.sendToPlayer != nil {
-					carriedLook := e.doLook(p)
-					e.sendToPlayer(p.FirstName, carriedLook.Messages)
-				}
-				break
-			}
-		}
-	}
+	e.moveCarried(ctx, player, originalRoom, destNum)
 
 	result := e.doLook(player)
 	result.OldRoom = originalRoom
@@ -964,20 +951,7 @@ func (e *GameEngine) doGoPortal(ctx context.Context, player *Player, room *gamew
 	}
 
 	// A carried player travels through the portal along, silently.
-	if player.Carrying != "" && e.sessions != nil {
-		for _, p := range e.sessions.OnlinePlayers() {
-			if p.FirstName == player.Carrying && p.RoomNumber == originalRoom {
-				p.RoomNumber = destNum
-				p.breakGuard()
-				e.SavePlayer(ctx, p)
-				if e.sendToPlayer != nil {
-					carriedLook := e.doLook(p)
-					e.sendToPlayer(p.FirstName, carriedLook.Messages)
-				}
-				break
-			}
-		}
-	}
+	e.moveCarried(ctx, player, originalRoom, destNum)
 
 	lookResult := e.doLook(player)
 	result.Messages = append(result.Messages, lookResult.Messages...)
