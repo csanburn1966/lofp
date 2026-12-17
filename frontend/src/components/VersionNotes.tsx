@@ -91,7 +91,7 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
             <div className="space-y-4 mb-8">
               <div>
-                <h3 className="text-green-400 font-bold mb-1">Changed: Magic and combat</h3>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Magic</h3>
                 <ul className="text-gray-300 space-y-1 ml-4 list-disc">
                   <li>Damage spells now hit a part of the creature and the damage depends on where: a hit to the head, body or back does double, an arm or leg the damage rolled, and a hand, paw or tail half. The location in the message is the one that counted. This covers every damage spell, Energy Maelstrom and Siryx&rsquo;s Terrible Tentacles included; Call Meteor&rsquo;s fire and its blow each land on their own spot</li>
                   <li>Spell mastery adds 2% of the damage rolled for each rank, always at least 1, instead of a flat amount. MASTER shows the new bonus</li>
