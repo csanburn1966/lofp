@@ -36,11 +36,11 @@ func TestScriptWritesHitTheRightCarriedItem(t *testing.T) {
 	}
 }
 
-// TestCreodStaffTapAddsMana: CONCENTRATE on a charged creod staff adds its
+// TestCreodStaffConcentrateAddsMana: CONCENTRATE on a charged creod staff adds its
 // stored mana (Val2). The script caps the result at LEV*5, which in 1996 sat
 // above a caster's max mana; here max mana can exceed it, and the cap drained
 // mana (308 -> 225 at level 45, max 530). The cap is now the higher of the two.
-func TestCreodStaffTapAddsMana(t *testing.T) {
+func TestCreodStaffConcentrateAddsMana(t *testing.T) {
 	for _, c := range []struct {
 		level, maxMana, mana, want int
 	}{
@@ -55,7 +55,7 @@ func TestCreodStaffTapAddsMana(t *testing.T) {
 		p.Inventory = append(p.Inventory, InventoryItem{Archetype: 1302, Val1: 118, Val2: 87, Val3: 8, ItemBits: 3})
 		out := b.do(p, "conc staff")
 		if p.Mana != c.want {
-			t.Errorf("level %d, %d/%d mana: after tap %d, want %d\n%s", c.level, c.mana, c.maxMana, p.Mana, c.want, out)
+			t.Errorf("level %d, %d/%d mana: after concentrate %d, want %d\n%s", c.level, c.mana, c.maxMana, p.Mana, c.want, out)
 		}
 	}
 }

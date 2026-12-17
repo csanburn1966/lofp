@@ -422,8 +422,8 @@ IFPREVERB CONCENTRATE -1
     MULT DUMMY1 5
 ; [csanburn, 2026-12-15] The cap is now the higher of LEV*5 and MAXMANA. In 1996
 ; LEV*5 sat above a caster's max mana (Chandra: level 79, 317 max), so it only
-; limited overcharging; this engine's max mana can exceed it, and tapping the
-; staff then lowered mana instead of raising it.
+; limited overcharging; this engine's max mana can exceed it, and CONCENTRATE on
+; the staff then lowered mana instead of raising it.
     IFVAR MAXMANA > DUMMY1
       EQUAL DUMMY1 MAXMANA
     ENDIF
