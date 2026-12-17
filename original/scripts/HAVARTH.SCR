@@ -135,9 +135,9 @@ Large maps of the lands surrounding Fayd cover the walls of this busy office, an
 EXIT D 394
 EXIT W 9401
 EXIT E 9402
-ITEM 0 1060
-ITEM 1 69 ADJ1=216
-ITEM 2 228 ADJ1=9311
+ITEM 0 1306
+ITEM 1 201 ADJ1=216
+ITEM 2 9402 ADJ1=9311
 *DESCRIPTION_START ITEM EXAM 0
 The largest map shows Fayd at its center, with the Inner Sea to the south, the Grymwood to the west and the jagged Teeth of Shartan to the north. Pins with little paper flags mark the caves beneath the Inner Sea, an old dig east of the city, and the Matriarch Tree. A great many pins have been stuck into the mountains, pulled out again, and stuck in somewhere else.
 *DESCRIPTION_END
@@ -222,8 +222,8 @@ CALL 33
 A broad wooden desk is covered with geological charts, brass instruments and trays of labeled stone samples, and several partially completed survey reports await examination. Mara Havarth, the company's chief surveyor, bends over a chart with a magnifying lens, muttering figures under her breath. She is practical, meticulous, and visibly impatient with anyone who wastes her time. A small sign is propped on the corner of the desk. A doorway leads east to the main office.
 *DESCRIPTION_END
 EXIT E 9400
-ITEM 0 69 ADJ1=355
-ITEM 1 187
+ITEM 0 201 ADJ1=355
+ITEM 1 204
 *DESCRIPTION_START ITEM EXAM 0
 Charts, rock samples in labeled trays, and a half-finished brass instrument with its dials taken apart cover every inch of the desk.
 *DESCRIPTION_END
@@ -315,8 +315,8 @@ CALL 33
 The smell of oil and worked metal fills this crowded workshop. Picks, hammers and other mining tools hang neatly from racks beside a sturdy workbench, where Tessa Havarth, Edric's daughter, frowns at the edge of a battered pickaxe and reaches for a whetstone. A doorway leads west to the main office.
 *DESCRIPTION_END
 EXIT W 9400
-ITEM 0 471
-ITEM 1 225 ADJ1=1225
+ITEM 0 539
+ITEM 1 266 ADJ1=1225
 *DESCRIPTION_START ITEM EXAM 0
 Pickaxes, shovels, hammers and pry bars hang in neat rows, each tagged with a scrap of paper naming the miner who signed it out and the day it is due back.
 *DESCRIPTION_END

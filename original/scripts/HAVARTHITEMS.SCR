@@ -8,7 +8,7 @@
 ; higher priority so it loads first). See original/HAVARTH_RUNBOOK.md.
 ;
 ; ID ranges (the 94xx block is reserved for the New Havarth quests):
-;   NOUNDEF 9400        ADJDEF 9400-9402        INUMBER 9400-9401
+;   NOUNDEF 9400        ADJDEF 9400-9402        INUMBER 9400-9402
 ; ==================================================================================
 
 ; ── Vocabulary ────────────────────────────────────────────────────────────────
@@ -54,4 +54,14 @@ PARAMETER3 2
 *DESCRIPTION_START EXAMINE
 A finely balanced mining axe of exceptional craftsmanship, its polished steel head engraved with the crest of the Havarth family: a pick and hammer crossed beneath a mountain peak. The ash handle is wrapped in oiled leather and looks as if it will outlast most miners.
 *DESCRIPTION_END
+;
+; ── The strongbox in the main office (room 9400) ──────────────────────────────
+; Scenery. The game's ordinary strongbox (98) can be opened and carried off.
+INUMBER 9402
+NAME 228
+MISC
+WEIGHT 1000
+VOLUME 20
+FIXED
+HIDDEN
 ;
