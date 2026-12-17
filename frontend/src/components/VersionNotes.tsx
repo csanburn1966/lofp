@@ -9,6 +9,47 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.26.0 &mdash; December 17, 2026</h2>
+            <p className="text-gray-400 mb-3">Bodies can be carried to safety: GET a fallen friend and take them with you, or bring them along with Bend Space II. PUT ALL and GET ALL ... FROM move whole groups of items into and out of containers. The great bosses now resist magic as they resist weapons, and the cast readout shows your real chance against the target.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Carrying the fallen</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>GET &lt;player&gt; (or TAKE, or CARRY) picks up someone who is dead, unconscious, sleeping or submitting, as the original manual describes. DROP &lt;name&gt;, RELEASE or PUTDOWN sets them down</li>
+                  <li>A body stays on your shoulder until you set it down. It doesn&rsquo;t slip free when its player types LOOK; it goes if the player is raised and acts, if they DEPART, or if you die or attack</li>
+                  <li>Bend Space II takes dead group members along, and anyone the caster or a group member is carrying</li>
+                  <li>When a group moves, a member who is carrying someone brings them along</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Containers</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>PUT ALL IN &lt;container&gt; puts away everything you carry in your hands and pack, and PUT ALL &lt;item&gt; IN &lt;container&gt; everything of one kind (PUT ALL TORCHES IN SACK). Worn and wielded items stay where they are, and whatever doesn&rsquo;t fit stays with you</li>
+                  <li>GET ALL FROM &lt;container&gt; and GET ALL &lt;item&gt; FROM &lt;container&gt; take everything, or everything of one kind, out of a container. GET ALL FROM 2 SACK uses your second sack</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Magic and combat</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>A creature&rsquo;s magic resistance is no longer capped. The great bosses, such as Baron Ember, resist spells as they resist weapons: a caster needs Spellcraft in the 30s or 40s to reach them reliably, not 18</li>
+                  <li>The [Success: N%] readout when casting at a creature shows your chance against that creature, not your bare Spellcraft chance. A spell that every target resists now reads as a failure</li>
+                  <li>A surprise backstab from hiding goes past a creature&rsquo;s guard and strikes the intended target. Open attacks are still turned aside by the guard</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Creatures that fight with fists or charges no longer drop their fists when killed</li>
+                  <li>Rubbing the ember or frozen crown now puts Inferno Blade or Winter Blade on the weapon you are wielding, and spends no charge when you aren&rsquo;t wielding one</li>
+                  <li>CONCENTRATE on a creod staff adds its stored mana instead of lowering yours. TURN PAGE and TURN STAFF no longer unbind the staff from its owner; only books have pages</li>
+                  <li>With two of the same magic item, using one no longer changes the other</li>
+                  <li>The New Havarth Mining Company offices have their desks, sign, map, strongbox, rack and workbench back. Reported by Witchlet</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.25.0 &mdash; December 14, 2026</h2>
             <p className="text-gray-400 mb-3">The Midwinter Feast has its own hunting grounds. Concentrate on the feast tree in Bazaar Center to step through to Emberfrost Vale, where Baron Ember and Baron Ice are at war again and their mother, the Feastmother, pays well for help. Monsters now drop poison potions, webbed creatures struggle instead of fighting, and CAST works only with a prepared spell, as in the original game.</p>
 
@@ -50,7 +91,7 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
             <div className="space-y-4 mb-8">
               <div>
-                <h3 className="text-green-400 font-bold mb-1">Changed: Magic</h3>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Magic and combat</h3>
                 <ul className="text-gray-300 space-y-1 ml-4 list-disc">
                   <li>Damage spells now hit a part of the creature and the damage depends on where: a hit to the head, body or back does double, an arm or leg the damage rolled, and a hand, paw or tail half. The location in the message is the one that counted. This covers every damage spell, Energy Maelstrom and Siryx&rsquo;s Terrible Tentacles included; Call Meteor&rsquo;s fire and its blow each land on their own spot</li>
                   <li>Spell mastery adds 2% of the damage rolled for each rank, always at least 1, instead of a flat amount. MASTER shows the new bonus</li>

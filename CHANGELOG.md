@@ -1,5 +1,31 @@
 # Changelog
 
+## v15.26.0 — 2026-12-17
+
+Bodies can be carried to safety: GET a fallen friend and take them with you, or bring them along with Bend Space II. PUT ALL and GET ALL ... FROM move whole groups of items into and out of containers. The great bosses now resist magic as they resist weapons, and the cast readout shows your real chance against the target.
+
+### New: Carrying the fallen
+- GET <player> (or TAKE, or CARRY) picks up someone who is dead, unconscious, sleeping or submitting, as the original manual describes. DROP <name>, RELEASE or PUTDOWN sets them down
+- A body stays on your shoulder until you set it down. It doesn’t slip free when its player types LOOK; it goes if the player is raised and acts, if they DEPART, or if you die or attack
+- Bend Space II takes dead group members along, and anyone the caster or a group member is carrying
+- When a group moves, a member who is carrying someone brings them along
+
+### New: Containers
+- PUT ALL IN <container> puts away everything you carry in your hands and pack, and PUT ALL <item> IN <container> everything of one kind (PUT ALL TORCHES IN SACK). Worn and wielded items stay where they are, and whatever doesn’t fit stays with you
+- GET ALL FROM <container> and GET ALL <item> FROM <container> take everything, or everything of one kind, out of a container. GET ALL FROM 2 SACK uses your second sack
+
+### Changed: Magic and combat
+- A creature’s magic resistance is no longer capped. The great bosses, such as Baron Ember, resist spells as they resist weapons: a caster needs Spellcraft in the 30s or 40s to reach them reliably, not 18
+- The [Success: N%] readout when casting at a creature shows your chance against that creature, not your bare Spellcraft chance. A spell that every target resists now reads as a failure
+- A surprise backstab from hiding goes past a creature’s guard and strikes the intended target. Open attacks are still turned aside by the guard
+
+### Fixed
+- Creatures that fight with fists or charges no longer drop their fists when killed
+- Rubbing the ember or frozen crown now puts Inferno Blade or Winter Blade on the weapon you are wielding, and spends no charge when you aren’t wielding one
+- CONCENTRATE on a creod staff adds its stored mana instead of lowering yours. TURN PAGE and TURN STAFF no longer unbind the staff from its owner; only books have pages
+- With two of the same magic item, using one no longer changes the other
+- The New Havarth Mining Company offices have their desks, sign, map, strongbox, rack and workbench back. Reported by Witchlet
+
 ## v15.25.0 — 2026-12-14
 
 The Midwinter Feast has its own hunting grounds. Concentrate on the feast tree in Bazaar Center to step through to Emberfrost Vale, where Baron Ember and Baron Ice are at war again and their mother, the Feastmother, pays well for help. Monsters now drop poison potions, webbed creatures struggle instead of fighting, and CAST works only with a prepared spell, as in the original game.
