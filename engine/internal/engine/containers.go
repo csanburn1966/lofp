@@ -654,6 +654,12 @@ func (e *GameEngine) doPut(ctx context.Context, player *Player, args []string) *
 	containerTarget, containerMine := stripMyPrefix(containerTarget)
 	itemTarget, itemSkip := parseOrdinal(itemTarget)
 	containerTarget, containerSkip := parseOrdinal(containerTarget)
+	if itemTarget == "all" {
+		return e.doPutAll(ctx, player, "", containerTarget, containerSkip, containerMine)
+	}
+	if noun, ok := strings.CutPrefix(itemTarget, "all "); ok {
+		return e.doPutAll(ctx, player, strings.TrimSpace(noun), containerTarget, containerSkip, containerMine)
+	}
 
 	// Find the item to put. Checked across inventory, worn slots, and the wielded/
 	// off-hand weapon — a weapon must stay WIELDED for scripts like the weaponsmith's
@@ -864,6 +870,158 @@ func (e *GameEngine) doPut(ctx context.Context, player *Player, args []string) *
 	}
 
 	return &CommandResult{Messages: []string{"You don't see that container here."}}
+}
+
+// hasPutScript reports whether any of blocks is an IFPREVERB2 PUT for refStr.
+func hasPutScript(blocks []gameworld.ScriptBlock, refStr string) bool {
+	for _, b := range blocks {
+		if b.Type == "IFPREVERB2" && len(b.Args) >= 2 && strings.ToUpper(b.Args[0]) == "PUT" &&
+			(b.Args[1] == refStr || b.Args[1] == "-1") {
+			return true
+		}
+	}
+	return false
+}
+
+// doPutAll is PUT ALL [<noun>] IN <container>: every loose carried item matching
+// noun ("" = all of them) goes in, as far as it fits. Worn and wielded things
+// stay where they are. The container is found as in doPut.
+func (e *GameEngine) doPutAll(ctx context.Context, player *Player, noun, containerTarget string, skip int, mine bool) *CommandResult {
+	noun, _ = stripMyPrefix(noun)
+	room := e.rooms[player.RoomNumber]
+
+	var (
+		cDef                *gameworld.ItemDef
+		cState, cName, name string
+		contents            []InventoryItem
+		scripts             []gameworld.ScriptBlock // the room's, for a room container
+		ref                 = "-1"
+		self                = -1 // the container's own index in player.Inventory
+		store               func([]InventoryItem)
+	)
+	oneAtATime := &CommandResult{Messages: []string{"You'll have to do that one item at a time."}}
+
+	for li, list := range []*[]InventoryItem{&player.Inventory, &player.Worn} {
+		for i := range *list {
+			c := (*list)[i]
+			def := e.items[c.Archetype]
+			if def == nil || !matchesTargetOrdinal(e.getItemNounName(def), containerTarget, &skip, e.getAdjName(c.Adj1), e.getAdjName(c.Adj2), e.getAdjName(c.Adj3)) {
+				continue
+			}
+			if !isContainerDef(def) {
+				if hasPutScript(def.Scripts, "-1") {
+					return oneAtATime
+				}
+				continue
+			}
+			cDef, cState, contents = def, c.State, c.Contents
+			cName = e.formatContainerName(def, c.Adj1, c.Adj2, c.Adj3, c.State, c.Tail)
+			name = e.formatItemName(def, c.Adj1, c.Adj2, c.Adj3, c.Tail)
+			if li == 0 {
+				self = i
+				store = func(now []InventoryItem) { player.Inventory[self].Contents = now }
+			} else {
+				store = func(now []InventoryItem) { player.Worn[i].Contents = now }
+			}
+			break
+		}
+		if cDef != nil {
+			break
+		}
+	}
+	if cDef == nil && room != nil && !mine {
+		for _, ri := range room.Items {
+			def := e.items[ri.Archetype]
+			if def == nil || !matchesTargetOrdinal(e.getItemNounName(def), containerTarget, &skip, e.getAdjName(ri.Adj1), e.getAdjName(ri.Adj2), e.getAdjName(ri.Adj3)) {
+				continue
+			}
+			refStr := fmt.Sprintf("%d", ri.Ref)
+			if !isContainerDef(def) {
+				if hasPutScript(room.Scripts, refStr) || hasPutScript(def.Scripts, refStr) {
+					return oneAtATime
+				}
+				continue
+			}
+			cDef, cState, contents = def, ri.State, e.roomContainerGet(player.RoomNumber, ri.Ref)
+			cName = e.formatContainerName(def, ri.Adj1, ri.Adj2, ri.Adj3, ri.State, ri.Extend)
+			name = e.formatItemName(def, ri.Adj1, ri.Adj2, ri.Adj3)
+			scripts, ref = room.Scripts, refStr
+			roomNum, itemRef := player.RoomNumber, ri.Ref
+			store = func(now []InventoryItem) { e.roomContainerSet(roomNum, itemRef, now) }
+			break
+		}
+	}
+	if cDef == nil {
+		return &CommandResult{Messages: []string{"You don't see that container here."}}
+	}
+	if strings.ToUpper(cState) == "LOCKED" {
+		return &CommandResult{Messages: []string{"That container is locked."}}
+	}
+	if !containerIsOpen(cDef, cState) {
+		return &CommandResult{Messages: []string{"That container is closed."}}
+	}
+	scripted := hasPutScript(scripts, ref) || hasPutScript(cDef.Scripts, ref)
+
+	var msgs []string
+	var fitMsg string
+	moved, unfit := 0, 0
+	roomMsg := func() []string {
+		if moved == 0 {
+			return nil
+		}
+		return []string{fmt.Sprintf("%s puts several items in %s.", player.DisplayNameCap(), cName)}
+	}
+	for i := 0; i < len(player.Inventory); {
+		item := player.Inventory[i]
+		def := e.items[item.Archetype]
+		if i == self || def == nil ||
+			(noun != "" && !matchesTarget(e.getItemNounName(def), noun, e.getAdjName(item.Adj1), e.getAdjName(item.Adj2), e.getAdjName(item.Adj3))) {
+			i++
+			continue
+		}
+		// A script that reacts to the item may take it, move the player or start
+		// a delayed sequence, so it ends the run.
+		if scripted {
+			if result, handled := e.runPutIntoTargetScripts(ctx, player, room, cDef, def, item, scripts, ref, name); handled {
+				result.Messages = append(msgs, result.Messages...)
+				if result.OldRoom != 0 {
+					result.OldRoomMsg = append(roomMsg(), result.OldRoomMsg...)
+				} else {
+					result.RoomBroadcast = append(roomMsg(), result.RoomBroadcast...)
+				}
+				return result
+			}
+		}
+		if why, ok := e.containerCanFit(cDef, contents, def); !ok {
+			fitMsg = why
+			unfit++
+			i++
+			continue
+		}
+		contents = append(contents, item)
+		player.Inventory = append(player.Inventory[:i], player.Inventory[i+1:]...)
+		if i < self {
+			self--
+		}
+		// Stored and saved per item: a script on the next one must see it.
+		store(contents)
+		e.SavePlayer(ctx, player)
+		moved++
+		msgs = append(msgs, fmt.Sprintf("You put %s in %s.", e.formatItemName(def, item.Adj1, item.Adj2, item.Adj3, item.Tail), cName))
+	}
+	switch {
+	case moved == 0 && unfit > 0:
+		msgs = []string{fitMsg}
+	case moved == 0 && noun == "":
+		msgs = []string{"You aren't carrying anything to put away."}
+	case moved == 0:
+		msgs = []string{fmt.Sprintf("You aren't carrying any %s.", noun)}
+	case unfit == 1:
+		msgs = append(msgs, "One more item won't fit.")
+	case unfit > 1:
+		msgs = append(msgs, fmt.Sprintf("%d more items won't fit.", unfit))
+	}
+	return &CommandResult{Messages: msgs, RoomBroadcast: roomMsg()}
 }
 
 // doPour handles "POUR <container> INTO <container>", moving liquid (sips, spell,
@@ -1126,6 +1284,7 @@ func mixLiquids(src, dst *InventoryItem) ([]string, bool) {
 //   GET ALL COIN/MONEY        — pick up all coin piles
 //   GET <item> FROM <container> — take one item from a container
 //   GET ALL FROM <container>  — take all items from a container
+//   GET ALL <noun> FROM <container> — take all matching items from a container
 
 func (e *GameEngine) doGetEnhanced(ctx context.Context, player *Player, verb string, args []string) *CommandResult {
 	if msg := formActionBlockMessage(player); msg != "" {
@@ -1140,8 +1299,7 @@ func (e *GameEngine) doGetEnhanced(ctx context.Context, player *Player, verb str
 	// ── GET ALL FROM <container> ──────────────────────────────────────────
 	if strings.HasPrefix(raw, "all from ") {
 		containerTarget := strings.TrimPrefix(raw, "all from ")
-		containerTarget, _ = parseOrdinal(containerTarget)
-		return e.doGetAllFromContainer(ctx, player, containerTarget)
+		return e.doGetAllFromContainer(ctx, player, "", containerTarget)
 	}
 
 	// ── GET <item> FROM <container> ───────────────────────────────────────
@@ -1149,6 +1307,10 @@ func (e *GameEngine) doGetEnhanced(ctx context.Context, player *Player, verb str
 	if fromIdx > 0 {
 		itemTarget := strings.TrimSpace(raw[:fromIdx])
 		containerTarget := strings.TrimSpace(raw[fromIdx+6:])
+		// ── GET ALL <noun> FROM <container> ───────────────────────────────
+		if noun, ok := strings.CutPrefix(itemTarget, "all "); ok {
+			return e.doGetAllFromContainer(ctx, player, strings.TrimSpace(noun), containerTarget)
+		}
 		return e.doGetFromContainer(ctx, player, itemTarget, containerTarget)
 	}
 
@@ -1577,152 +1739,110 @@ func (e *GameEngine) takeFromRoomSurfaces(ctx context.Context, player *Player, r
 	return nil
 }
 
-// doGetAllFromContainer empties a container into the player's inventory.
-func (e *GameEngine) doGetAllFromContainer(ctx context.Context, player *Player, containerTarget string) *CommandResult {
+// takeAllContents moves everything in contents matching noun ("" = everything;
+// coin words take coin piles) to the player. It returns the player's messages,
+// what stays behind, and whether anything was taken. fromRoom applies the
+// Ephemeral weight limit, which things already being carried are past.
+func (e *GameEngine) takeAllContents(player *Player, contents []InventoryItem, noun string, fromRoom bool) (msgs []string, left []InventoryItem, took bool) {
+	nounCurrency := e.currencyByName(noun)
+	for _, item := range contents {
+		if item.State == "MONEY" {
+			if noun != "" && !isCoinTarget(noun) && (nounCurrency == nil || e.currencyForItem(item.Archetype) != nounCurrency) {
+				left = append(left, item)
+				continue
+			}
+			coins := item.Val1
+			if coins <= 0 {
+				coins = 1
+			}
+			msgs = append(msgs, e.addCoinsToPlayer(player, item.Archetype, coins))
+			took = true
+			continue
+		}
+		iDef := e.items[item.Archetype]
+		if iDef == nil || (noun != "" && !matchesTarget(e.getItemNounName(iDef), noun, e.getAdjName(item.Adj1), e.getAdjName(item.Adj2), e.getAdjName(item.Adj3))) {
+			left = append(left, item)
+			continue
+		}
+		iName := e.formatItemName(iDef, item.Adj1, item.Adj2, item.Adj3, item.Tail)
+		if fromRoom && ephemeralTooHeavy(player, e.inventoryItemWeight(&item)) != "" {
+			left = append(left, item)
+			msgs = append(msgs, fmt.Sprintf("%s is too heavy for your insubstantial form to grasp.", capitalize(iName)))
+			continue
+		}
+		player.Inventory = append(player.Inventory, item)
+		msgs = append(msgs, fmt.Sprintf("You take %s.", iName))
+		took = true
+	}
+	return msgs, left, took
+}
+
+// doGetAllFromContainer takes everything matching noun ("" = everything) from a
+// container into the player's inventory.
+func (e *GameEngine) doGetAllFromContainer(ctx context.Context, player *Player, noun, containerTarget string) *CommandResult {
+	noun, _ = stripMyPrefix(noun)
 	containerTarget, containerMine := stripMyPrefix(containerTarget)
-	// ── Inventory containers ──────────────────────────────────────────────
-	for ci, container := range player.Inventory {
-		cDef := e.items[container.Archetype]
-		if cDef == nil || !isContainerDef(cDef) {
-			continue
-		}
-		if !matchesTarget(e.getItemNounName(cDef), containerTarget, e.getAdjName(container.Adj1), e.getAdjName(container.Adj2), e.getAdjName(container.Adj3)) {
-			continue
-		}
-		if strings.ToUpper(container.State) == "LOCKED" {
+	containerTarget, skip := parseOrdinal(containerTarget)
+
+	// takeFrom empties one container's contents; store writes back what's left.
+	takeFrom := func(def *gameworld.ItemDef, state, cName string, contents []InventoryItem, fromRoom bool, store func([]InventoryItem)) *CommandResult {
+		if strings.ToUpper(state) == "LOCKED" {
 			return &CommandResult{Messages: []string{"That container is locked."}}
 		}
-		if !containerIsOpen(cDef, container.State) {
+		if !containerIsOpen(def, state) {
 			return &CommandResult{Messages: []string{"That container is closed."}}
 		}
-		if len(container.Contents) == 0 {
-			cName := e.formatContainerName(cDef, container.Adj1, container.Adj2, container.Adj3, container.State, container.Tail)
+		if len(contents) == 0 {
 			return &CommandResult{Messages: []string{fmt.Sprintf("%s is empty.", cName)}}
 		}
-		var msgs []string
-		for _, item := range container.Contents {
-			if item.State == "MONEY" {
-				coins := item.Val1
-				if coins <= 0 {
-					coins = 1
-				}
-				msgs = append(msgs, e.addCoinsToPlayer(player, item.Archetype, coins))
-				continue
+		msgs, left, took := e.takeAllContents(player, contents, noun, fromRoom)
+		if !took {
+			if len(msgs) == 0 {
+				msgs = []string{fmt.Sprintf("You don't see any %s in there.", noun)}
 			}
-			iDef := e.items[item.Archetype]
-			if iDef == nil {
-				continue
-			}
-			player.Inventory = append(player.Inventory, item)
-			msgs = append(msgs, fmt.Sprintf("You take %s.", e.formatItemName(iDef, item.Adj1, item.Adj2, item.Adj3, item.Tail)))
+			return &CommandResult{Messages: msgs}
 		}
-		player.Inventory[ci].Contents = nil
+		store(left)
 		e.SavePlayer(ctx, player)
-		cName := e.formatContainerName(cDef, container.Adj1, container.Adj2, container.Adj3, container.State, container.Tail)
-		return &CommandResult{
-			Messages:      msgs,
-			RoomBroadcast: []string{fmt.Sprintf("%s empties %s.", player.DisplayNameCap(), cName)},
+		roomMsg := fmt.Sprintf("%s empties %s.", player.DisplayNameCap(), cName)
+		if len(left) > 0 {
+			roomMsg = fmt.Sprintf("%s takes several items from %s.", player.DisplayNameCap(), cName)
+		}
+		return &CommandResult{Messages: msgs, RoomBroadcast: []string{roomMsg}}
+	}
+
+	// Carried containers first, then worn ones (backpacks, waistpacks, etc.).
+	for _, list := range []*[]InventoryItem{&player.Inventory, &player.Worn} {
+		for i := range *list {
+			c := (*list)[i]
+			cDef := e.items[c.Archetype]
+			if cDef == nil || !isContainerDef(cDef) ||
+				!matchesTargetOrdinal(e.getItemNounName(cDef), containerTarget, &skip, e.getAdjName(c.Adj1), e.getAdjName(c.Adj2), e.getAdjName(c.Adj3)) {
+				continue
+			}
+			cName := e.formatContainerName(cDef, c.Adj1, c.Adj2, c.Adj3, c.State, c.Tail)
+			return takeFrom(cDef, c.State, cName, c.Contents, false, func(left []InventoryItem) {
+				(*list)[i].Contents = left
+			})
 		}
 	}
 
-	// ── Worn containers (backpacks, waistpacks, etc.) ───────────────────────
-	for wi, worn := range player.Worn {
-		cDef := e.items[worn.Archetype]
-		if cDef == nil || !isContainerDef(cDef) {
-			continue
-		}
-		if !matchesTarget(e.getItemNounName(cDef), containerTarget, e.getAdjName(worn.Adj1), e.getAdjName(worn.Adj2), e.getAdjName(worn.Adj3)) {
-			continue
-		}
-		if strings.ToUpper(worn.State) == "LOCKED" {
-			return &CommandResult{Messages: []string{"That container is locked."}}
-		}
-		if !containerIsOpen(cDef, worn.State) {
-			return &CommandResult{Messages: []string{"That container is closed."}}
-		}
-		if len(worn.Contents) == 0 {
-			cName := e.formatContainerName(cDef, worn.Adj1, worn.Adj2, worn.Adj3, worn.State, worn.Tail)
-			return &CommandResult{Messages: []string{fmt.Sprintf("%s is empty.", cName)}}
-		}
-		var msgs []string
-		for _, item := range worn.Contents {
-			if item.State == "MONEY" {
-				coins := item.Val1
-				if coins <= 0 {
-					coins = 1
-				}
-				msgs = append(msgs, e.addCoinsToPlayer(player, item.Archetype, coins))
-				continue
-			}
-			iDef := e.items[item.Archetype]
-			if iDef == nil {
-				continue
-			}
-			player.Inventory = append(player.Inventory, item)
-			msgs = append(msgs, fmt.Sprintf("You take %s.", e.formatItemName(iDef, item.Adj1, item.Adj2, item.Adj3, item.Tail)))
-		}
-		player.Worn[wi].Contents = nil
-		e.SavePlayer(ctx, player)
-		cName := e.formatContainerName(cDef, worn.Adj1, worn.Adj2, worn.Adj3, worn.State, worn.Tail)
-		return &CommandResult{
-			Messages:      msgs,
-			RoomBroadcast: []string{fmt.Sprintf("%s empties %s.", player.DisplayNameCap(), cName)},
-		}
-	}
-
-	// ── Room containers (skipped when "my" was used) ────────────────────────
+	// Room containers (skipped when "my" was used).
 	room := e.rooms[player.RoomNumber]
 	if room != nil && !containerMine {
 		for _, ri := range room.Items {
 			cDef := e.items[ri.Archetype]
-			if cDef == nil || !isContainerDef(cDef) {
+			if cDef == nil || !isContainerDef(cDef) ||
+				!matchesTargetOrdinal(e.getItemNounName(cDef), containerTarget, &skip, e.getAdjName(ri.Adj1), e.getAdjName(ri.Adj2), e.getAdjName(ri.Adj3)) {
 				continue
 			}
-			if !matchesTarget(e.getItemNounName(cDef), containerTarget, e.getAdjName(ri.Adj1), e.getAdjName(ri.Adj2), e.getAdjName(ri.Adj3)) {
-				continue
+			if strings.ToUpper(ri.State) != "LOCKED" && containerIsOpen(cDef, ri.State) {
+				e.claimScriptPutContents(room, ri.Ref)
 			}
-			if strings.ToUpper(ri.State) == "LOCKED" {
-				return &CommandResult{Messages: []string{"That container is locked."}}
-			}
-			if !containerIsOpen(cDef, ri.State) {
-				return &CommandResult{Messages: []string{"That container is closed."}}
-			}
-			e.claimScriptPutContents(room, ri.Ref)
-			contents := e.roomContainerGet(player.RoomNumber, ri.Ref)
-			if len(contents) == 0 {
-				cName := e.formatContainerName(cDef, ri.Adj1, ri.Adj2, ri.Adj3, ri.State, ri.Extend)
-				return &CommandResult{Messages: []string{fmt.Sprintf("%s is empty.", cName)}}
-			}
-			var msgs []string
-			var left []InventoryItem // too heavy for an Ephemeral — stays in the container
-			for _, item := range contents {
-				if item.State == "MONEY" {
-					coins := item.Val1
-					if coins <= 0 {
-						coins = 1
-					}
-					msgs = append(msgs, e.addCoinsToPlayer(player, item.Archetype, coins))
-					continue
-				}
-				iDef := e.items[item.Archetype]
-				if iDef == nil {
-					continue
-				}
-				if ephemeralTooHeavy(player, e.inventoryItemWeight(&item)) != "" {
-					left = append(left, item)
-					msgs = append(msgs, fmt.Sprintf("%s is too heavy for your insubstantial form to grasp.", capitalize(e.formatItemName(iDef, item.Adj1, item.Adj2, item.Adj3, item.Tail))))
-					continue
-				}
-				player.Inventory = append(player.Inventory, item)
-				msgs = append(msgs, fmt.Sprintf("You take %s.", e.formatItemName(iDef, item.Adj1, item.Adj2, item.Adj3, item.Tail)))
-			}
-			e.roomContainerSet(player.RoomNumber, ri.Ref, left)
-			e.SavePlayer(ctx, player)
 			cName := e.formatContainerName(cDef, ri.Adj1, ri.Adj2, ri.Adj3, ri.State, ri.Extend)
-			return &CommandResult{
-				Messages:      msgs,
-				RoomBroadcast: []string{fmt.Sprintf("%s empties %s.", player.DisplayNameCap(), cName)},
-			}
+			return takeFrom(cDef, ri.State, cName, e.roomContainerGet(player.RoomNumber, ri.Ref), true, func(left []InventoryItem) {
+				e.roomContainerSet(player.RoomNumber, ri.Ref, left)
+			})
 		}
 	}
 

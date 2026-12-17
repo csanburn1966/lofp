@@ -1331,6 +1331,7 @@ Obvious exits: north, south, east.
               <CommandEntry cmd="FRENZY" desc="Murg battle frenzy: more damage, easier to hit." />
               <CommandEntry cmd="FULL" desc="Full room descriptions. Reversed by BRIEF." />
               <CommandEntry cmd="GET <object>" desc="Pick up an object or unconscious/dead person. Synonym: TAKE." />
+              <CommandEntry cmd="GET ALL [<object>] [FROM <container>]" desc="Pick up everything, or everything of one kind, from the ground or from a container." />
               <CommandEntry cmd="GO <object>" desc="Move through a portal, down a trail, etc." />
               <CommandEntry cmd="GUARD <target>" desc="Guard someone (or a portal or item) from melee engagement. GUARD alone lists what you're guarding." />
               <CommandEntry cmd="UNGUARD <target>" desc="Stop guarding someone or something. UNGUARD alone stops guarding everything." />
@@ -1360,6 +1361,7 @@ Obvious exits: north, south, east.
               <CommandEntry cmd="POUR <container> IN <container>" desc="Transfer or combine liquids." />
               <CommandEntry cmd="PROMPT" desc="Show status codes before the prompt." />
               <CommandEntry cmd="PUT <obj> IN|ON|UNDER <obj>" desc="Place an object. Synonym: PLACE." />
+              <CommandEntry cmd="PUT ALL [<object>] IN|ON <container>" desc="Put away everything you are carrying loose, or everything of one kind, as far as it fits." />
               <CommandEntry cmd="QUIT" desc="Leave the game. Synonyms: EXIT, Q, X." />
               <CommandEntry cmd="READ <item>" desc="Read text written on an item." />
               <CommandEntry cmd="RECALL" desc="Use sagecraft for additional area/object knowledge." />

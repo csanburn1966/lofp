@@ -1603,6 +1603,13 @@ func nounMatches(noun, t string) bool {
 		if len(stem) > 2 && strings.HasPrefix(noun, stem) {
 			return true
 		}
+		// "torches", "rubies" — whole words only.
+		if es, ok := strings.CutSuffix(t, "es"); ok && es == noun {
+			return true
+		}
+		if ies, ok := strings.CutSuffix(t, "ies"); ok && ies+"y" == noun {
+			return true
+		}
 	}
 	return false
 }
