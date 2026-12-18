@@ -644,7 +644,7 @@ func (e *GameEngine) doGetFloor(ctx context.Context, player *Player, verb string
 		if msg := ephemeralTooHeavy(player, e.roomItemWeight(room, &ri)); msg != "" {
 			return &CommandResult{Messages: append(scriptMsgs, msg), RoomBroadcast: scriptRoomMsgs, GMBroadcast: scriptGMMsgs}
 		}
-		heavyRefusal, heavyWarning := e.tooHeavyToPickUp(player, e.roomItemWeight(room, &ri))
+		heavyRefusal, heavyWarning := e.tooHeavyToPickUp(player, e.roomItemLoadWeight(room, &ri))
 		if heavyRefusal != "" {
 			return &CommandResult{Messages: append(scriptMsgs, heavyRefusal), RoomBroadcast: scriptRoomMsgs, GMBroadcast: scriptGMMsgs}
 		}

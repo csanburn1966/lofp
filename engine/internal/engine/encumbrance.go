@@ -1,6 +1,10 @@
 package engine
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/jonradoff/lofp/internal/gameworld"
+)
 
 // Carrying capacity. LEGENDS.DOC: "The stronger you are, the more you can carry";
 // Levitate "permits the psionicist to carry 50% more equipment than usual." No
@@ -70,22 +74,46 @@ func (e *GameEngine) overloadedMoveBlock(p *Player) string {
 }
 
 // playerLoad is the weight p carries: inventory, worn and held items, and
-// everything inside containers among them.
+// half of what is inside containers among them (see loadWeight).
 func (e *GameEngine) playerLoad(p *Player) int {
 	total := 0
 	for i := range p.Inventory {
-		total += e.inventoryItemWeight(&p.Inventory[i])
+		total += e.loadWeight(&p.Inventory[i])
 	}
 	for i := range p.Worn {
-		total += e.inventoryItemWeight(&p.Worn[i])
+		total += e.loadWeight(&p.Worn[i])
 	}
 	if p.Wielded != nil {
-		total += e.inventoryItemWeight(p.Wielded)
+		total += e.loadWeight(p.Wielded)
 	}
 	if p.OffHand != nil {
-		total += e.inventoryItemWeight(p.OffHand)
+		total += e.loadWeight(p.OffHand)
 	}
 	return total
+}
+
+// loadWeight is what a carried item adds to its carrier's load: its own weight
+// plus half its contents' full weight, rounded down, since packed gear is easier
+// to manage (a game owner's choice; the documents give no rule). Contents are
+// halved once, at the outermost container, so nesting bags doesn't lighten them
+// further. Physical weight (OBJWEIGHT, what an Ephemeral can lift) is unchanged:
+// see inventoryItemWeight.
+func (e *GameEngine) loadWeight(ii *InventoryItem) int {
+	own := 0
+	if def := e.items[ii.Archetype]; def != nil {
+		own = def.Weight
+	}
+	return own + (e.inventoryItemWeight(ii)-own)/2
+}
+
+// roomItemLoadWeight is what picking up a floor item adds to a load, with a
+// container's contents counted at half as in loadWeight.
+func (e *GameEngine) roomItemLoadWeight(room *gameworld.Room, ri *gameworld.RoomItem) int {
+	def := e.items[ri.Archetype]
+	if def == nil {
+		return 0
+	}
+	return def.Weight + (e.roomItemWeight(room, ri)-def.Weight)/2
 }
 
 // standStrainSeconds is the round time for standing up under p's load (0 if
