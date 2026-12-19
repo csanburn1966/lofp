@@ -1690,6 +1690,11 @@ func (e *GameEngine) doWork(ctx context.Context, player *Player, args []string) 
 		// Consume material
 		player.Inventory = append(player.Inventory[:materialIdx], player.Inventory[materialIdx+1:]...)
 
+		// Name the metal by what was actually used, not the word typed for it:
+		// its difficulty and XP go by this name.
+		if names := e.adjNames([]int{adj1, adj2, adj3}); len(names) > 0 {
+			metalSearch = strings.Join(names, " ")
+		}
 		player.CraftingMetal = metalSearch
 		player.CraftingStep = 2
 		smithRT := applyRoundTime(player, 15)
@@ -1717,7 +1722,7 @@ func (e *GameEngine) doWork(ctx context.Context, player *Player, args []string) 
 
 	case 3: // Hammered → Quench (skill check)
 		smithSkill := player.Skills[8]
-		baseChance := metalDifficulty(player.CraftingMetal)
+		baseChance := metalDifficulty(baseMetalName(player.CraftingMetal))
 		// Add skill bonus: +3% per skill level
 		chance := baseChance + smithSkill*3 + unemoteSkillBonus(player)
 		if chance > 95 {
@@ -1886,7 +1891,7 @@ func (e *GameEngine) doWork(ctx context.Context, player *Player, args []string) 
 		case sharpness >= 1:
 			sharpnessBonus = 10
 		}
-		xpAward := baseSkill*25 + metalQualityXPBonus(player.CraftingMetal) + sharpnessBonus
+		xpAward := baseSkill*25 + metalQualityXPBonus(baseMetalName(player.CraftingMetal)) + sharpnessBonus
 		player.Experience += xpAward
 
 		itemName := e.formatItemName(weaponDef, item.Adj1, item.Adj2, item.Adj3, item.Tail)
@@ -3705,6 +3710,8 @@ func (e *GameEngine) findCraftMaterial(player *Player, target string, matSkillID
 //     in an instance adjective ("elkyri") or in the archetype's own noun/
 //     Parameter1 ("steel" — see below);
 //   - a single instance adjective ("sparkling", "green", "elkyri");
+//   - several of its adjectives in order, without the noun ("icy randar" for
+//     "icy randar metal");
 //   - or, for a material whose base metal name isn't an instance adjective at
 //     all but baked into the archetype (e.g. plain purchased steel, arch 1372:
 //     noun "steel", Parameter1 310 "steel", no instance adjectives), that
@@ -3774,6 +3781,12 @@ func (e *GameEngine) findMetalMaterialByName(player *Player, metalSearch string,
 			}
 		}
 
+		// Several adjectives without the noun ("icy randar" for "icy randar
+		// metal"; WORK strips a trailing "metal").
+		if !matched {
+			matched = matchesAdjectives(metalSearch, e.adjNames(combined))
+		}
+
 		// Base-identity match via the archetype's own fixed Parameter1
 		// adjective — works even if the item also carries instance adjectives
 		// from dyeing.
@@ -3799,6 +3812,49 @@ func (e *GameEngine) findMetalMaterialByName(player *Player, metalSearch string,
 		return j, a1, a2, a3, ii.Val1, ii.Val2, ii.Val3, ii.Val4, ii.Val5, true
 	}
 	return -1, 0, 0, 0, 0, 0, 0, 0, 0, false
+}
+
+// adjNames returns the lower-case names of the given adjective IDs, skipping blanks.
+func (e *GameEngine) adjNames(ids []int) []string {
+	var names []string
+	for _, id := range ids {
+		if n := strings.ToLower(e.getAdjName(id)); n != "" {
+			names = append(names, n)
+		}
+	}
+	return names
+}
+
+// matchesAdjectives reports whether target is exactly an ordered, non-empty subset
+// of adjs joined by spaces.
+func matchesAdjectives(target string, adjs []string) bool {
+	for mask := 1; mask < 1<<len(adjs); mask++ {
+		var parts []string
+		for i, a := range adjs {
+			if mask&(1<<i) != 0 {
+				parts = append(parts, a)
+			}
+		}
+		if strings.Join(parts, " ") == target {
+			return true
+		}
+	}
+	return false
+}
+
+// baseMetalName picks the metal out of a material's name ("icy iron" -> "iron",
+// "sparkling green steel" -> "steel"), so elemental and dyed metals are rated by
+// what they're made of. A name with no common metal in it is returned whole and
+// rates as exotic.
+func baseMetalName(name string) string {
+	words := strings.Fields(strings.ToLower(name))
+	for i := len(words) - 1; i >= 0; i-- {
+		switch words[i] {
+		case "tin", "copper", "iron", "brass", "bronze", "steel", "silver", "gold", "truesteel":
+			return words[i]
+		}
+	}
+	return name
 }
 
 // buildCraftAdjs computes the adjective list for a crafted item from the source material.
