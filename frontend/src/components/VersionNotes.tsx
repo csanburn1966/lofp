@@ -9,6 +9,28 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.26.1 &mdash; December 19, 2026</h2>
+            <p className="text-gray-400 mb-3">Bags are easier to carry: what&rsquo;s inside a container now counts for half its weight toward your load. Smiths can work icy randar and other two-word metals by name, and ANOINT finds the weapon in your hand.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Carrying</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Items inside a container count for half their weight, rounded down, toward your load (the Load shown by STAT), since packed gear is easier to manage. The container itself still counts in full, and a bag inside a bag isn&rsquo;t halved twice</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>ANOINT and POISON coat the weapon in your hand, main hand first and then off hand. Carrying another weapon of the same name in your pack no longer gets you told that you must be wielding it</li>
+                  <li>WORK finds a metal by its full name when it has more than one adjective, such as WORK ICY RANDAR METAL. REINFORCE does too</li>
+                  <li>An elemental or dyed metal is as hard to forge, and gives as much experience, as the metal it is made of. Icy iron works like iron, whichever word you type for it</li>
+                  <li>Gamemasters: spells cast while under @invis are seen only by other GMs. The target and everyone else in the room see nothing, and casting no longer gives away your position</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.26.0 &mdash; December 17, 2026</h2>
             <p className="text-gray-400 mb-3">Bodies can be carried to safety: GET a fallen friend and take them with you, or bring them along with Bend Space II. PUT ALL and GET ALL ... FROM move whole groups of items into and out of containers. The great bosses now resist magic as they resist weapons, and the cast readout shows your real chance against the target.</p>
 
