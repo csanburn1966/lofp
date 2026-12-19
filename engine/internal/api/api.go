@@ -1077,6 +1077,11 @@ func (s *Server) dispatchCommandResult(session *Session, result *engine.CommandR
 	// Invisible one unnamed ("Something gives a sword to Bob.") rather than silent.
 	concealed := session.Player.IsConcealed()
 	suppress := concealed && !result.ConcealedBroadcastOK
+	if result.GMOnlyEcho {
+		// A spell cast by a GM under @invis: only other GMs see any of it.
+		suppress = true
+		s.echoToRoomGMs(session.Player, result)
+	}
 	if len(result.RoomBroadcast) > 0 && !suppress {
 		excludes := result.BroadcastExclude
 		if result.TargetName != "" {
@@ -1085,7 +1090,7 @@ func (s *Server) dispatchCommandResult(session *Session, result *engine.CommandR
 		s.broadcastToRoom(session.Player.RoomNumber, session.Player.FirstName, result.RoomBroadcast, excludes...)
 	}
 	// Send second-person message to emote target
-	if result.TargetName != "" && len(result.TargetMsg) > 0 {
+	if result.TargetName != "" && len(result.TargetMsg) > 0 && !result.GMOnlyEcho {
 		s.sendToPlayer(result.TargetName, result.TargetMsg)
 	}
 	// Broadcast departure to old room (movement)
@@ -1159,6 +1164,29 @@ func (s *Server) dispatchCommandResult(session *Session, result *engine.CommandR
 			}
 		}
 		s.mu.RUnlock()
+	}
+}
+
+// echoToRoomGMs shows a GMOnlyEcho result to the GMs in the actor's room: the
+// target's own message if the target is one of them, the room line to the rest.
+// It goes to this machine's sessions only and not to familiars watching the room.
+func (s *Server) echoToRoomGMs(actor *engine.Player, result *engine.CommandResult) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, sess := range s.sessions {
+		p := sess.Player
+		if p == nil || !p.IsGM || p.FirstName == actor.FirstName {
+			continue
+		}
+		msgs := result.RoomBroadcast
+		if result.TargetName != "" && strings.EqualFold(p.FirstName, result.TargetName) {
+			msgs = result.TargetMsg
+		} else if p.RoomNumber != actor.RoomNumber || isExcluded(p.FirstName, result.BroadcastExclude) {
+			continue
+		}
+		if msgs = filterBroadcastForPlayer(p, msgs); len(msgs) > 0 {
+			s.sendBroadcast(sess, msgs)
+		}
 	}
 }
 

@@ -160,7 +160,7 @@ func (e *GameEngine) castEnergyMaelstrom(player *Player, spell *SpellDef, castRo
 		return append(lines, monLines...)
 	}
 	for _, p := range others {
-		e.sendToPlayerMsgs(p, append([]string{gesture}, linesFor(p)...))
+		e.sendCastNotice(player, p, append([]string{gesture}, linesFor(p)...))
 	}
 	return &CommandResult{Messages: append([]string{"You gesture."}, linesFor(player)...)}
 }

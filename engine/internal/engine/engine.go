@@ -591,6 +591,9 @@ type CommandResult struct {
 	// "Something gives a sword to Bob." for an invisible giver) sets this true so
 	// that text is sent as-is instead of being swallowed by the blanket suppression.
 	ConcealedBroadcastOK bool `json:"-"`
+	// GMOnlyEcho: RoomBroadcast and TargetMsg reach only GMs. Set on spells cast by
+	// a GM under @invis (see gmSilentCast); overrides ConcealedBroadcastOK.
+	GMOnlyEcho bool `json:"-"`
 	// Whisper: targeted message to a specific player (only they see the content).
 	WhisperTarget string `json:"-"`
 	WhisperMsg    string `json:"-"`
@@ -2007,18 +2010,18 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 	case "MODERATE", "NORMAL":
 		return e.doStance(player, StanceNormal)
 	case "PREPARE", "INVOKE":
-		return e.doPrepareSpell(player, args)
+		return gmSilentCast(player, e.doPrepareSpell(player, args))
 	case "CAST":
 		if result := e.tryCastCarriedItem(ctx, player, args); result != nil {
-			return result
+			return gmSilentCast(player, result)
 		}
-		return e.doCastSpell(ctx, player, args)
+		return gmSilentCast(player, e.doCastSpell(ctx, player, args))
 	case "PSI":
 		return e.doPreparePsi(player, args)
 	case "PROJECT":
 		return e.doProjectPsi(ctx, player, args)
 	case "CHANT":
-		return e.doChant(ctx, player, args)
+		return gmSilentCast(player, e.doChant(ctx, player, args))
 	case "COMMAND":
 		return e.doCommand(ctx, player, args, input)
 	case "APPEARANCE":

@@ -85,9 +85,7 @@ func (e *GameEngine) castMassInvisibility(player *Player) *CommandResult {
 		mate.Invisible = true
 		e.SavePlayer(context.Background(), mate)
 		names = append(names, mate.FirstName)
-		if e.sendToPlayer != nil {
-			e.sendToPlayer(mate.FirstName, []string{fmt.Sprintf("%s gestures, and the spell washes over you. You feel a tingling sensation.", player.FirstName)})
-		}
+		e.sendCastNotice(player, mate, []string{fmt.Sprintf("%s gestures, and the spell washes over you. You feel a tingling sensation.", player.FirstName)})
 	}
 
 	if len(names) == 0 {

@@ -1271,8 +1271,9 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 	prevHidden := player.Hidden
 	prevInvisible := player.Invisible
 	prevPhantomForm := player.PhantomForm
-	wasHidden := prevHidden
-	wasInvisible := prevInvisible || prevPhantomForm
+	// @invis isn't given away by casting.
+	wasHidden := prevHidden && !player.GMInvis
+	wasInvisible := (prevInvisible || prevPhantomForm) && !player.GMInvis
 	bendSpaceExempt := spell.ID == 213 || spell.ID == 222
 	paranoiaExempt := spell.ID == 226
 	if wasHidden && !bendSpaceExempt && !paranoiaExempt {
@@ -3137,7 +3138,15 @@ func (e *GameEngine) castTranslocationSpell(ctx context.Context, player *Player,
 		vanish, appear = "vanishes", "appears"
 	}
 	// Announce the arrival before the players land, so they don't see their own.
-	if e.localRoomBroadcast != nil {
+	if player.GMInvis {
+		if e.sessions != nil {
+			for _, p := range e.sessions.OnlinePlayers() {
+				if p != player && p.RoomNumber == dest.Number {
+					e.sendCastNotice(player, p, []string{fmt.Sprintf("%s %s in a shimmer of confounding energy!", movedList, appear)})
+				}
+			}
+		}
+	} else if e.localRoomBroadcast != nil {
 		e.localRoomBroadcast(dest.Number, []string{fmt.Sprintf("%s %s in a shimmer of confounding energy!", movedList, appear)})
 	}
 
@@ -3153,10 +3162,15 @@ func (e *GameEngine) castTranslocationSpell(ctx context.Context, player *Player,
 
 		if e.sendToPlayer != nil {
 			look := e.doLook(p)
-			e.sendToPlayer(p.FirstName, append([]string{
-				fmt.Sprintf("%s gestures at you!", player.DisplayNameCap()),
-				"The color and detail of your surroundings swirl together. After a brief moment...",
-			}, look.Messages...))
+			// Moved players always see where they've landed.
+			msgs := look.Messages
+			if !castHiddenFrom(player, p) {
+				msgs = append([]string{
+					fmt.Sprintf("%s gestures at you!", player.DisplayNameCap()),
+					"The color and detail of your surroundings swirl together. After a brief moment...",
+				}, look.Messages...)
+			}
+			e.sendToPlayer(p.FirstName, msgs)
 		}
 		entry := &CommandResult{}
 		e.applyEntryScripts(ctx, p, dest, entry)

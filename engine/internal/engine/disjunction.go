@@ -234,7 +234,7 @@ func (e *GameEngine) disjunct(room int, from *Player, opening []string) []string
 		if p == from {
 			fromLines = lines
 		} else {
-			e.sendToPlayerMsgs(p, lines)
+			e.sendCastNotice(from, p, lines)
 		}
 	}
 	return fromLines
@@ -284,7 +284,7 @@ func (e *GameEngine) castDispelInvisibility(player *Player, args []string) *Comm
 			continue
 		}
 		e.revealInvisible(p)
-		e.sendToPlayerMsgs(p, []string{"You suddenly fade into view.", "You suddenly become visible."})
+		e.sendCastNotice(player, p, []string{"You suddenly fade into view.", "You suddenly become visible."})
 		// chandra.txt and moryan.txt show both lines, one after the other.
 		lines := []string{
 			fmt.Sprintf("%s suddenly fades into view.", p.DisplayNameCap()),
@@ -293,7 +293,7 @@ func (e *GameEngine) castDispelInvisibility(player *Player, args []string) *Comm
 		result.Messages = append(result.Messages, lines...)
 		for _, o := range e.sessions.OnlinePlayers() {
 			if o != p && o != player && o.RoomNumber == player.RoomNumber {
-				e.sendToPlayerMsgs(o, lines)
+				e.sendCastNotice(player, o, lines)
 			}
 		}
 	}
