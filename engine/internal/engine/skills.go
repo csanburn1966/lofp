@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jonradoff/lofp/internal/gameworld"
 )
 
 // SkillCost defines the build point cost for a skill.
@@ -450,8 +452,8 @@ func (e *GameEngine) doAnoint(ctx context.Context, player *Player, args []string
 	if weaponName == "" || potionName == "" {
 		return &CommandResult{Messages: []string{"Anoint what with what? (ANOINT <weapon> WITH <poison potion>)"}}
 	}
-	weapon, _, weaponDef := e.findMutableItemTarget(player, weaponName)
-	if weapon == nil || (weapon != player.Wielded && weapon != player.OffHand) {
+	weapon, weaponDef := e.findHeldItem(player, weaponName)
+	if weapon == nil {
 		return &CommandResult{Messages: []string{"You must be wielding the weapon you want to anoint."}}
 	}
 	if weaponDef == nil || !isWeaponItemType(weaponDef.Type) {
@@ -496,6 +498,27 @@ func (e *GameEngine) doAnoint(ctx context.Context, player *Player, args []string
 		RoomBroadcast: []string{fmt.Sprintf("%s applies something to %s %s.", player.DisplayNameCap(), player.Possessive(), wepName)},
 		PlayerState:   player,
 	}
+}
+
+// findHeldItem finds the item in player's hands (wielded, then off hand) that
+// target names, ordinals counting held items only, so a carried item with the
+// same name can't shadow the one being held.
+func (e *GameEngine) findHeldItem(player *Player, target string) (*InventoryItem, *gameworld.ItemDef) {
+	target, skip := parseOrdinal(strings.ToLower(strings.TrimSpace(target)))
+	target, _ = stripMyPrefix(target)
+	for _, ii := range []*InventoryItem{player.Wielded, player.OffHand} {
+		if ii == nil {
+			continue
+		}
+		def := e.items[ii.Archetype]
+		if def == nil {
+			continue
+		}
+		if matchesTargetOrdinal(e.getItemNounName(def), target, &skip, e.getAdjName(ii.Adj1), e.getAdjName(ii.Adj2), e.getAdjName(ii.Adj3)) {
+			return ii, def
+		}
+	}
+	return nil, nil
 }
 
 // ---- PICK (Lockpicking skill) ----

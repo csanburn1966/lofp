@@ -91,6 +91,15 @@ func TestPoisonCommand(t *testing.T) {
 		{Archetype: 159, Val2: 1, Val3: 315, Val4: 42},  // Body Destruction III
 		{Archetype: 167, Val2: 1, Val3: 316, Val4: 42},  // not a poison
 	}
+	// A second poniard in the pack, listed first, must not shadow the wielded one.
+	p.Inventory = append([]InventoryItem{{Archetype: 503}}, p.Inventory...)
+	b.want(b.do(p, "poison poniard with bottle"), "a level 2 poison, good for 7 swings")
+	if weaponPoisonLevel(p.Wielded) != 2 || p.Inventory[0].Val4 != 0 {
+		t.Fatalf("anointed the wrong poniard: wielded %d, packed %d", weaponPoisonLevel(p.Wielded), p.Inventory[0].Val4)
+	}
+	p.Inventory = p.Inventory[1:]
+	p.Inventory[0].Val2 = 2
+	p.Wielded.Val4, p.Wielded.PoisonSwings = 0, 0
 	b.want(b.do(p, "poison poniard"), "Anoint what with what?")
 	b.want(b.do(p, "poison poniard with flask"), "don't know enough about poisons")
 	b.want(b.do(p, "poison poniard with vial"), "isn't a poison")
