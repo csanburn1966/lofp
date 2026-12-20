@@ -325,7 +325,7 @@ func (e *GameEngine) gmHelp() *CommandResult {
 		"@snd <text>            - Echo text to everyone in your current room",
 		"@sndroom <room#> <text> - Echo text to everyone in a room by number, even if you aren't there",
 		"@spawn <monster#>      - Generate monster (active)",
-		"@spawning <room|world> <on|off> - Toggle natural monster spawning off/on for your current room or the whole world; no args shows current status",
+		"@spawning <room|world> <on|off> - Turn natural monster spawning off (for 30 minutes, then it resumes by itself) or back on, for your current room or the whole world; no args shows current status and time left",
 		"@speech <name> <verb>  - Set speech pattern (e.g. says grimly)",
 		"@stat <name>           - View a player's STATUS page",
 		"@take [#] <item> from <plr> - Silently take item from a player's inventory into yours",
@@ -1961,7 +1961,8 @@ func (e *GameEngine) gmFreeNum(args []string) *CommandResult {
 	return &CommandResult{Messages: msgs}
 }
 
-// gmSpawning toggles natural MLIST-based monster spawning on/off, either just for
+// gmSpawning turns natural MLIST-based monster spawning off (for spawningOffDuration,
+// after which it resumes by itself; OFF again restarts the time) or on, either just for
 // the GM's current room or world-wide (see spawnForRoom/spawningDisabled in
 // monsters.go, the single choke point both room-entry and the periodic respawn
 // tick funnel through). Manual GM spawns (@spawn/@genmon) are unaffected — they
@@ -1972,14 +1973,20 @@ func (e *GameEngine) gmSpawning(player *Player, args []string) *CommandResult {
 	}
 
 	if len(args) == 0 {
+		now := time.Now()
+		left := func(until time.Time) string { return minutesText(int(until.Sub(now).Minutes()) + 1) + " left" }
 		e.monsterMgr.mu.RLock()
 		worldState := "on"
-		if e.monsterMgr.spawningDisabledWorld {
-			worldState = "off"
+		if until := e.monsterMgr.spawningOffWorldUntil; now.Before(until) {
+			worldState = fmt.Sprintf("off (%s)", left(until))
 		}
 		var disabledRooms []int
-		for r := range e.monsterMgr.spawningDisabledRooms {
-			disabledRooms = append(disabledRooms, r)
+		roomLeft := map[int]string{}
+		for r, until := range e.monsterMgr.spawningOffRoomsUntil {
+			if now.Before(until) {
+				disabledRooms = append(disabledRooms, r)
+				roomLeft[r] = left(until)
+			}
 		}
 		e.monsterMgr.mu.RUnlock()
 		sort.Ints(disabledRooms)
@@ -1990,7 +1997,7 @@ func (e *GameEngine) gmSpawning(player *Player, args []string) *CommandResult {
 		if len(disabledRooms) > 0 {
 			strs := make([]string, len(disabledRooms))
 			for i, r := range disabledRooms {
-				strs[i] = strconv.Itoa(r)
+				strs[i] = fmt.Sprintf("%d (%s)", r, roomLeft[r])
 			}
 			msgs = append(msgs, fmt.Sprintf("Rooms with spawning disabled (%d): %s", len(disabledRooms), strings.Join(strs, ", ")))
 		} else {
@@ -2018,23 +2025,27 @@ func (e *GameEngine) gmSpawning(player *Player, args []string) *CommandResult {
 	case "room":
 		e.monsterMgr.mu.Lock()
 		if enable {
-			delete(e.monsterMgr.spawningDisabledRooms, player.RoomNumber)
+			delete(e.monsterMgr.spawningOffRoomsUntil, player.RoomNumber)
 		} else {
-			e.monsterMgr.spawningDisabledRooms[player.RoomNumber] = true
+			e.monsterMgr.spawningOffRoomsUntil[player.RoomNumber] = time.Now().Add(spawningOffDuration)
 		}
 		e.monsterMgr.mu.Unlock()
 		if enable {
 			return &CommandResult{Messages: []string{fmt.Sprintf("Monster spawning re-enabled for room %d.", player.RoomNumber)}}
 		}
-		return &CommandResult{Messages: []string{fmt.Sprintf("Monster spawning disabled for room %d.", player.RoomNumber)}}
+		return &CommandResult{Messages: []string{fmt.Sprintf("Monster spawning disabled for room %d for %s.", player.RoomNumber, minutesText(int(spawningOffDuration.Minutes())))}}
 	case "world":
 		e.monsterMgr.mu.Lock()
-		e.monsterMgr.spawningDisabledWorld = !enable
+		if enable {
+			e.monsterMgr.spawningOffWorldUntil = time.Time{}
+		} else {
+			e.monsterMgr.spawningOffWorldUntil = time.Now().Add(spawningOffDuration)
+		}
 		e.monsterMgr.mu.Unlock()
 		if enable {
 			return &CommandResult{Messages: []string{"Monster spawning re-enabled world-wide."}}
 		}
-		return &CommandResult{Messages: []string{"Monster spawning disabled world-wide."}}
+		return &CommandResult{Messages: []string{fmt.Sprintf("Monster spawning disabled world-wide for %s.", minutesText(int(spawningOffDuration.Minutes())))}}
 	default:
 		return &CommandResult{Messages: []string{"Usage: @spawning <room|world> <on|off>"}}
 	}

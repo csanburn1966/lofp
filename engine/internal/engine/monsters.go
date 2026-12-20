@@ -260,11 +260,13 @@ type monsterManager struct {
 	roomLastPlayer map[int]time.Time // roomNumber -> last time a player was present
 	lastSpawnCheck map[int]time.Time // roomNumber -> last time spawnForRoom actually ran its checks
 
-	// spawningDisabledWorld/spawningDisabledRooms back the @spawning GM command —
+	// spawningOffWorldUntil/spawningOffRoomsUntil back the @spawning GM command —
 	// suppresses natural MLIST-based spawning (spawnForRoom) without touching
 	// manual GM spawns (@spawn/@genmon), which don't go through spawnForRoom at all.
-	spawningDisabledWorld bool
-	spawningDisabledRooms map[int]bool
+	// They hold when spawning resumes (spawningOffDuration after the command), so a
+	// GM who forgets and logs out can't leave the world without monsters.
+	spawningOffWorldUntil time.Time
+	spawningOffRoomsUntil map[int]time.Time
 }
 
 func newMonsterManager() *monsterManager {
@@ -273,16 +275,20 @@ func newMonsterManager() *monsterManager {
 		monstersByRoom:        make(map[int][]int),
 		roomLastPlayer:        make(map[int]time.Time),
 		lastSpawnCheck:        make(map[int]time.Time),
-		spawningDisabledRooms: make(map[int]bool),
+		spawningOffRoomsUntil: make(map[int]time.Time),
 	}
 }
+
+// spawningOffDuration is how long @spawning off lasts before spawning resumes.
+const spawningOffDuration = 30 * time.Minute
 
 // spawningDisabled reports whether natural monster spawning is currently suppressed
 // for roomNum — either world-wide or just for that specific room (see @spawning).
 func (mm *monsterManager) spawningDisabled(roomNum int) bool {
 	mm.mu.RLock()
 	defer mm.mu.RUnlock()
-	return mm.spawningDisabledWorld || mm.spawningDisabledRooms[roomNum]
+	now := time.Now()
+	return now.Before(mm.spawningOffWorldUntil) || now.Before(mm.spawningOffRoomsUntil[roomNum])
 }
 
 // spawnCheckCooldown throttles spawnForRoom per room so a group of players
