@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
-	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -2660,7 +2659,7 @@ func (e *GameEngine) doEat(ctx context.Context, player *Player, args []string) *
 			// silently shadowed by the generic "you finish eating it" flow below. Neither
 			// RunItemScripts (IFVAR only) nor RunVerbScripts (IFVERB only) below ever
 			// reaches a top-level IFPREVERB EAT block on its own.
-			before := countInventoryCopies(player, ii)
+			before := countInventoryArchetype(player, ii.Archetype)
 			res, preSC := e.runItemOwnPreverb(player, room, "EAT", ii)
 			if res != nil {
 				return res
@@ -2668,10 +2667,14 @@ func (e *GameEngine) doEat(ctx context.Context, player *Player, args []string) *
 			// The script ate the item itself (REMOVEITEM -1 with no CLEARVERB, like the
 			// fortune cookie, item 790). Removing index i again below would drop the
 			// next carried item, or panic when the food was the last one.
-			if preSC != nil && countInventoryCopies(player, ii) < before {
+			if preSC != nil && countInventoryArchetype(player, ii.Archetype) < before {
 				e.SavePlayer(ctx, player)
 				return &CommandResult{Messages: preSC.Messages, RoomBroadcast: preSC.RoomMsgs,
 					GMBroadcast: preSC.GMMsgs, PlayerState: player}
+			}
+			// The script may have changed the item's values; carry on with those.
+			if i < len(player.Inventory) && player.Inventory[i].Archetype == ii.Archetype {
+				ii = player.Inventory[i]
 			}
 
 			// Run item scripts FIRST — they may set ITEMVAL3 based on adjective checks
@@ -2779,11 +2782,13 @@ func (e *GameEngine) doEat(ctx context.Context, player *Player, args []string) *
 	return &CommandResult{Messages: []string{"You don't have that."}}
 }
 
-// countInventoryCopies counts the player's carried items identical to ii.
-func countInventoryCopies(player *Player, ii InventoryItem) int {
+// countInventoryArchetype counts the player's carried items of one archetype.
+// Values are ignored on purpose: a script that only changes the item (the thesnia
+// leaf's "EQUAL ITEMVAL3 403") hasn't removed it.
+func countInventoryArchetype(player *Player, archetype int) int {
 	n := 0
-	for _, it := range player.Inventory {
-		if reflect.DeepEqual(it, ii) {
+	for i := range player.Inventory {
+		if player.Inventory[i].Archetype == archetype {
 			n++
 		}
 	}
