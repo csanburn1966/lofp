@@ -2186,7 +2186,7 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 	case "ENROLL":
 		return e.doEnroll(ctx, player)
 	case "INITIATE":
-		return &CommandResult{Messages: []string{"Only GMs may initiate players into organizations. Ask a GM for assistance."}}
+		return e.doInitiate(ctx, player, args)
 	case "FOLLOW":
 		return e.doFollow(player, args)
 	case "JOIN":

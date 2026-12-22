@@ -733,6 +733,97 @@ func (e *GameEngine) autoTrainOrgRank(player *Player, roomNumber, bpSpent int) s
 	return ""
 }
 
+// initiateMinRank is the organization rank INITIATE needs: Master/Priest and
+// High Master/High Priest, the two top ranks (orgRankTitle). LEGENDS.DOC:
+// "This command may only be used by those with a high status in the
+// organization."
+const initiateMinRank = 100
+
+// orgDisplayName is an organization's name with ORGDEF's underscores as spaces.
+func (e *GameEngine) orgDisplayName(orgNum int) string {
+	if def, ok := e.orgDefs[orgNum]; ok && def.Name != "" {
+		return strings.ReplaceAll(def.Name, "_", " ")
+	}
+	return organizationName(orgNum)
+}
+
+// doInitiate handles INITIATE <player> [organization]: a high-ranking member
+// brings a kneeling player in the room into their organization at rank 1.
+// With top rank in several organizations, the one whose training room this
+// is is used, or the one named after the player.
+func (e *GameEngine) doInitiate(ctx context.Context, player *Player, args []string) *CommandResult {
+	const usage = "Usage: INITIATE <player>, or INITIATE <player> <organization> if you lead more than one."
+	var orgs []int
+	for _, org := range player.OrgList() {
+		if player.RankIn(org) >= initiateMinRank {
+			orgs = append(orgs, org)
+		}
+	}
+	if len(orgs) == 0 {
+		if player.IsGM {
+			return &CommandResult{Messages: []string{"You hold no high rank in an organization. Use @initiate <player> <org#>."}}
+		}
+		return &CommandResult{Messages: []string{"Only those of high standing in an organization may initiate others into it."}}
+	}
+	if len(args) == 0 {
+		return &CommandResult{Messages: []string{usage}}
+	}
+
+	org := 0
+	if len(args) > 1 {
+		want := strings.ToLower(strings.Join(args[1:], " "))
+		for _, o := range orgs {
+			if strings.Contains(strings.ToLower(e.orgDisplayName(o)), want) {
+				org = o
+				break
+			}
+		}
+		if org == 0 {
+			return &CommandResult{Messages: []string{fmt.Sprintf("You hold no high rank in any organization called \"%s\".", strings.ToLower(strings.Join(args[1:], " ")))}}
+		}
+	} else if len(orgs) == 1 {
+		org = orgs[0]
+	} else {
+		for _, o := range orgs {
+			if def, ok := e.orgDefs[o]; ok && def.TrainingRoom == player.RoomNumber {
+				org = o
+				break
+			}
+		}
+		if org == 0 {
+			names := make([]string, len(orgs))
+			for i, o := range orgs {
+				names[i] = e.orgDisplayName(o)
+			}
+			return &CommandResult{Messages: []string{
+				fmt.Sprintf("Into which organization? You may initiate into the %s.", strings.Join(names, " or the ")),
+				usage,
+			}}
+		}
+	}
+	name := e.orgDisplayName(org)
+
+	target := e.findPlayerInRoom(player, strings.ToLower(args[0]))
+	if target == nil {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You don't see '%s' here.", strings.ToLower(args[0]))}, TargetNotFound: true}
+	}
+	if target.IsMemberOf(org) {
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s is already a member of the %s.", target.DisplayNameCap(), name)}}
+	}
+	if target.Position != 3 {
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s must kneel before you to be initiated.", target.DisplayNameCap())}}
+	}
+
+	target.AddOrg(org, 1)
+	e.SavePlayer(ctx, target)
+	return &CommandResult{
+		Messages:      []string{fmt.Sprintf("You initiate %s into the %s.", target.DisplayName(), name)},
+		RoomBroadcast: []string{fmt.Sprintf("%s initiates %s into the %s.", player.DisplayNameCap(), target.DisplayName(), name)},
+		TargetName:    target.FirstName,
+		TargetMsg:     []string{fmt.Sprintf("%s initiates you into the %s. Welcome!", player.DisplayNameCap(), name)},
+	}
+}
+
 // doEnroll handles the ENROLL command — joins an OPEN organization by standing in its training room.
 func (e *GameEngine) doEnroll(ctx context.Context, player *Player) *CommandResult {
 	room := e.rooms[player.RoomNumber]

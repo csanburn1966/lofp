@@ -1338,7 +1338,7 @@ Obvious exits: north, south, east.
               <CommandEntry cmd="HEALTH" desc="Show health status. Synonym: DIAGNOSE." />
               <CommandEntry cmd="HELP" desc="Access the help system." />
               <CommandEntry cmd="HIDE" desc="Attempt to conceal yourself." />
-              <CommandEntry cmd="INITIATE <player>" desc="Initiate someone into your organization (target must kneel)." />
+              <CommandEntry cmd="INITIATE <player>" desc="Initiate someone into your organization (target must kneel). Only Masters, High Masters, Priests and High Priests may initiate." />
               <CommandEntry cmd="INLAY/INSET <item> WITH <gem>" desc="Adorn items with gems. Requires Jeweler." />
               <CommandEntry cmd="INVENTORY" desc="View what you are carrying/wearing. Synonym: I." />
               <CommandEntry cmd="INVOKE <spell code>" desc="Prepare a spell. Synonyms: CHANT, PREPARE." />
