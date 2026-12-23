@@ -7473,7 +7473,8 @@ IFPREVERB WORK -1
 		ECHO PLAYER You place the hide on the ground, and proceed to clean and treat it.%c [Round: 15 sec]
 		ECHO OTHERS %N cleans and treats a hide.
 		EQUAL ROUNDTIME 20
-		NEWITEM 9 1377
+		; [Witchlet, Dec 2026] curing keeps the raw skin's value; it used to drop to almost nothing
+		NEWITEM 9 1377 CRAFTEDVALUE=ITEMWORTH
 		SETITEMADJ 9 1 ITEMADJ1
 		SETITEMADJ 9 2 ITEMADJ2
 		SETITEMADJ 9 3 ITEMADJ3
@@ -9155,7 +9156,8 @@ IFPREVERB WORK -1
 		ECHO PLAYER You place the pelt on the ground, and proceed to clean and treat the fur.%c [Round: 15 sec]
 		ECHO OTHERS %N cleans and treats a pelt.
 		EQUAL ROUNDTIME 15
-		NEWITEM 9 1384
+		; [Witchlet, Dec 2026] curing keeps the raw skin's value; it used to drop to almost nothing
+		NEWITEM 9 1384 CRAFTEDVALUE=ITEMWORTH
 		SETITEMADJ 9 1 ITEMADJ1
 		SETITEMADJ 9 2 ITEMADJ2
 		SETITEMADJ 9 3 ITEMADJ3
@@ -10300,7 +10302,8 @@ IFPREVERB WORK -1
 		ECHO PLAYER You place the skin on the ground, and proceed to clean and treat it.%c [Round: 15 sec]
 		ECHO OTHERS %N cleans and treats a skin.
 		EQUAL ROUNDTIME 15
-		NEWITEM 9 1385
+		; [Witchlet, Dec 2026] curing keeps the raw skin's value; it used to drop to almost nothing
+		NEWITEM 9 1385 CRAFTEDVALUE=ITEMWORTH
 		SETITEMADJ 9 1 ITEMADJ1
 		SETITEMADJ 9 2 ITEMADJ2
 		SETITEMADJ 9 3 ITEMADJ3
