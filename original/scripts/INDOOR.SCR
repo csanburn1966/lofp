@@ -2419,12 +2419,14 @@ IFPREVERB TOUCH -1
 	CLEARVERB
 ENDIF
 IFPREVERB GET -1
+	; [Witchlet, Dec 2026] The wool goes straight to the player, worth the merchants' 10 copper.
+	; It used to be left in item slot 9, but nearly every room where sheep live has the GMs'
+	; hidden area marker (item 693) in that slot, so shearing was refused there.
 	CLEARVERB
-	IFITEM 9
-		ECHO PLAYER There doesn't seem to be room to do that here.
-		STOP
-	ENDIF
-	IFNOITEM 9
+	; GET works during round time, so shearing has to check for it.
+	IFVAR ROUNDTIME > 0
+		ECHO PLAYER You're still busy with what you were doing. Give it a few more seconds before you go after a sheep.
+	ELSE
 		IFVAR DEAD = 1
 			EQUAL ROUNDTIME 10
 			ECHO OTHERS %N sneaks bravely up to the ferocious dead sheep.
@@ -2434,7 +2436,7 @@ IFPREVERB GET -1
 			EQUAL ROUNDTIME 10
 			ECHO OTHERS %N sneaks up on the sleeping sheep and clips off some wool.
 			ECHO PLAYER You sneak up on the sleeping sheep and clip off some wool.%c [Round: 10 sec]
-			NEWITEM 9 1374
+			NEWITEM -1 1374 VAL1=10
 		ENDIF
 		IFVAR SLEEPING = 0
 			IFVAR DEAD = 0
@@ -2445,7 +2447,7 @@ IFPREVERB GET -1
 					EQUAL ROUNDTIME 20
 					ECHO OTHERS You witness the amazing sight of %n's expertise in wool gathering. Within moments of catching the sheep %s successfully clips off a generous portion or wool.%c>%c%N lets the sheep go.
 					ECHO PLAYER %cYou nimbly catch the wooly sheep and clip off a generous portion of wool.%c [Round: 20 sec]
-					NEWITEM 9 1374
+					NEWITEM -1 1374 VAL1=10
 				ENDIF
 				IFVAR DUMMY1 < 0
 					IFVAR DUMMY1 > -15
