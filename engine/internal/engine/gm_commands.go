@@ -1637,6 +1637,7 @@ func (e *GameEngine) gmVerbs() *CommandResult {
 		"  NOSELL [item]             - Toggle an item's do-not-sell mark; list marked items",
 		"  BROWSE [item]             - See what a player's market booth sells",
 		"  BOOTH [command]           - Run your own market booth (GMs: BOOTH EVICT closes one)",
+		"  MAKERSMARK [design]       - Choose the mark that goes on what you craft",
 		"  SKIN <target>             - Skin a dead monster",
 		"  TAP <item>                - Tap an item",
 		"  TOUCH <item>              - Touch an item",
@@ -3633,6 +3634,9 @@ func (e *GameEngine) formatFullItemDebug(item *InventoryItem, location string) s
 	if item.ExamineText != "" {
 		examineText = fmt.Sprintf("\n  ExamineText=%q", item.ExamineText)
 	}
+	if item.Maker != "" {
+		examineText += fmt.Sprintf("\n  Maker=%q MakersMark=%q", item.Maker, item.MakersMark)
+	}
 	examineDesc := ""
 	if def != nil && def.ExamineDesc != "" {
 		examineDesc = fmt.Sprintf("\n  ExamineDesc (archetype, shared)=%q", def.ExamineDesc)
@@ -3703,7 +3707,7 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 
 	// --- usage guard ---
 	const usage = "Usage: @editem [player] <item> <field> <value>\n" +
-		"  Fields: adj1 adj2 adj3  val1-val5  sharpness  hardnessmod  craftedvalue  seek  state  tail  examinetext  examinedesc  archetype  itembit0-itembit19  flag+FLAG / flag-FLAG\n" +
+		"  Fields: adj1 adj2 adj3  val1-val5  sharpness  hardnessmod  craftedvalue  seek  state  tail  examinetext  maker  makersmark  examinedesc  archetype  itembit0-itembit19  flag+FLAG / flag-FLAG\n" +
 		"  Example: @editem robe val1 1\n" +
 		"  Example: @editem Moryan robe adj2 47\n" +
 		"  Example: @editem sword hardnessmod 20  (Weapon Clash break-resistance bonus)\n" +
@@ -3754,7 +3758,7 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 	// extracted from rawInput to preserve original case.
 	// @editem gloves tail lined with palest pink silk → item="gloves", value="lined with palest pink silk"
 	// @editem gloves tail -                           → item="gloves", value="" (clears tail)
-	multiWordFields := map[string]bool{"tail": true, "examinedesc": true, "examinetext": true}
+	multiWordFields := map[string]bool{"tail": true, "examinedesc": true, "examinetext": true, "makersmark": true}
 	for i := 1; i < len(remaining); i++ {
 		kw := strings.ToLower(remaining[i])
 		if multiWordFields[kw] {
@@ -3950,6 +3954,20 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 		}
 		changeDesc = fmt.Sprintf("Set %s: EXAMINETEXT %q → %q", ref.label, old, item.ExamineText)
 
+	// ---- maker / makersmark (strings, "-" clears) — who crafted this one item, and
+	// the design they signed it with. ----
+	case field == "maker" || field == "makersmark":
+		dst := &item.Maker
+		if field == "makersmark" {
+			dst = &item.MakersMark
+		}
+		old := *dst
+		*dst = valueStr
+		if valueStr == "-" {
+			*dst = ""
+		}
+		changeDesc = fmt.Sprintf("Set %s: %s %q → %q", ref.label, strings.ToUpper(field), old, *dst)
+
 	// ---- examinedesc (string, multi-word, "-" clears) — modifies the archetype
 	// definition, since ExamineDesc lives on ItemDef and is shared by every
 	// instance of that archetype (same as flag+/flag- below). ----
@@ -4029,7 +4047,7 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 		changeDesc = fmt.Sprintf("Set %s: ITEMBIT%d %d → %d", ref.label, idx, old, v)
 
 	default:
-		validFields := "adj1 adj2 adj3  val1 val2 val3 val4 val5  state  tail  examinetext  examinedesc  archetype  itembit0-itembit19  flag+FLAG flag-FLAG"
+		validFields := "adj1 adj2 adj3  val1 val2 val3 val4 val5  state  tail  examinetext  maker  makersmark  examinedesc  archetype  itembit0-itembit19  flag+FLAG flag-FLAG"
 		return &CommandResult{Messages: []string{
 			fmt.Sprintf("Unknown field '%s'. Valid fields: %s", field, validFields),
 		}}

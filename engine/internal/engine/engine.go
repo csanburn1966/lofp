@@ -1721,6 +1721,8 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 		return &CommandResult{Messages: []string{"You concentrate deeply."}}
 	case "BROWSE":
 		return e.doBrowse(player, args)
+	case "MAKERSMARK":
+		return e.doMakersMark(ctx, player, input)
 	case "BOOTH":
 		return e.doBooth(ctx, player, args, input)
 	case "BUY", "ORDER":
@@ -2311,7 +2313,7 @@ var allVerbs = []string{
 	"QUIT", "HELP", "ADVICE", "ASSIST", "ANSWER", "ACT", "EMOTE", "RECITE", "READ", "CLIMB",
 	"PULL", "PUSH", "TURN", "TWIST", "RUB", "TAP", "TOUCH", "SEARCH", "DIG", "RECALL", "USE", "PRAY",
 	"POP", "RIP", "LIFT", "PRY", "UNWRAP",
-	"CAST", "CONCENTRATE", "BUY", "SELL", "NOSELL", "PAY", "BROWSE", "BOOTH",
+	"CAST", "CONCENTRATE", "BUY", "SELL", "NOSELL", "PAY", "BROWSE", "BOOTH", "MAKERSMARK",
 	"DRINK", "SIP", "LIGHT", "EXTINGUISH", "DOUSE",
 	"FLIP", "LATCH", "UNLATCH",
 	"DEPOSIT", "WITHDRAW", "TRAIN",
@@ -2408,6 +2410,7 @@ var stunAllowedVerbs = map[string]bool{
 var verbAliases = map[string]string{
 	"L": "LOOK", "I": "INVENTORY", "Q": "QUIT", "X": "QUIT",
 	"INV": "INVENTORY", "STAT": "STATUS", "UNUSE": "UNWIELD",
+	"MAKERMARK": "MAKERSMARK",
 	// UNWRAP shares UNWIELD's prefix; keep the short forms meaning UNWIELD.
 	"UNW": "UNWIELD",
 	"DON": "WEAR", "EXIT": "QUIT", "SKILL": "SKILLS",

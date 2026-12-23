@@ -138,6 +138,9 @@ type InventoryItem struct {
 	// ExamineText is this one item's own EXAMINE description, set by EMBELLISH
 	// (crafting.go). Unlike ItemDef.ExamineDesc it is not shared by the archetype.
 	ExamineText string `bson:"examineText,omitempty" json:"examineText,omitempty"`
+	// Maker is who crafted the item, and MakersMark their design at the time (makers_mark.go).
+	Maker      string `bson:"maker,omitempty" json:"maker,omitempty"`
+	MakersMark string `bson:"makersMark,omitempty" json:"makersMark,omitempty"`
 	WornSlot    string `bson:"wornSlot,omitempty" json:"wornSlot,omitempty"`
 	// NoSell is the owner's NOSELL mark (nosell.go): merchants refuse the item and
 	// SELL ALL leaves it behind. Kept on InventoryItem only, so it follows the item
@@ -519,6 +522,8 @@ type Player struct {
 	// Weekly EMBROIDER/EMBELLISH quota: steps used, and when the 7-day window opened.
 	EmbroiderUses        int       `bson:"embroiderUses,omitempty" json:"embroiderUses,omitempty"`
 	EmbroiderWindowStart time.Time `bson:"embroiderWindowStart,omitempty" json:"embroiderWindowStart,omitempty"`
+	// MakersMark is the design this crafter signs new work with (makers_mark.go).
+	MakersMark string `bson:"makersMark,omitempty" json:"makersMark,omitempty"`
 	// PendingEmbroider is an unanswered replace-warning question (not saved).
 	PendingEmbroider *embroiderPending `bson:"-" json:"-"`
 

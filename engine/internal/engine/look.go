@@ -554,6 +554,9 @@ func (e *GameEngine) examineCarriedItem(player *Player, room *gameworld.Room, ii
 	if lines := e.weaponsmithAppraisalLines(player, itemDef, ii.Sharpness, ii.Val2, ii.Adj1, ii.Adj2, ii.Adj3, ii.HardnessMod+temperingHardness(ii.Tempered, ii.TemperedUntil)); len(lines) > 0 {
 		msgs = append(msgs, lines...)
 	}
+	if line := makersMarkLine(itemDef, ii.Maker, ii.MakersMark); line != "" {
+		msgs = append(msgs, line)
+	}
 	return &CommandResult{Messages: msgs, RoomBroadcast: roomMsgs}
 }
 
@@ -1406,6 +1409,9 @@ func (e *GameEngine) examineRoomItem(player *Player, room *gameworld.Room, def *
 
 	if lines := e.weaponsmithAppraisalLines(player, def, ri.Sharpness, ri.Val2, ri.Adj1, ri.Adj2, ri.Adj3, ri.HardnessMod+temperingHardness(ri.Tempered, ri.TemperedUntil)); len(lines) > 0 {
 		result.Messages = append(result.Messages, lines...)
+	}
+	if line := makersMarkLine(def, ri.Maker, ri.MakersMark); line != "" {
+		result.Messages = append(result.Messages, line)
 	}
 
 	return result

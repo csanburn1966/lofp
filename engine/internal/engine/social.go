@@ -1236,6 +1236,7 @@ var helpTopics = map[string][]string{
 		"LATCH, UNLATCH, MARK, SKIN, APPRAISE, USE",
 		"NOSELL <item>: mark an item so merchants won't buy it (again to unmark); NOSELL lists marked items",
 		"BROWSE: see what a player's market booth sells; BOOTH: run a booth of your own",
+		"MAKERSMARK <design>: choose the mark that goes on everything you craft",
 		"TIME, WEATHER",
 		"DATECVT <month-day-year> [time]: convert a real date to the in-game calendar",
 		"DATECVT GAME <month-day-year> [time]: convert an in-game date to a real date",

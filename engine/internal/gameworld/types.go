@@ -69,6 +69,9 @@ type RoomItem struct {
 	Extend    string         `bson:"extend,omitempty" json:"extend,omitempty"` // extended description
 	// ExamineText mirrors engine.InventoryItem.ExamineText (EMBELLISH), so it survives DROP and GET.
 	ExamineText string       `bson:"examineText,omitempty" json:"examineText,omitempty"`
+	// Maker and MakersMark mirror engine.InventoryItem's, so a signed item stays signed.
+	Maker      string `bson:"maker,omitempty" json:"maker,omitempty"`
+	MakersMark string `bson:"makersMark,omitempty" json:"makersMark,omitempty"`
 	PutIn     int            `bson:"putIn,omitempty" json:"putIn,omitempty"` // if PUT, which ref it's inside
 	IsPut     bool           `bson:"isPut,omitempty" json:"isPut,omitempty"`
 	// SigilSpellID/SigilOwner track a sigil trap (Imprison Rune 227, Thunder/Inferno/Ice

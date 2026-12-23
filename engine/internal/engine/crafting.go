@@ -1517,6 +1517,7 @@ func (e *GameEngine) doCraft(ctx context.Context, player *Player, args []string)
 			Adj3:         finishedAdjs[2],
 			CraftedValue: itemValue,
 		}
+		signWork(player, &item)
 		player.Inventory = append(player.Inventory, item)
 
 		// XP award: scale by the skill level required (weaponsmithing uses metalDifficulty
@@ -1857,6 +1858,7 @@ func (e *GameEngine) doWork(ctx context.Context, player *Player, args []string) 
 			Val5:         player.CraftingVal5,
 			Sharpness:    sharpness, // non-magical quality bonus, forged into the weapon
 		}
+		signWork(player, &item)
 		player.Inventory = append(player.Inventory, item)
 
 		// Award XP: 25 per skill level required + metal quality bonus + sharpness bonus
@@ -4391,6 +4393,7 @@ func (e *GameEngine) completeCraft(ctx context.Context, player *Player, completi
 		Adj3:         player.CraftingAdj3,
 		CraftedValue: itemValue,
 	}
+	signWork(player, &item)
 	var essenceMsg string
 	if player.CraftingSkill == "jewelry" && isSpellHolderItem(craftDef) {
 		var exceptional bool

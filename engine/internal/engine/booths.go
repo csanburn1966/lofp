@@ -331,6 +331,9 @@ func (e *GameEngine) describeWare(player *Player, w *boothWare) []string {
 		msgs = append(msgs, descriptionToMessages(def.ExamineDesc)...)
 	}
 	msgs = append(msgs, e.weaponsmithAppraisalLines(player, def, it.Sharpness, it.Val2, it.Adj1, it.Adj2, it.Adj3, it.HardnessMod+temperingHardness(it.Tempered, it.TemperedUntil))...)
+	if line := makersMarkLine(def, it.Maker, it.MakersMark); line != "" {
+		msgs = append(msgs, line)
+	}
 	if isContainerDef(def) {
 		switch {
 		case it.State == "LOCKED" && it.Val3 == 0:
