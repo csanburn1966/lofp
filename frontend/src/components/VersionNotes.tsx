@@ -35,7 +35,6 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
                 <ul className="text-gray-300 space-y-1 ml-4 list-disc">
                   <li>Woven, wooden and jeweled goods sell for the cost of their materials plus 1 copper for each skill level the item needs, whether the materials were bought or foraged. Before, goods from foraged materials could sell for many times more than the same goods from bought ones</li>
                   <li>Cured hides, pelts and skins keep the value of the raw skin. A 300-copper pelt no longer becomes a 1-copper fur</li>
-                  <li>The Order of the Skull now trains Polearms, up to 20 ranks</li>
                   <li>The Weaver Workshop in Fayd has a door north to the weavers&rsquo; storage room</li>
                 </ul>
               </div>

@@ -18,7 +18,6 @@ Weavers can sign their work: at Dyeing/Weaving 15 and up, EMBROIDER adds a desig
 ### Changed: Crafting and trade
 - Woven, wooden and jeweled goods sell for the cost of their materials plus 1 copper for each skill level the item needs, whether the materials were bought or foraged. Before, goods from foraged materials could sell for many times more than the same goods from bought ones
 - Cured hides, pelts and skins keep the value of the raw skin. A 300-copper pelt no longer becomes a 1-copper fur
-- The Order of the Skull now trains Polearms, up to 20 ranks
 - The Weaver Workshop in Fayd has a door north to the weavers’ storage room
 
 ### Fixed
