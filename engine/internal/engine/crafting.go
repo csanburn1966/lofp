@@ -1505,19 +1505,10 @@ func (e *GameEngine) doCraft(ctx context.Context, player *Player, args []string)
 		// Wood Lore/Jewelry/Weaving items, so every crafted item keeps its price in one
 		// dedicated field; computeSellValue() pays out half of it on sale (and still
 		// falls back to Val1 for items forged before this change). Only metal
-		// (Weaponsmithing, skillID 8) items reach this path — scale with
-		// the skill level required, capped at what the raw material actually cost
-		// (matItem.Val1, stamped at purchase in doBuy) so resale can never exceed half the
-		// material's cost. See the identical cap in doWork's weapon-finishing step.
+		// (Weaponsmithing, skillID 8) items reach this path; see forgedGoodsValue.
 		itemValue := 0
 		if skillID == 8 {
-			itemValue = skillNeeded * 30
-			if matItem.Val1 > 0 && itemValue > matItem.Val1 {
-				itemValue = matItem.Val1
-			}
-			if itemValue < 1 {
-				itemValue = 1
-			}
+			itemValue = forgedGoodsValue(matItem.Val1, skillNeeded, 0)
 		}
 		item := InventoryItem{
 			Archetype:    def.Number,
@@ -1850,20 +1841,9 @@ func (e *GameEngine) doWork(ctx context.Context, player *Player, args []string) 
 		// Copper sell value, stamped into CraftedValue (not Val1) — same dedicated field
 		// completeCraft uses, see InventoryItem.CraftedValue. computeSellValue() pays out
 		// half of it when the item is sold, matching the standard shop margin, and still
-		// falls back to Val1 for weapons forged before this change. Scale the value with
-		// the skill level required to craft the weapon, but never let it exceed what the
-		// raw material actually cost (player.CraftingVal1, stamped at purchase in doBuy)
-		// — so the eventual sale (half of Val1) is capped at half the material cost.
-		// Otherwise players could launder cheap material into a profit by forging and
-		// reselling it. Materials with no known purchase price (e.g. mined ore) leave
-		// the level-scaled value uncapped.
-		itemValue := baseSkill * 30
-		if player.CraftingVal1 > 0 && itemValue > player.CraftingVal1 {
-			itemValue = player.CraftingVal1
-		}
-		if itemValue < 1 {
-			itemValue = 1
-		}
+		// falls back to Val1 for weapons forged before this change. CraftingVal1 is what
+		// the metal cost (stamped at purchase in doBuy); see forgedGoodsValue.
+		itemValue := forgedGoodsValue(player.CraftingVal1, baseSkill, sharpness)
 
 		item := InventoryItem{
 			Archetype:    weaponDef.Number,
@@ -2223,6 +2203,33 @@ func (e *GameEngine) doForageReal(ctx context.Context, player *Player) *CommandR
 	}
 }
 
+// cheapestShopPrice is the lowest price, in copper, that any shop asks for an item
+// (archetype + variety adjective; adj <= 0 means none), or 0 if none sells it.
+func (e *GameEngine) cheapestShopPrice(arch, adj int) int {
+	if adj < 0 {
+		adj = 0
+	}
+	shopPrice := 0
+	for num, room := range e.rooms {
+		for _, si := range room.StoreItems {
+			sadj := si.Adj
+			if sadj < 0 {
+				sadj = 0
+			}
+			// Price 1 is a placeholder, not a real price — e.g. Morthain's private
+			// workshop (KKLUNK.SC9 room 45) lists rosewood and metals at 1 copper.
+			if si.Archetype != arch || sadj != adj || si.Price <= 1 {
+				continue
+			}
+			copper := currencyToCopper(e.roomCurrency(num), si.Price)
+			if shopPrice == 0 || copper < shopPrice {
+				shopPrice = copper
+			}
+		}
+	}
+	return shopPrice
+}
+
 // forageItemValue returns the copper value of a forageable item (archetype +
 // variety adjective; adj <= 0 means none), or 0 if it isn't forageable. If any
 // shop sells the same item (STOREITEM), the cheapest listing in copper is used,
@@ -2247,24 +2254,7 @@ func (e *GameEngine) forageItemValue(arch, adj int) int {
 		return 0
 	}
 
-	shopPrice := 0
-	for num, room := range e.rooms {
-		for _, si := range room.StoreItems {
-			sadj := si.Adj
-			if sadj < 0 {
-				sadj = 0
-			}
-			// Price 1 is a placeholder, not a real price — e.g. Morthain's private
-			// workshop (KKLUNK.SC9 room 45) lists rosewood and metals at 1 copper.
-			if si.Archetype != arch || sadj != adj || si.Price <= 1 {
-				continue
-			}
-			copper := currencyToCopper(e.roomCurrency(num), si.Price)
-			if shopPrice == 0 || copper < shopPrice {
-				shopPrice = copper
-			}
-		}
-	}
+	shopPrice := e.cheapestShopPrice(arch, adj)
 	if shopPrice > 0 {
 		return shopPrice
 	}
@@ -4298,13 +4288,19 @@ func jewelerEssenceCharges(jewelerSkill int) (charges int, exceptional bool) {
 // craftMaterialCost is what a raw material cost, in copper, for pricing the item
 // made from it: the value stamped by foraging (CraftedValue) or by a purchase or
 // skinning (Val1), else what it would forage for. The same material costs the same
-// whether it was bought or foraged. Returns 0 if unknown (e.g. mined metal), or -1
-// for a material marked as having no resale value (CraftedValue < 0, such as what
-// the Crafters Guild has already bought).
+// whether it was bought or foraged. Returns 0 if unknown (e.g. mined metal).
+//
+// A material with CraftedValue < 0 can't be resold (the Crafters Guild has already
+// bought it) and cost the crafter nothing. It returns minus the shops' price, for
+// craftedGoodsValue to use as a ceiling, or 0 for metal, which is priced like metal
+// the crafter mined.
 func (e *GameEngine) craftMaterialCost(mat InventoryItem) int {
 	switch {
 	case mat.CraftedValue < 0:
-		return -1
+		if def := e.items[mat.Archetype]; def != nil && def.Parameter2 == 8 {
+			return 0 // metal
+		}
+		return -e.cheapestShopPrice(mat.Archetype, mat.Adj3)
 	case mat.CraftedValue > 0:
 		return mat.CraftedValue
 	case mat.Val1 > 0:
@@ -4316,17 +4312,34 @@ func (e *GameEngine) craftMaterialCost(mat InventoryItem) int {
 // craftedGoodsValue is the CraftedValue of a finished jewelry, weaving or wood
 // item. SELL pays half of it, so it is twice the intended sale price: the cost of
 // the material plus 1 copper per skill level for the work. Finished goods never
-// sell for less than their material cost, and the profit stays small. A material
-// with no resale value counts as free; with no known cost the value goes by skill
-// level alone.
+// sell for less than their material cost, and the profit stays small. With no known
+// cost the value goes by skill level alone. A free material (materialCost < 0, see
+// craftMaterialCost) is worth the lesser of the two, so free lace isn't a fortune.
 func craftedGoodsValue(materialCost, skillNeeded int) int {
 	if skillNeeded < 1 {
 		skillNeeded = 1
 	}
-	if materialCost == 0 {
-		return skillNeeded * 30
+	bySkill := skillNeeded * 30
+	switch {
+	case materialCost == 0:
+		return bySkill
+	case materialCost < 0:
+		return min(bySkill, 2*(-materialCost+skillNeeded))
 	}
-	return 2 * (max(materialCost, 0) + skillNeeded)
+	return 2 * (materialCost + skillNeeded)
+}
+
+// forgedGoodsValue is the CraftedValue of a forged weapon, shield or piece of armor.
+// SELL pays half of it. It scales with the skill level the piece takes, never above what
+// bought metal cost, so cheap metal can't be forged into a profit; metal with no known
+// cost (mined or from the Guild) is uncapped. Each point of Sharpness then adds 5%, so a
+// keen blade outsells a dull one. Only metal smelted from ore can give Sharpness.
+func forgedGoodsValue(materialCost, skillNeeded, sharpness int) int {
+	value := max(skillNeeded, 1) * 30
+	if materialCost > 0 {
+		value = min(value, materialCost)
+	}
+	return value + value*max(sharpness, 0)/20
 }
 
 // completeCraft creates the finished item for jewelry, weaving, or wood crafts and resets state.
