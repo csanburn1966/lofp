@@ -300,6 +300,8 @@ TRAINING 23 50
 TRAINING 29 50
 TRAINING 30 90
 TRAINING 32 10
+; [csanburn, 2026-12-23] Polearms training up to 20 ranks.
+TRAINING 25 20
 ;
 NUMBER 5304
 NAME Anatomicatory
