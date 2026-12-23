@@ -422,6 +422,8 @@ ASTRAL
 In the midst of this open yard, only a tin lean-to shelters the forge from the weather. A murg laborer pumps huge bellows and feeds the fire from the stockpile of dry logs stacked around the yard's perimeter. There are also piles of steel, which is on sale here for five crowns. Near the back, a corrugated metal shed with a weatherbeaten door houses the Weaponsmiths' Union Hall. A black iron gate goes back to the street.
 *DESCRIPTION_END
 STOREITEM 1372 -1 500
+; [Witchlet, Dec 2026] Door north to the Foundry Storeroom (9010). This copy of room 18 loads after FAYDINDR.SCR's and replaces it.
+EXIT N 9010
 ITEM 0 68 ADJ1=25 ADJ2=169 VAL2=278 UNLOCKED
 ITEM 1 1517
 ITEM 2 1518
