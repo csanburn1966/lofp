@@ -1,0 +1,691 @@
+; foundry-storage.scr
+; Author: Witchlet. Promoted from the GM workspace 2026-12-23. New content, not part of the 1996 game.
+;
+;foundry_storage.scr - Foundry Storeroom for the Crafters Guild (miners, smiths and jewelers)
+;New content by Witchlet, December 2026. Not part of the 1996 game.
+;item numbers: 10040 ore bin, 10041 metal cage, 10042 elemental vault.   room: 9010
+;
+;HOW IT WORKS
+;  PUT works while the containers are shut, and needs Mining 3. The Guild pays by the metal.
+;  OPEN needs Weaponsmithing 3 or Jeweler 3. The containers close themselves after 30 seconds.
+;  Stored copies are marked CRAFTEDVALUE=-1 (already bought) and are refused if offered again.
+;  Weapons forged from Guild metal are priced by skill level, like ones from metal you mined yourself.
+;  (Stored metal has no VAL1. If it did, the game would hold the weapon's price down to it.)
+;  Ore keeps VAL1 (its purity, not a price), VAL2 (color) and VAL3 (elemental power).
+;PRICES
+;  The game has no value for metals, so the price list inside each container sets them.
+;  Metal bought in a shop (VAL1 = price paid) never pays more than it cost.
+;  Ore pays a quarter of the metal's price, times purity. Elemental ore and metal pay double.
+;
+VARIABLE FPRICE
+VARIABLE FKIND
+VARIABLE FBASE
+;
+;-------- ore bin --------
+INUMBER 10040
+NAME 516
+WEIGHT 1000
+VOLUME 1000
+INTERIOR 999
+CONTAINER IN
+OPENABLE
+MISC
+HIDDEN
+IFPREVERB2 PUT -1
+  ; what is it? 1 = ore, 2 = metal, 0 = neither
+  EQUAL FKIND 0
+  IFVAR ARCHNUM = 1369
+    EQUAL FKIND 1
+  ENDIF
+  IFVAR ARCHNUM = 1371
+    EQUAL FKIND 1
+  ENDIF
+  IFVAR ARCHNUM = 1370
+    EQUAL FKIND 2
+  ENDIF
+  IFVAR ARCHNUM = 1372
+    EQUAL FKIND 2
+  ENDIF
+  ; price list, in copper: change the numbers here
+  EQUAL FBASE 0
+  ; the metal is always the last of the adjectives, so tin dyed gold is still tin
+  IFVAR ITEMADJ1 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ1 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ1 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ1 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ1 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ1 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ1 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ1 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ1 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ1 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ1 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ1 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ITEMADJ2 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ2 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ2 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ2 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ2 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ2 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ2 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ2 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ2 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ2 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ2 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ2 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ITEMADJ3 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ3 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ3 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ3 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ3 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ3 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ3 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ3 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ3 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ3 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ3 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ3 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ARCHNUM = 1372 ; plain steel has no adjective
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ARCHNUM = 1371 ; steel ore
+    EQUAL FBASE 250
+  ENDIF
+  ; elemental ore and metal carry their power in VAL3
+  IFVAR ITEMVAL3 > 0
+    MUL FBASE 2
+  ENDIF
+  EQUAL FPRICE FBASE
+  IFVAR FKIND = 1
+    MUL FPRICE ITEMVAL1
+    DIV FPRICE 400
+  ENDIF
+  IFVAR FKIND = 2
+    IFVAR ITEMVAL1 > 0
+      IFVAR ITEMVAL1 < FPRICE
+        EQUAL FPRICE ITEMVAL1
+      ENDIF
+    ENDIF
+  ENDIF
+  IFVAR FPRICE < 1
+    EQUAL FPRICE 1
+  ENDIF
+  STRCVT 0 FPRICE
+  ; does it belong here? ore bin
+  IFVAR FKIND > 0
+    IFVAR ITEMVAL3 > 0
+      ECHO PLAYER The murg snatches his hand back from %a. "Has spark in it! Goes in vault, before it burns shed down."
+      EQUAL FKIND 9
+    ENDIF
+  ENDIF
+  IFVAR FKIND = 2
+    ECHO PLAYER The murg points a thick finger across the room. "That goes in cage."
+    EQUAL FKIND 9
+  ENDIF
+  IFVAR FKIND = 0
+    ECHO PLAYER The murg looks at %a, then at you, and slowly shakes his head. "Not ore. Not metal. Murg not want."
+  ENDIF
+  IFVAR FKIND < 3
+    IFVAR FKIND > 0
+      IFVAR ITEMCRAFTEDVALUE < 0
+        ECHO PLAYER The murg taps the Guild stamp on %a. "Murg already buy this one."
+      ELSE
+        IFVAR SKILL35 < 3
+          ECHO PLAYER The murg squints at your soft hands. "You not miner. Guild buys from miners. Learn to dig, come back."
+        ELSE
+          ECHO PLAYER The murg weighs %a in one broad hand, grunts, and drops it through the slot. "Good. %0 copper."
+          ECHO OTHERS %N sells something to the murg.
+          ADD WEALTH FPRICE
+          REMOVEITEM -1
+          IFVAR FKIND = 1
+            NEWPUT 0 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 VAL1=ITEMVAL1 VAL2=ITEMVAL2 VAL3=ITEMVAL3 CRAFTEDVALUE=-1
+          ELSE
+            NEWPUT 0 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 VAL2=ITEMVAL2 VAL3=ITEMVAL3 VAL4=ITEMVAL4 VAL5=ITEMVAL5 CRAFTEDVALUE=-1
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+;
+;-------- metal cage --------
+INUMBER 10041
+NAME 329
+WEIGHT 1000
+VOLUME 1000
+INTERIOR 999
+CONTAINER IN
+OPENABLE
+MISC
+HIDDEN
+IFPREVERB2 PUT -1
+  ; what is it? 1 = ore, 2 = metal, 0 = neither
+  EQUAL FKIND 0
+  IFVAR ARCHNUM = 1369
+    EQUAL FKIND 1
+  ENDIF
+  IFVAR ARCHNUM = 1371
+    EQUAL FKIND 1
+  ENDIF
+  IFVAR ARCHNUM = 1370
+    EQUAL FKIND 2
+  ENDIF
+  IFVAR ARCHNUM = 1372
+    EQUAL FKIND 2
+  ENDIF
+  ; price list, in copper: change the numbers here
+  EQUAL FBASE 0
+  ; the metal is always the last of the adjectives, so tin dyed gold is still tin
+  IFVAR ITEMADJ1 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ1 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ1 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ1 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ1 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ1 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ1 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ1 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ1 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ1 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ1 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ1 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ITEMADJ2 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ2 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ2 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ2 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ2 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ2 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ2 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ2 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ2 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ2 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ2 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ2 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ITEMADJ3 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ3 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ3 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ3 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ3 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ3 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ3 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ3 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ3 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ3 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ3 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ3 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ARCHNUM = 1372 ; plain steel has no adjective
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ARCHNUM = 1371 ; steel ore
+    EQUAL FBASE 250
+  ENDIF
+  ; elemental ore and metal carry their power in VAL3
+  IFVAR ITEMVAL3 > 0
+    MUL FBASE 2
+  ENDIF
+  EQUAL FPRICE FBASE
+  IFVAR FKIND = 1
+    MUL FPRICE ITEMVAL1
+    DIV FPRICE 400
+  ENDIF
+  IFVAR FKIND = 2
+    IFVAR ITEMVAL1 > 0
+      IFVAR ITEMVAL1 < FPRICE
+        EQUAL FPRICE ITEMVAL1
+      ENDIF
+    ENDIF
+  ENDIF
+  IFVAR FPRICE < 1
+    EQUAL FPRICE 1
+  ENDIF
+  STRCVT 0 FPRICE
+  ; does it belong here? metal cage
+  IFVAR FKIND > 0
+    IFVAR ITEMVAL3 > 0
+      ECHO PLAYER The murg snatches his hand back from %a. "Has spark in it! Goes in vault, before it burns shed down."
+      EQUAL FKIND 9
+    ENDIF
+  ENDIF
+  IFVAR FKIND = 1
+    ECHO PLAYER The murg points a thick finger across the room. "That goes in bin."
+    EQUAL FKIND 9
+  ENDIF
+  IFVAR FKIND = 0
+    ECHO PLAYER The murg looks at %a, then at you, and slowly shakes his head. "Not ore. Not metal. Murg not want."
+  ENDIF
+  IFVAR FKIND < 3
+    IFVAR FKIND > 0
+      IFVAR ITEMCRAFTEDVALUE < 0
+        ECHO PLAYER The murg taps the Guild stamp on %a. "Murg already buy this one."
+      ELSE
+        IFVAR SKILL35 < 3
+          ECHO PLAYER The murg squints at your soft hands. "You not miner. Guild buys from miners. Learn to dig, come back."
+        ELSE
+          ECHO PLAYER The murg weighs %a in one broad hand, grunts, and drops it through the slot. "Good. %0 copper."
+          ECHO OTHERS %N sells something to the murg.
+          ADD WEALTH FPRICE
+          REMOVEITEM -1
+          IFVAR FKIND = 1
+            NEWPUT 1 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 VAL1=ITEMVAL1 VAL2=ITEMVAL2 VAL3=ITEMVAL3 CRAFTEDVALUE=-1
+          ELSE
+            NEWPUT 1 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 VAL2=ITEMVAL2 VAL3=ITEMVAL3 VAL4=ITEMVAL4 VAL5=ITEMVAL5 CRAFTEDVALUE=-1
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+;
+;-------- elemental vault --------
+INUMBER 10042
+NAME 757
+WEIGHT 1000
+VOLUME 1000
+INTERIOR 999
+CONTAINER IN
+OPENABLE
+MISC
+HIDDEN
+IFPREVERB2 PUT -1
+  ; what is it? 1 = ore, 2 = metal, 0 = neither
+  EQUAL FKIND 0
+  IFVAR ARCHNUM = 1369
+    EQUAL FKIND 1
+  ENDIF
+  IFVAR ARCHNUM = 1371
+    EQUAL FKIND 1
+  ENDIF
+  IFVAR ARCHNUM = 1370
+    EQUAL FKIND 2
+  ENDIF
+  IFVAR ARCHNUM = 1372
+    EQUAL FKIND 2
+  ENDIF
+  ; price list, in copper: change the numbers here
+  EQUAL FBASE 0
+  ; the metal is always the last of the adjectives, so tin dyed gold is still tin
+  IFVAR ITEMADJ1 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ1 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ1 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ1 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ1 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ1 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ1 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ1 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ1 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ1 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ1 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ1 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ITEMADJ2 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ2 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ2 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ2 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ2 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ2 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ2 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ2 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ2 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ2 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ2 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ2 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ITEMADJ3 = 744 ; tin
+    EQUAL FBASE 8
+  ENDIF
+  IFVAR ITEMADJ3 = 68 ; copper
+    EQUAL FBASE 10
+  ENDIF
+  IFVAR ITEMADJ3 = 169 ; iron
+    EQUAL FBASE 40
+  ENDIF
+  IFVAR ITEMADJ3 = 39 ; bronze
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ3 = 32 ; brass
+    EQUAL FBASE 75
+  ENDIF
+  IFVAR ITEMADJ3 = 292 ; silver
+    EQUAL FBASE 150
+  ENDIF
+  IFVAR ITEMADJ3 = 310 ; steel
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ITEMADJ3 = 147 ; gold
+    EQUAL FBASE 500
+  ENDIF
+  IFVAR ITEMADJ3 = 563 ; platinum
+    EQUAL FBASE 600
+  ENDIF
+  IFVAR ITEMADJ3 = 334 ; truesteel
+    EQUAL FBASE 800
+  ENDIF
+  IFVAR ITEMADJ3 = 256 ; randar
+    EQUAL FBASE 1200
+  ENDIF
+  IFVAR ITEMADJ3 = 109 ; elkyri
+    EQUAL FBASE 2000
+  ENDIF
+  IFVAR ARCHNUM = 1372 ; plain steel has no adjective
+    EQUAL FBASE 250
+  ENDIF
+  IFVAR ARCHNUM = 1371 ; steel ore
+    EQUAL FBASE 250
+  ENDIF
+  ; elemental ore and metal carry their power in VAL3
+  IFVAR ITEMVAL3 > 0
+    MUL FBASE 2
+  ENDIF
+  EQUAL FPRICE FBASE
+  IFVAR FKIND = 1
+    MUL FPRICE ITEMVAL1
+    DIV FPRICE 400
+  ENDIF
+  IFVAR FKIND = 2
+    IFVAR ITEMVAL1 > 0
+      IFVAR ITEMVAL1 < FPRICE
+        EQUAL FPRICE ITEMVAL1
+      ENDIF
+    ENDIF
+  ENDIF
+  IFVAR FPRICE < 1
+    EQUAL FPRICE 1
+  ENDIF
+  STRCVT 0 FPRICE
+  ; does it belong here? elemental vault
+  IFVAR ITEMVAL3 = 0
+    IFVAR FKIND > 0
+      ECHO PLAYER The murg holds %a up to the light, then shakes his shaggy head. "No spark in this one. Plain ore goes in bin. Plain metal goes in cage."
+    ENDIF
+    EQUAL FKIND 9
+  ENDIF
+  IFVAR FKIND = 0
+    ECHO PLAYER The murg looks at %a, then at you, and slowly shakes his head. "Not ore. Not metal. Murg not want."
+  ENDIF
+  IFVAR FKIND < 3
+    IFVAR FKIND > 0
+      IFVAR ITEMCRAFTEDVALUE < 0
+        ECHO PLAYER The murg taps the Guild stamp on %a. "Murg already buy this one."
+      ELSE
+        IFVAR SKILL35 < 3
+          ECHO PLAYER The murg squints at your soft hands. "You not miner. Guild buys from miners. Learn to dig, come back."
+        ELSE
+          ECHO PLAYER The murg weighs %a in one broad hand, grunts, and drops it through the slot. "Good. %0 copper."
+          ECHO OTHERS %N sells something to the murg.
+          ADD WEALTH FPRICE
+          REMOVEITEM -1
+          IFVAR FKIND = 1
+            NEWPUT 2 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 VAL1=ITEMVAL1 VAL2=ITEMVAL2 VAL3=ITEMVAL3 CRAFTEDVALUE=-1
+          ELSE
+            NEWPUT 2 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 VAL2=ITEMVAL2 VAL3=ITEMVAL3 VAL4=ITEMVAL4 VAL5=ITEMVAL5 CRAFTEDVALUE=-1
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+
+;
+;-------- the room --------
+NUMBER 9010
+NAME Foundry Storeroom
+FIXED_LIGHT
+INDOOR_FLOOR
+CALL 33
+EXIT S 18
+*DESCRIPTION_START
+Heat from the forge outside seeps through the walls of this long, low storeroom, and a fine layer of soot has settled over everything in it. A massive iron bin squats along one wall, its lid worn smooth by years of ore. Across from it stands a cage of thick iron bars, stacked to the ceiling with ingots. A squat steel vault sits by itself in the far corner, well away from anything that might burn. A murg laborer minds the place from an upturned barrel, a tally board across his knees. The foundry yard is back to the south.
+*DESCRIPTION_END
+ITEM 0 10040 ADJ1=189 ADJ2=169 ITEMBIT19=1 CLOSED
+ITEM 1 10041 ADJ1=156 ADJ2=169 ITEMBIT19=1 CLOSED
+ITEM 2 10042 ADJ1=271 ADJ2=310 ITEMBIT19=1 CLOSED
+
+*DESCRIPTION_START ITEM EXAM 0
+The iron bin is as long as a wagon and nearly as deep. A wide slot in the lid lets miners tip their ore straight in.
+*DESCRIPTION_END
+*DESCRIPTION_START ITEM EXAM 1
+Rows of ingots gleam behind the bars, sorted by metal. A slot at waist height is just wide enough to pass a bar through.
+*DESCRIPTION_END
+*DESCRIPTION_START ITEM EXAM 2
+Protective runes have been cut deep into the steel. Frost has gathered on one side of the vault, and the other is warm to the touch. Every so often, something inside it crackles.
+*DESCRIPTION_END
+IFPREVERB OPEN 0
+  IFVAR SKILL8 < 3
+    IFVAR SKILL0 < 3
+      CLEARVERB
+      ECHO PLAYER The murg plants one broad hand on the bin and holds it shut. "Only smiths. Only jewelers."
+    ENDIF
+  ENDIF
+ENDIF
+IFVERB OPEN 0
+  IFITEM 0 OPEN
+    ECHO PLAYER The murg nods. "Be quick. Murg shuts it soon."
+    PLREVENT 30
+    CONTPLREVENT
+    CLOSE 0
+    ECHO ALL The murg shuts the bin with a clang.
+  ENDIF
+ENDIF
+IFPREVERB OPEN 1
+  IFVAR SKILL8 < 3
+    IFVAR SKILL0 < 3
+      CLEARVERB
+      ECHO PLAYER The murg plants one broad hand on the cage and holds it shut. "Only smiths. Only jewelers."
+    ENDIF
+  ENDIF
+ENDIF
+IFVERB OPEN 1
+  IFITEM 1 OPEN
+    ECHO PLAYER The murg nods. "Be quick. Murg shuts it soon."
+    PLREVENT 30
+    CONTPLREVENT
+    CLOSE 1
+    ECHO ALL The murg shuts the cage with a clang.
+  ENDIF
+ENDIF
+IFPREVERB OPEN 2
+  IFVAR SKILL8 < 3
+    IFVAR SKILL0 < 3
+      CLEARVERB
+      ECHO PLAYER The murg plants one broad hand on the vault and holds it shut. "Only smiths. Only jewelers."
+    ENDIF
+  ENDIF
+ENDIF
+IFVERB OPEN 2
+  IFITEM 2 OPEN
+    ECHO PLAYER The murg nods. "Be quick. Murg shuts it soon."
+    PLREVENT 30
+    CONTPLREVENT
+    CLOSE 2
+    ECHO ALL The murg shuts the vault with a clang.
+  ENDIF
+ENDIF

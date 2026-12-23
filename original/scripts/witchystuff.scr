@@ -1,0 +1,260 @@
+; witchystuff.scr
+; Author: Witchlet. Promoted from the GM workspace 2026-12-23. New content, not part of the 1996 game.
+;
+;weavers annex in the crafter hall
+;==================== Noun/adj defs =============================
+NOUNDEF 9007 cooler
+;==================== specialty items for weavers annex =========
+;item numbers: 10030 rack, 10031 cabinet, 10032 cooler. (The rack was 1956, which is an
+;original music box, and the cooler was 1947, an original placeholder.)
+; ***** wishlist additions *******
+; + autopay foragers for items they put in cabinet, rack, or cooler
+; + Identify dye color (approximate) when item is PUT IN cabinet or cooler
+; + on LOOK IN container, summarize contents e.g.,
+; LOOK IN cabinet returns something like:
+; The cabinet contains ## dye items of ## unique types. Neatly arranged on the shelves you see:
+; * # stems, # seeds, ## leafs etc.
+;****************************************************************
+;Pricing, all three containers:
+;   ITEMWORTH is what the item is really worth, whether foraged, skinned or bought.
+;   ITEMVAL1 is 0 on foraged items, so don't use it for prices.
+;   CRAFTEDVALUE=-1 marks the stored copy as already bought: its ITEMWORTH is then 0,
+;   and it is refused if someone takes it out and tries to sell it again.
+;   Never pay more than ITEMWORTH, or players can buy from the merchants and resell here.
+;
+;RACK takes workable materials: MATERIAL2 flag (leather, hides, furs, cloth) plus the list below
+;   raw pelt/hide/skin  -> told to cure it first
+;   DYE + SKIN          -> belongs in the cooler
+;   DYE                 -> belongs in the cabinet
+;   anything else       -> not craftable
+INUMBER 10030
+NAME 471
+WEIGHT 1000
+VOLUME 1000
+INTERIOR 999
+CONTAINER ON
+MISC
+HIDDEN
+VARIABLE RACKOK
+IFPREVERB2 PUT -1
+  EQUAL RACKOK ITEMFLAGMATERIAL2
+  ; materials that don't have the MATERIAL2 flag: to add one, copy these three lines
+  IFVAR ARCHNUM = 1374 ; wool
+    EQUAL RACKOK 1
+  ENDIF
+  IFVAR ARCHNUM = 1375 ; cotton
+    EQUAL RACKOK 1
+  ENDIF
+  ; raw skins that WORK turns into usable fur, hide and skin
+  IFVAR ARCHNUM = 509 ; pelt
+    EQUAL RACKOK 2
+  ENDIF
+  IFVAR ARCHNUM = 514 ; hide
+    EQUAL RACKOK 2
+  ENDIF
+  IFVAR ARCHNUM = 523 ; skin
+    EQUAL RACKOK 2
+  ENDIF
+  STRCVT 2 ITEMWORTH
+  IFVAR RACKOK = 2
+    ECHO PLAYER An apprentice wrinkles her nose and hands %a back to you. "The rack only holds properly cured skins. You can cure this in the weavers' workshop, just to the south: simply WORK it, then pick it up and bring it back."
+  ENDIF
+  IFVAR RACKOK = 1
+    IFVAR ITEMWORTH = 0
+      ECHO PLAYER An apprentice examines %a more closely, then taps a faint mark stamped on it. "It appears the Crafters Guild has already purchased this item, so it can't be resold here."
+    ELSE
+      ECHO PLAYER An apprentice inspects %a and nods with satisfaction, placing it onto the rack, and gives you %2 copper coins.
+      ADD WEALTH ITEMWORTH
+      REMOVEITEM -1
+      NEWPUT 2 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 CRAFTEDVALUE=-1
+    ENDIF
+  ENDIF
+  IFVAR RACKOK = 0
+    IFVAR ITEMFLAGDYE = 1
+      IFVAR ITEMFLAGSKIN = 1
+        ECHO PLAYER An apprentice says, "Thanks, %n, but %a goes in the cooler."
+      ELSE
+        ECHO PLAYER An apprentice says, "Thanks, %n, but %a goes in the cabinet."
+      ENDIF
+    ELSE
+      ECHO PLAYER An apprentice shakes his head, noting that %a isn't craftable.
+    ENDIF
+  ENDIF
+ENDIF
+;
+;CABINET takes dyes that aren't skinned parts
+;   DYE + SKIN      -> belongs in the cooler
+;   material        -> belongs in the rack
+;   emerald, ruby   -> refused, too valuable
+;   anything else   -> not a dye
+INUMBER 10031
+NAME 610
+WEIGHT 1000
+VOLUME 1000
+INTERIOR 888
+CONTAINER IN
+MISC
+HIDDEN
+VARIABLE CABINETOK
+IFPREVERB2 PUT -1
+  EQUAL CABINETOK ITEMFLAGDYE
+  ; emeralds and rubies count as dyes, but the Guild would pay their full gem price
+  IFVAR ARCHNUM = 108 ; emerald
+    EQUAL CABINETOK 2
+  ENDIF
+  IFVAR ARCHNUM = 118 ; ruby
+    EQUAL CABINETOK 2
+  ENDIF
+  STRCVT 0 ITEMWORTH
+  ADJCVT 8 ITEMPARAM2
+  ADJCVT 9 ITEMPARAM3
+  IFVAR CABINETOK = 2
+    ECHO PLAYER An apprentice's eyes widen at %a. "That's far too valuable to grind up for dye! You'd do better to take it to a gem merchant."
+  ENDIF
+  IFVAR CABINETOK = 1
+    IFVAR ITEMFLAGSKIN = 1
+      ECHO PLAYER An apprentice steps up and reminds you to place skinned dyes in the cooler.
+    ELSE
+      IFVAR ITEMWORTH = 0
+        ECHO PLAYER An apprentice turns %a over and squints at a tiny Guild stamp. "Sorry, it looks like this was previously purchased by the Crafters Guild, so it can't be resold here."
+      ELSE
+        IFVAR ITEMPARAM2 = 0
+          ECHO PLAYER An apprentice takes %a, noting that it will make a %9 color, and hands you %0 copper.
+        ELSE
+          ECHO PLAYER An apprentice takes %a, noting that it will make a %8 %9 color, and hands you %0 copper.
+        ENDIF
+        ADD WEALTH ITEMWORTH
+        REMOVEITEM -1
+        NEWPUT 1 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 CRAFTEDVALUE=-1
+      ENDIF
+    ENDIF
+  ENDIF
+  IFVAR CABINETOK = 0
+    IFVAR ITEMFLAGMATERIAL2 = 1
+      ECHO PLAYER An apprentice examines %a more closely, and suggests you put it in the rack.
+    ELSE
+      ECHO PLAYER An apprentice informs you that this item is not a dye.
+    ENDIF
+  ENDIF
+ENDIF
+;
+;COOLER takes perishable skinned dye parts (both DYE and SKIN flags)
+;   DYE           -> belongs in the cabinet
+;   material      -> belongs in the rack
+;   anything else -> not useful
+INUMBER 10032
+NAME 9007
+VOLUME 1000
+WEIGHT 1000
+CONTAINER IN
+INTERIOR 999
+OPENABLE
+MISC
+HIDDEN
+VARIABLE COOLERACCESS
+IFPREVERB2 PUT -1
+  EQUAL COOLERACCESS ITEMFLAGDYE
+  ADD COOLERACCESS ITEMFLAGSKIN
+  ADJCVT 4 ITEMPARAM2
+  ADJCVT 8 ITEMPARAM3
+  STRCVT 5 ITEMWORTH
+  IFVAR COOLERACCESS = 2
+    IFVAR ITEMWORTH = 0
+      ECHO PLAYER An apprentice inspects %a and hands it back with a regretful shake of the head. "I'm afraid the Crafters Guild has already purchased this one. It can't be resold here."
+    ELSE
+      IFVAR ITEMPARAM2 = 0
+        ECHO PLAYER An apprentice inspects %a and nods with satisfaction, noting that it will make a %8 color, places it into the cooler, and hands you %5 copper coins.
+      ELSE
+        ECHO PLAYER An apprentice inspects %a and nods with satisfaction, noting that it will make a %4 %8 color, places it into the cooler, and hands you %5 copper coins.
+      ENDIF
+      ADD WEALTH ITEMWORTH
+      REMOVEITEM -1
+      NEWPUT 0 ARCHNUM ADJ1=ITEMADJ1 ADJ2=ITEMADJ2 ADJ3=ITEMADJ3 CRAFTEDVALUE=-1
+    ENDIF
+  ELSE
+    IFVAR ITEMFLAGDYE = 1
+      ECHO PLAYER An apprentice says, "Thanks, %n, you should put %a in the cabinet."
+    ELSE
+      IFVAR ITEMFLAGMATERIAL2 = 1
+        ECHO PLAYER An apprentice says, "Thanks, %n, but %a goes in the rack."
+      ELSE
+        ECHO PLAYER An apprentice inspects %a and hands it back to you, saying, "Thanks, %n, but %a isn't useful."
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+;
+
+NUMBER 9006
+NAME Weavers Storage Alcove
+FIXED_LIGHT
+INDOOR_FLOOR
+CALL 33
+EXIT S 315
+EXIT E 9007
+*DESCRIPTION_START
+This little alcove might have been a pantry at one point, but it has been adapted to a purpose more suited to the weavers who frequent the workshop. A large cabinet has been built into one wall, with shelves, drawers, and multiple cubbies, each labeled with a color family. Beside the cabinet stands a large metal box that hums with technological energy. A sign on its front reads, "Please store all perishable dye parts in the cooler. Thank you." On the opposite side, a long  marble counter provides a surface for sorting dye items, and a sink offers space for rinsing dye items and washing hands. The weavers workshop is to the south, and to the east, the alcove opens into a reading and reference room.
+*DESCRIPTION_END
+ITEM 0 10032 ADJ1=1005 ADJ2=310 ITEMBIT19=1 OPEN
+ITEM 1 10031 ADJ1=178 ADJ2=1240  ITEMBIT19=1 OPEN
+ITEM 2 10030 ADJ1=319 ADJ2=168  ITEMBIT19=1 OPEN
+
+
+EXTEND 1 with multiple shelves, cubbies, and drawers
+EXTEND 0 humming with energy
+*DESCRIPTION_START ITEM EXAM 0
+The large steel box has a polished satin finish that resists smudges and requires little cleaning. A small glass gauge shows the current temperature of the interior, though there doesn't seem to be any way to adjust it.
+*DESCRIPTION_END
+
+*DESCRIPTION_START ITEM EXAM 1
+The mahogany wood of the cabinet has been polished to a soft, warm gleam. Paneled doors open to reveal shelves lined with baskets to enable sorting dye items with like items.
+*DESCRIPTION_END
+
+*DESCRIPTION_START ITEM EXAM 2
+The custom-built blanket rack extends across the entire back wall. Maple and ebony rails fit into slots in the teakwood end panels in such a way that they can easily be rearranged as needed. The teak endcaps have been inlaid with slivers of maple, ebony, and white oak in an intricate parquetry design patterned after the symbol of the Crafters Guild.
+*DESCRIPTION_END
+;
+IFPREVERB PULL 2
+CLEARVERB
+ECHO PLAYER You rearrange the rack configuration to better display the assortment of pelts, furs, hide, and skins.
+ECHO OTHERS %n rearranges the configuration of the long rack to better display the assortment of available materials.
+ENDIF
+;
+;
+NUMBER 9007 
+NAME Weavers Library
+FIXED_LIGHT
+INDOOR_FLOOR
+CALL 33
+EXIT W 9006
+*DESCRIPTION_START
+Shelves line three walls of this small room, each holding many handwritten journals and scrolls. A pair of cubicles, each holding a desk and a chair, take up one corner, while several comfortable armchairs are scattered about for those who prefer a more comfortable seat for their study. A small corridor leads to the weavers storage alcove to the west.
+*DESCRIPTION_END
+ITEM 0 1112 
+EXTEND 0 detailing the topics available for study
+
+*DESCRIPTION_START ITEM EXAM 0
+The sign lists topics available for study, and a note that the topics are frequently updated. Please read the sign for use instructions and full topic list.
+*DESCRIPTION_END
+
+*DESCRIPTION_START ITEM READ 0
+To get a list of topics available here, SAY "topic list". When you find your topic in the list, SAY the topic name.
+*DESCRIPTION_END
+    IFSAY TOPIC_LIST
+     ECHO PLAYER ************ Topic List ************%c|**+ blue dyes%c|**+ red dyes%c|**+ Cypress Forage List%c*****To access a topic, simply SAY the topic name *****%c
+    ENDIF
+    IFSAY BLUE_DYES
+       ECHO PLAYER An attendant brings you a scroll that lists all the known items that produce a color in the blue family.
+       ECHO PLAYER |*| ------------------------------------------------------------------------|*|%c|*| COLOR ------------ DYE ITEM (SEASON) ------------ SOURCE ---------------|*|%c|*| ------------------------------------------------------------------------|*|%c|*| Blue ------------- blue dye --------------------- dye store ------------|*|%c|*| Dark Blue -------- moss ------------------------- found in Nyraine -----|*|%c|*| Midnight Blue ---- yew root (Sp Su) ------------- F forest -------------|*|%c|*| Cobalt ----------- sufa flower ------------------ rare, island jungles -|*|%c|*| Cobalt Blue ------ glowing fungus --------------- rare, deep caves -----|*|%c|*| Cerulean --------- honey blossoms (Sp Su) ------- F forest -------------|*|%c|*| Azure ------------ harpy hair ------------------- S harpies ------------|*|%c|*| Pale Blue -------- dragonslayer orchid (Sp Su) -- F swamp --------------|*|%c|*| Pale Blue -------- azurine orchid --------------- rare, island jungles -|*|%c|*| Silvery Blue ----- yarrow sprig (A) ------------- F plains -------------|*|%c|*| Sea Blue --------- abalone shell ---------------- rare, tide pools -----|*|%c|*| Faded Blue ------- kraken roe ------------------- rare, under the sea --|*|%c|*| Indigo ----------- myrkberry -------------------- source unknown -------|*|%c|*| Teal ------------- chelmite (all year) ---------- F mountains ----------|*|%c|*| Soft Aquamarine -- rattlesnake weeds (Sp) ------- F mountains ----------|*|%c|*| ------------------------------------------------------------------------|*|%cF = forage, S = skin, Sp Su A W = spring, summer, autumn, winter
+       ECHO OTHERS An attendant quickly locates the resource %n is seeking.
+    ENDIF
+    IFSAY RED_DYES
+       ECHO PLAYER An attendant brings you a scroll that lists all the known items that produce a color in the red family.
+       ECHO PLAYER ****************************************************************************%c  Color                          Dye Item (season)       Source      Season      Miscellaneous%c****************************************************************************%c  Red                            dye                     dye store%c  Crimson                        beetle saliva           S fire beetles (nearly extinct)%c  Vermillion (bright red)        fire berries (A)        F mountains%c  Ruby Red                       rubies%c  Blood Red                      red blossoms (Sp Su)    F%c  Scarlet Red                    white/red blossom       F%c* Glossy Red                     jupaaskri antenna       S jupaaskri%c------------------------------------------------------------------------      
+       ECHO OTHERS An attendant quickly locates the resource %n is seeking.
+    ENDIF
+    IFSAY CYPRESS_FORAGE_LIST
+       ECHO PLAYER An attendant brings you the scroll.
+       ECHO PLAYER |*|  ------------------------------------------------------------------|*|%c|*|  --------------------Forage Items & Their Uses---------------------|*|%c|*|  ----------Compiled by: Cypress Starslayer Olum, 1030--------------|*|%c|*|  ------------------------------------------------------------------|*|%c|*|  ---Item Name---------|-Use----|--Color/Properties--|-----Notes----|*|%c|*|  ------------------------------------------------------------------|*|%c|*|  Dragonslayer orchid--| Dye ---|- pale blue --------|--------------|*|%c|*|  Azurine orchid ---===|-Dye ---|--pale blue---------|-*lens item---|*|%c|*|  Cybernetic Leaf -----| Dye ---|--Mossy green-------|--------------|*|%c|*|  Mirmach bark --------| Dye ---|--Deep brown--------|--------------|*|%c|*|  Yarrow sprig --------| Dye ---|--Silvery blue -----|--------------|*|%c|*|  Smoky dust ----------| Dye----|--Sooty black ------|--------------|*|%c|*|  Yulman Leaf ---------| Dye ---|- Olive green-------|--------------|*|%c|*|  Sweet cane ----------| Dye ---|- Syrupy green------|--------------|*|%c|*|  Chelmite ------------|-Dye ---|-- Teal ------------|--------------|*|%c|*|  Acorn ---------------| Dye ---|-- Dirty brown -----|--------------|*|%c|*|  Straw flower --------| Dye----|-- Pink ------------|--------------|*|%c|*|  Fire berry ----------| Dye ---|-- Vermilion -------|--------------|*|%c|*|  Rattlesnake weeds ---| Dye----|-- Soft aquamarine -|--------------|*|%c|*|  Light mud -----------| Dye ---|-- Beige -----------|--------------|*|%c|*|  Ash -----------------| Dye ---|-- Prismatic Gray---|--------------|*|%c|*|  Freshwater Crustacea-| Dye ---|-- hot pink --------|--------------|*|%c|*|  Wart stem -----------| Dye ---|-- forest green ----|--------------|*|%c|*|  Gooey sap -----------| Dye ---|-- mauve -----------|--------------|*|%c|*|  Honey blossom -------| Dye ---|---cerulean --------|--------------|*|%c|*|  Yew root ------------| Dye,H -|-- midnight blue ---|-*health -----|*|%c|*|  Hemp vine -----------| Dye ---|-- dusty rose ------|--------------|*|%c|*|  Yarrow lichen -------| Herb --|-- CON+-------------|--------------|*|%c|*|  Kurkan Pollen -------| Herb --|-- WIL+-------------|--------------|*|%c|*|  Quillim fruit -------| Herb --|-- AGI+-------------|--------------|*|%c|*|  Coriam seed ---------| Herb --|-- khaki, EMP+------|-*spell, psi--|*|%c|*|  Zarus stem ----------| Dye, H*|-- PER+ ------------|--------------|*|%c|*|  Shay-ahm blossoms----|-Herb --|-- QUI+-------------|--------------|*|%c|*|  Malatrin leaf -------|-Herb --|-- STR+-------------|--------------|*|%c|*|  Babich Root ---------|-Herb---|-- restores health -|--------------|*|%c|*|  Rowik berry ---------|-Herb --|-- cures poison ----|--------------|*|%c|*|  Thesnia leaf --------|-Herb --|---Net telepathy ---|--------------|*|%c|*|  Wrinkled mushroom ---|-Dye, H*|-Psychedelic Purple-|-*health -----|*|%c|*|  Deadly nightshade----|-Spell -|--* unsure ----- ---|--------------|*|%c|*|  Mandrake root -------|-Spell -|---Breath of Life---|-*health------|*|%c|*|  Spider eye-- --------|-Herb --|---Enchantment -----|--------------|*|%c|*|  ------------------------------------------------------------------|*|%c|*|  ************************  Wood for Crafters 8******************** |*|%c|*|  ------------------------------------------------------------------|*|%c|*|  Uquart ----| Rosewood -|--- Teak ---|- Mirmach ----|--- Oak ------|*|%c|*|  Wrymwood --| White Oak |------------|--------------|--------------|*|%c|*| -*****************************************************************-|*|%c|*| -********************** Miscellaneous Items **********************-|*|%c|*|  *Cotton: dyeable, craftable by weavers ---------------------------|*|%c|*| -------------------------------------------------------------------|*|%c|*| -* Pebbles: ammo for certain misslile weapons----------------------|*|%c|*| -* ----------------------------------------------------------------|*|%c|*|  ****************************************************************--|*|
+       ECHO OTHERS An attendant quickly locates the resource %n is seeking.
+    ENDIF
