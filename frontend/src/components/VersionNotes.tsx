@@ -9,6 +9,47 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.27.0 &mdash; December 23, 2026</h2>
+            <p className="text-gray-400 mb-3">Weavers can sign their work: at Dyeing/Weaving 15 and up, EMBROIDER adds a design to the name of a cloth or leather item, and EMBELLISH gives it a description of its own. Guild masters can INITIATE new members themselves, sheep can be sheared where they live, and crafted goods sell for what their materials cost and a little more. Most of this release comes from our GM Witchlet.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Embroidery</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>EMBROIDER &lt;item&gt; WITH &lt;text&gt; stitches a design onto a cloth or leather item, which then reads, for example, &ldquo;a silk scarf embroidered with silver stars&rdquo;</li>
+                  <li>EMBELLISH &lt;item&gt; AS &lt;text&gt; gives that one item its own description, shown when anyone examines it, even after it is dropped, picked up or given away</li>
+                  <li>Both need Dyeing/Weaving 15 or higher, a loom, a needle and a length of thread, which is used up. A weaver can embroider one item a week (a design and a description) at level 15, two at 20, three at 25 and so on</li>
+                  <li>Replacing a design or description asks you to confirm with YES first</li>
+                  <li>Gamemasters: @editem &lt;item&gt; examinetext sets or clears one item&rsquo;s own description, and @resetembroidery &lt;player&gt; gives a weaver a fresh week</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">New: Initiating members</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Masters and High Masters of a guild, and Priests and High Priests of a temple or cult, can INITIATE &lt;player&gt; into their organization. The new member must be in the room and kneeling, and joins at the first rank</li>
+                  <li>Someone of high rank in more than one organization uses the one whose training room they stand in, or names it: INITIATE &lt;player&gt; &lt;organization&gt;</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Changed: Crafting and trade</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Woven, wooden and jeweled goods sell for the cost of their materials plus 1 copper for each skill level the item needs, whether the materials were bought or foraged. Before, goods from foraged materials could sell for many times more than the same goods from bought ones</li>
+                  <li>Cured hides, pelts and skins keep the value of the raw skin. A 300-copper pelt no longer becomes a 1-copper fur</li>
+                  <li>The Order of the Skull now trains Polearms, up to 20 ranks</li>
+                  <li>The Weaver Workshop in Fayd has a door north to the weavers&rsquo; storage room</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Sheep can be sheared in the grasslands where they live. The wool goes straight into your pack, and shearing waits until you have finished what you were doing</li>
+                  <li>The first bite of a fresh thesnia leaf works. Before, the first EAT did nothing and said nothing</li>
+                  <li>Gamemasters: @spawning room off and @spawning world off last 30 minutes, then monsters spawn again by themselves, so spawning can&rsquo;t stay off after a GM logs out. Turning it off again restarts the 30 minutes, and @spawning shows the time left</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.26.1 &mdash; December 19, 2026</h2>
             <p className="text-gray-400 mb-3">Bags are easier to carry: what&rsquo;s inside a container now counts for half its weight toward your load. Smiths can work icy randar and other two-word metals by name, and ANOINT finds the weapon in your hand.</p>
 

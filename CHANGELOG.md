@@ -1,5 +1,31 @@
 # Changelog
 
+## v15.27.0 — 2026-12-23
+
+Weavers can sign their work: at Dyeing/Weaving 15 and up, EMBROIDER adds a design to the name of a cloth or leather item, and EMBELLISH gives it a description of its own. Guild masters can INITIATE new members themselves, sheep can be sheared where they live, and crafted goods sell for what their materials cost and a little more. Most of this release comes from our GM Witchlet.
+
+### New: Embroidery
+- EMBROIDER <item> WITH <text> stitches a design onto a cloth or leather item, which then reads, for example, “a silk scarf embroidered with silver stars”
+- EMBELLISH <item> AS <text> gives that one item its own description, shown when anyone examines it, even after it is dropped, picked up or given away
+- Both need Dyeing/Weaving 15 or higher, a loom, a needle and a length of thread, which is used up. A weaver can embroider one item a week (a design and a description) at level 15, two at 20, three at 25 and so on
+- Replacing a design or description asks you to confirm with YES first
+- Gamemasters: @editem <item> examinetext sets or clears one item’s own description, and @resetembroidery <player> gives a weaver a fresh week
+
+### New: Initiating members
+- Masters and High Masters of a guild, and Priests and High Priests of a temple or cult, can INITIATE <player> into their organization. The new member must be in the room and kneeling, and joins at the first rank
+- Someone of high rank in more than one organization uses the one whose training room they stand in, or names it: INITIATE <player> <organization>
+
+### Changed: Crafting and trade
+- Woven, wooden and jeweled goods sell for the cost of their materials plus 1 copper for each skill level the item needs, whether the materials were bought or foraged. Before, goods from foraged materials could sell for many times more than the same goods from bought ones
+- Cured hides, pelts and skins keep the value of the raw skin. A 300-copper pelt no longer becomes a 1-copper fur
+- The Order of the Skull now trains Polearms, up to 20 ranks
+- The Weaver Workshop in Fayd has a door north to the weavers’ storage room
+
+### Fixed
+- Sheep can be sheared in the grasslands where they live. The wool goes straight into your pack, and shearing waits until you have finished what you were doing
+- The first bite of a fresh thesnia leaf works. Before, the first EAT did nothing and said nothing
+- Gamemasters: @spawning room off and @spawning world off last 30 minutes, then monsters spawn again by themselves, so spawning can’t stay off after a GM logs out. Turning it off again restarts the 30 minutes, and @spawning shows the time left
+
 ## v15.26.1 — 2026-12-19
 
 Bags are easier to carry: what’s inside a container now counts for half its weight toward your load. Smiths can work icy randar and other two-word metals by name, and ANOINT finds the weapon in your hand.
