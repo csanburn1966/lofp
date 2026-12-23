@@ -2851,7 +2851,7 @@ func (e *GameEngine) doBuy(ctx context.Context, player *Player, args []string) *
 			// crafting/enchanting. Item scripts check ITEMADJ3 for the variety.
 			item.Adj3 = si.Adj
 		}
-		if itemDef.Type == "MATERIAL" {
+		if itemDef.Type == "MATERIAL" || containsFlag(itemDef.Flags, "MATERIAL2") {
 			// Stamp the purchase price as the raw material's value (VAL1 = copper sell
 			// value per GMSCRIPT.DOC). Crafting propagates this so a finished item's sale
 			// price can be capped relative to what the material actually cost — see

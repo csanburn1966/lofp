@@ -4295,6 +4295,40 @@ func jewelerEssenceCharges(jewelerSkill int) (charges int, exceptional bool) {
 	return 5 + rand.Intn(6) + steps*perStep, exceptional
 }
 
+// craftMaterialCost is what a raw material cost, in copper, for pricing the item
+// made from it: the value stamped by foraging (CraftedValue) or by a purchase or
+// skinning (Val1), else what it would forage for. The same material costs the same
+// whether it was bought or foraged. Returns 0 if unknown (e.g. mined metal), or -1
+// for a material marked as having no resale value (CraftedValue < 0, such as what
+// the Crafters Guild has already bought).
+func (e *GameEngine) craftMaterialCost(mat InventoryItem) int {
+	switch {
+	case mat.CraftedValue < 0:
+		return -1
+	case mat.CraftedValue > 0:
+		return mat.CraftedValue
+	case mat.Val1 > 0:
+		return mat.Val1
+	}
+	return e.forageItemValue(mat.Archetype, mat.Adj3)
+}
+
+// craftedGoodsValue is the CraftedValue of a finished jewelry, weaving or wood
+// item. SELL pays half of it, so it is twice the intended sale price: the cost of
+// the material plus 1 copper per skill level for the work. Finished goods never
+// sell for less than their material cost, and the profit stays small. A material
+// with no resale value counts as free; with no known cost the value goes by skill
+// level alone.
+func craftedGoodsValue(materialCost, skillNeeded int) int {
+	if skillNeeded < 1 {
+		skillNeeded = 1
+	}
+	if materialCost == 0 {
+		return skillNeeded * 30
+	}
+	return 2 * (max(materialCost, 0) + skillNeeded)
+}
+
 // completeCraft creates the finished item for jewelry, weaving, or wood crafts and resets state.
 func (e *GameEngine) completeCraft(ctx context.Context, player *Player, completionMsg, broadcastMsg string) *CommandResult {
 	var craftDef *gameworld.ItemDef
@@ -4332,25 +4366,10 @@ func (e *GameEngine) completeCraft(ctx context.Context, player *Player, completi
 	// difficulty rating, and was paying out 433*20 = 8660 XP for a skill-2 craft.
 	_, _, skillNeeded := craftSkillRequirement(craftDef)
 
-	// Stamped into CraftedValue (not Val1 — see its doc comment on InventoryItem):
-	// computeSellValue() pays out half of it on sale, matching the standard shop
-	// margin — same formula as the forged-weapon path (crafting.go's metal WORK
-	// cycle), just kept out of Val1 since some craftable items' own scripts
-	// repurpose that field for unrelated per-instance state (e.g. item 968's
-	// harp). Previously this was stamped into Val1 and left at the zero value
-	// before that, so every Wood Lore/Jewelry/Weaving item (bows included) fell
-	// through computeSellValue's near-nothing weight-based fallback and sold for
-	// 1 copper regardless of how demanding it was to make. Capped at the raw
-	// material's own cost (player.CraftingVal1, stamped when WORK consumed it)
-	// so the eventual sale can never exceed half the material's cost — same
-	// anti-laundering cap as the metal path.
-	itemValue := skillNeeded * 30
-	if player.CraftingVal1 > 0 && itemValue > player.CraftingVal1 {
-		itemValue = player.CraftingVal1
-	}
-	if itemValue < 1 {
-		itemValue = 1
-	}
+	// Stamped into CraftedValue (not Val1 — see its doc comment on InventoryItem),
+	// since some craftable items' own scripts repurpose Val1 for unrelated
+	// per-instance state (e.g. item 968's harp).
+	itemValue := craftedGoodsValue(player.CraftingVal1, skillNeeded)
 
 	item := InventoryItem{
 		Archetype:    craftDef.Number,
@@ -4435,9 +4454,9 @@ func (e *GameEngine) doWorkJewelry(ctx context.Context, player *Player, args []s
 		player.CraftingAdj1 = finishedAdjs[0]
 		player.CraftingAdj2 = finishedAdjs[1]
 		player.CraftingAdj3 = finishedAdjs[2]
-		// Stamp the raw material's value so completeCraft can cap the finished
-		// item's sell value against it, same as the metal/forge path.
-		player.CraftingVal1 = matItem.Val1
+		// Stamp the raw material's cost so completeCraft can price the finished
+		// item from it (craftedGoodsValue).
+		player.CraftingVal1 = e.craftMaterialCost(matItem)
 		player.CraftingMetal = target
 		player.CraftingStep = 2
 
@@ -4512,9 +4531,9 @@ func (e *GameEngine) doWorkWeaving(ctx context.Context, player *Player, args []s
 		player.CraftingAdj3 = adj3
 		player.CraftingMetal = target
 		player.CraftingStep = 2
-		// Stamp the raw material's value so completeCraft can cap the finished
-		// item's sell value against it, same as the metal/forge path.
-		player.CraftingVal1 = matItem.Val1
+		// Stamp the raw material's cost so completeCraft can price the finished
+		// item from it (craftedGoodsValue).
+		player.CraftingVal1 = e.craftMaterialCost(matItem)
 
 		rt := applyRoundTime(player, 15)
 		player.RoundTimeExpiry = time.Now().Add(time.Duration(rt) * time.Second)
@@ -4584,9 +4603,9 @@ func (e *GameEngine) doWorkWood(ctx context.Context, player *Player, args []stri
 		player.CraftingAdj3 = adj3
 		player.CraftingMetal = target
 		player.CraftingStep = 2
-		// Stamp the raw material's value so completeCraft can cap the finished
-		// item's sell value against it, same as the metal/forge path.
-		player.CraftingVal1 = matItem.Val1
+		// Stamp the raw material's cost so completeCraft can price the finished
+		// item from it (craftedGoodsValue).
+		player.CraftingVal1 = e.craftMaterialCost(matItem)
 
 		rt := applyRoundTime(player, 15)
 		player.RoundTimeExpiry = time.Now().Add(time.Duration(rt) * time.Second)
