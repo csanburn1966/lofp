@@ -1089,7 +1089,7 @@ func (e *GameEngine) doWho(player *Player) *CommandResult {
 // helpTopicNames lists the topics HELP <topic> answers, in the original's own order —
 // also the canonical set doHelp's intro text advertises and its "no help on that" error
 // echoes back.
-var helpTopicNames = []string{"combat", "commanding", "death", "movement", "psionics", "spells", "training", "verbs"}
+var helpTopicNames = []string{"booth", "combat", "commanding", "death", "movement", "psionics", "spells", "training", "verbs"}
 
 // helpIntro is the exact text HELP with no argument printed in the original game,
 // preserved from a 1996 session capture (original/csanburn/wolf0615.txt) — typo in
@@ -1235,10 +1235,12 @@ var helpTopics = map[string][]string{
 		"TOUCH, PUSH, PULL, TURN, RUB, TAP, FLIP",
 		"LATCH, UNLATCH, MARK, SKIN, APPRAISE, USE",
 		"NOSELL <item>: mark an item so merchants won't buy it (again to unmark); NOSELL lists marked items",
+		"BROWSE: see what a player's market booth sells; BOOTH: run a booth of your own",
 		"TIME, WEATHER",
 		"DATECVT <month-day-year> [time]: convert a real date to the in-game calendar",
 		"DATECVT GAME <month-day-year> [time]: convert an in-game date to a real date",
 	},
+	"BOOTH": boothHelp,
 }
 
 func (e *GameEngine) doHelp(args []string) *CommandResult {

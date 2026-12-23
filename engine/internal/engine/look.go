@@ -61,7 +61,7 @@ func (e *GameEngine) doLookFull(player *Player) *CommandResult {
 	// Always include the full description regardless of BriefMode — unless it's
 	// too dark to see it (doLook already said so).
 	if !player.Dead && result.RoomDesc == "" && !e.tooDarkToSee(player) {
-		result.RoomDesc = room.Description
+		_, result.RoomDesc = e.boothRoomText(room)
 	}
 	return result
 }
@@ -72,8 +72,9 @@ func (e *GameEngine) doLook(player *Player) *CommandResult {
 		return &CommandResult{Messages: []string{"You are in a void."}}
 	}
 
+	roomName, roomDesc := e.boothRoomText(room) // the room's own, except at a market booth
 	result := &CommandResult{
-		RoomName: fmt.Sprintf("[%s]", room.Name),
+		RoomName: fmt.Sprintf("[%s]", roomName),
 	}
 
 	if player.Dead {
@@ -91,7 +92,7 @@ func (e *GameEngine) doLook(player *Player) *CommandResult {
 	dark := e.tooDarkToSee(player)
 
 	if !player.BriefMode && !dark {
-		result.RoomDesc = room.Description
+		result.RoomDesc = roomDesc
 	}
 
 	// List visible items

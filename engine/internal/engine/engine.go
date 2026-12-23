@@ -197,6 +197,9 @@ type GameEngine struct {
 	playerNumsMu sync.Mutex
 	// playerLocks: one *sync.Mutex per player name (lockPlayer).
 	playerLocks sync.Map
+	// booths holds the player-owned market booths by owner ID (booths.go).
+	booths  map[string]*boothDoc
+	boothMu sync.Mutex
 }
 
 // SetSessionProvider sets the session provider (called by API layer after init).
@@ -1716,6 +1719,10 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 			return e.doItemInteraction(ctx, player, verb, args)
 		}
 		return &CommandResult{Messages: []string{"You concentrate deeply."}}
+	case "BROWSE":
+		return e.doBrowse(player, args)
+	case "BOOTH":
+		return e.doBooth(ctx, player, args, input)
 	case "BUY", "ORDER":
 		return e.doBuy(ctx, player, args)
 	case "SELL":
@@ -2304,7 +2311,7 @@ var allVerbs = []string{
 	"QUIT", "HELP", "ADVICE", "ASSIST", "ANSWER", "ACT", "EMOTE", "RECITE", "READ", "CLIMB",
 	"PULL", "PUSH", "TURN", "TWIST", "RUB", "TAP", "TOUCH", "SEARCH", "DIG", "RECALL", "USE", "PRAY",
 	"POP", "RIP", "LIFT", "PRY", "UNWRAP",
-	"CAST", "CONCENTRATE", "BUY", "SELL", "NOSELL", "PAY",
+	"CAST", "CONCENTRATE", "BUY", "SELL", "NOSELL", "PAY", "BROWSE", "BOOTH",
 	"DRINK", "SIP", "LIGHT", "EXTINGUISH", "DOUSE",
 	"FLIP", "LATCH", "UNLATCH",
 	"DEPOSIT", "WITHDRAW", "TRAIN",

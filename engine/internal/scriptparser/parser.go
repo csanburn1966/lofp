@@ -669,7 +669,7 @@ func (p *fileParser) parseRoom(fields []string) {
 			}
 		case "FORGE", "LOOM", "FLETCHER", "MINEA", "MINEB", "MINEC",
 			"BUY_ARMOR", "BUY_SKINS", "BUY_JEWELRY", "SUBMERGED",
-			"MOVEMENT_ASTRAL", "HEALER", "BANK":
+			"MOVEMENT_ASTRAL", "HEALER", "BANK", "BOOTH":
 			room.Modifiers = append(room.Modifiers, cmd)
 		case "IFVERB", "IFPREVERB", "IFVERB2", "IFPREVERB2",
 			"IFITEM", "IFTOUCH", "IFVAR", "IFNOITEM",

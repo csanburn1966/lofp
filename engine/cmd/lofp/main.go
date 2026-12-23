@@ -171,6 +171,7 @@ func main() {
 	// container contents before that settles would look them up against the
 	// wrong, soon-to-be-replaced room.
 	ge.LoadPersistentContainers()
+	ge.LoadBooths()
 	h.Start()
 	ge.StartTimeCycle()
 	ge.StartWeatherCycle()

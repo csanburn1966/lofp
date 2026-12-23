@@ -2803,9 +2803,12 @@ func (e *GameEngine) doBuy(ctx context.Context, player *Player, args []string) *
 	if isPolicyItem(target) && eternityOffices[player.RoomNumber] {
 		return e.buyPolicy(ctx, player)
 	}
+	room := e.rooms[player.RoomNumber]
+	if isBoothRoom(room) {
+		return e.boothBuy(ctx, player, room, target) // a player's own shop (booths.go)
+	}
 	target, ordSkip := parseOrdinal(target)
 	skip := ordSkip
-	room := e.rooms[player.RoomNumber]
 	if room == nil || len(room.StoreItems) == 0 {
 		return &CommandResult{Messages: []string{"There is nothing for sale here."}}
 	}

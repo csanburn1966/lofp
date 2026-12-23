@@ -1635,6 +1635,8 @@ func (e *GameEngine) gmVerbs() *CommandResult {
 		"  SEARCH <target>           - Search an item or dead monster",
 		"  SELL <item>               - Sell an item at a merchant",
 		"  NOSELL [item]             - Toggle an item's do-not-sell mark; list marked items",
+		"  BROWSE [item]             - See what a player's market booth sells",
+		"  BOOTH [command]           - Run your own market booth (GMs: BOOTH EVICT closes one)",
 		"  SKIN <target>             - Skin a dead monster",
 		"  TAP <item>                - Tap an item",
 		"  TOUCH <item>              - Touch an item",
