@@ -2490,6 +2490,8 @@ CALL 33
 Stalls, carts, and overfull barrels crowd this end of the bazaar, forcing you to squeeze your way through. Handprinted signs list today's prices for fresh vegetables and fruits. A powerful odor of fish graces the still air from a crooked doorway to the north. Another small shop is accessible up a short stairway.
 *DESCRIPTION_END
 EXIT N 396
+; [Witchlet, Dec 2026] South to Vendors' Row, the player-owned booths (9020).
+EXIT S 9020
 ITEM 0 1032
 ITEM 1 1521 ADJ1=355
 ITEM 2 204
