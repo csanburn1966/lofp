@@ -1642,6 +1642,8 @@ than it truly is. Dozens of craftsman could work here without crowding.
 *DESCRIPTION_END
 EXIT E 316
 EXIT S 317
+; [csanburn, 2026-12-23] Door north to the weavers' storage room (9006, built by Witchlet).
+EXIT N 9006
 ; Polished Oak Spiral Stairway
 ITEM 0 81 ADJ1=241 ADJ2=216 ADJ3=306 VAL2=1421
 ; Long Workbench (x2)
