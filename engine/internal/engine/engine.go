@@ -690,6 +690,10 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 		player.Stunned = false
 		player.StunExpiry = time.Time{}
 	}
+	// EMBROIDER / EMBELLISH replace-warning: YES, Y or NO answers an open question.
+	if res := e.handleEmbroiderConfirm(ctx, player, input); res != nil {
+		return res
+	}
 
 	// "." repeats the last command entered.
 	if input == "." {
@@ -1772,6 +1776,10 @@ func (e *GameEngine) ProcessCommand(ctx context.Context, player *Player, input s
 		return e.doInset(ctx, player, args)
 	case "ENGRAVE":
 		return e.doEngrave(ctx, player, args, input)
+	case "EMBROIDER":
+		return e.doEmbroider(ctx, player, args, input)
+	case "EMBELLISH":
+		return e.doEmbellish(ctx, player, args, input)
 	// === MOVEMENT/STEALTH ===
 	case "HIDE":
 		return e.doHide(ctx, player)

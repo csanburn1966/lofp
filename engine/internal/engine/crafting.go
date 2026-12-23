@@ -3654,6 +3654,298 @@ func (e *GameEngine) doEngrave(ctx context.Context, player *Player, args []strin
 	}
 }
 
+// ---- EMBROIDER / EMBELLISH ----
+
+// Embroidery tuning.
+// Skill 15 is Dyeing/Weaving (player.Skills is indexed by skill ID: Jeweler is 0).
+const (
+	embroiderSkillIdx   = 15
+	embroiderMinSkill   = 15                 // minimum Dyeing/Weaving level
+	embroiderMaxTail    = 60                 // same cap as ENGRAVE
+	embroiderMaxDesc    = 300                // examine description cap
+	embroiderTailSec    = 45                 // roundtime for EMBROIDER (ENGRAVE uses 30)
+	embroiderDescSec    = 90                 // roundtime for EMBELLISH: a description takes longer
+	embroiderWindow     = 7 * 24 * time.Hour // a "week" is a rolling 7 real days
+	embroiderNeedleArch = 244                // needle: must be carried, not used up
+	embroiderThreadArch = 10025              // thread: one is used up per command
+	embroideryLead      = "embroidered with"
+)
+
+// embroiderQuota is how many embroidery commands a weaver can use per week at a given level.
+// The original game allowed one finished item (tail plus description) per week at level 15,
+// two at 20, and so on, so each step here is two commands: 15 -> 2, 20 -> 4, 25 -> 6, 30 -> 8.
+// Below level 15 it is 0.
+func embroiderQuota(level int) int {
+	q := (level/5 - 2) * 2
+	if q < 0 {
+		return 0
+	}
+	return q
+}
+
+// sanitizeItemText drops control characters from player-typed item text and trims the ends.
+func sanitizeItemText(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r < 32 || r == 127 {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return strings.TrimSpace(b.String())
+}
+
+// embroiderConfirmWindow is how long a YES/NO prompt stays open.
+const embroiderConfirmWindow = 45 * time.Second
+
+// embroiderPending remembers a replace-warning question until the player answers it.
+// It lives on Player but is not saved (bson:"-").
+type embroiderPending struct {
+	Args     []string
+	RawInput string
+	Describe bool
+	Expires  time.Time
+}
+
+// handleEmbroiderConfirm is called at the top of ProcessCommand. It returns nil unless the player
+// has an open replace-warning AND typed YES / Y / NO. Whatever they type, the question is closed:
+// any other command simply cancels it and is processed normally.
+func (e *GameEngine) handleEmbroiderConfirm(ctx context.Context, player *Player, input string) *CommandResult {
+	pe := player.PendingEmbroider
+	if pe == nil {
+		return nil
+	}
+	player.PendingEmbroider = nil
+	answer := strings.ToUpper(strings.TrimSpace(input))
+	if answer != "YES" && answer != "Y" && answer != "NO" {
+		return nil
+	}
+	if player.Dead || player.Unconscious || player.Stunned || time.Now().After(pe.Expires) {
+		return &CommandResult{Messages: []string{"The moment to answer has passed. Start again if you still want to."}}
+	}
+	if answer == "NO" {
+		return &CommandResult{Messages: []string{"You decide to leave it as it is."}}
+	}
+	return e.doEmbroidery(ctx, player, pe.Args, pe.RawInput, pe.Describe, true)
+}
+
+// doEmbroider handles EMBROIDER <item> WITH <text>: sets the item's Tail (the short suffix after
+// its name).
+func (e *GameEngine) doEmbroider(ctx context.Context, player *Player, args []string, rawInput string) *CommandResult {
+	return e.doEmbroidery(ctx, player, args, rawInput, false, false)
+}
+
+// doEmbellish handles EMBELLISH <item> AS <description>: sets the item's own examine description.
+func (e *GameEngine) doEmbellish(ctx context.Context, player *Player, args []string, rawInput string) *CommandResult {
+	return e.doEmbroidery(ctx, player, args, rawInput, true, false)
+}
+
+// doEmbroidery is the shared work for both commands. The target must be a CLOTH item (leather
+// counts as CLOTH). It needs Dyeing/Weaving 15+, a LOOM room, a needle (archnum 244) and one
+// thread (archnum 10025, used up), and it uses one of the player's weekly embroidery steps.
+// rawInput is the original-case command so the text keeps the player's capitals.
+func (e *GameEngine) doEmbroidery(ctx context.Context, player *Player, args []string, rawInput string, describe bool, confirmed bool) *CommandResult {
+	verb, usage, sep, maxLen, rtSec := "embroider", "EMBROIDER <item> WITH <text>", " with ", embroiderMaxTail, embroiderTailSec
+	if describe {
+		verb, usage, sep, maxLen, rtSec = "embellish", "EMBELLISH <item> AS <description>", " as ", embroiderMaxDesc, embroiderDescSec
+	}
+
+	level := player.Skills[embroiderSkillIdx]
+	if level < embroiderMinSkill {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You need Dyeing/Weaving skill level %d to %s items.", embroiderMinSkill, verb)}}
+	}
+	room := e.rooms[player.RoomNumber]
+	if room == nil || !containsModifier(room.Modifiers, "LOOM") {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You need to be at a loom or weaver's workshop to %s items.", verb)}}
+	}
+	if player.RoundTimeExpiry.After(time.Now()) {
+		remaining := time.Until(player.RoundTimeExpiry).Seconds()
+		return &CommandResult{Messages: []string{fmt.Sprintf("You must wait %.0f more seconds.", remaining)}}
+	}
+	if len(args) == 0 {
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s what? Usage: %s", strings.Title(verb), usage)}}
+	}
+
+	// The item name comes from the lowercased args; the text comes from the original-case input.
+	joined := strings.ToLower(strings.Join(args, " "))
+	ji := strings.Index(joined, sep)
+	ri := strings.Index(strings.ToLower(rawInput), sep)
+	if ji < 0 || ri < 0 {
+		return &CommandResult{Messages: []string{fmt.Sprintf("Usage: %s", usage)}}
+	}
+	itemTarget := strings.TrimSpace(joined[:ji])
+	text := sanitizeItemText(rawInput[ri+len(sep):])
+	if !describe {
+		// A tail reads as "<item> embroidered with <text>", so drop the lead-in if the player typed it.
+		if lower := strings.ToLower(text); lower == embroideryLead || strings.HasPrefix(lower, embroideryLead+" ") {
+			text = strings.TrimSpace(text[len(embroideryLead):])
+		}
+	}
+	if text == "" {
+		return &CommandResult{Messages: []string{fmt.Sprintf("What would you like to %s? Usage: %s", verb, usage)}}
+	}
+	if len(text) > maxLen {
+		return &CommandResult{Messages: []string{fmt.Sprintf("That is too long (maximum %d characters).", maxLen)}}
+	}
+	if !describe {
+		text = embroideryLead + " " + text
+	}
+
+	isEmbroiderTarget := func(d *gameworld.ItemDef) bool {
+		return d.Substance == "CLOTH"
+	}
+	itemIdx, wornIdx, wieldedMatch, targetDef := e.findJewelerItem(player, itemTarget, true, isEmbroiderTarget)
+	if itemIdx < 0 && wornIdx < 0 && !wieldedMatch {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You don't have an item matching that to %s. Items must be made of cloth or leather.", verb)}}
+	}
+
+	// Materials: a needle must be carried, and one thread is used up (never the item itself).
+	needleIdx, threadIdx := -1, -1
+	for i, it := range player.Inventory {
+		if needleIdx < 0 && it.Archetype == embroiderNeedleArch {
+			needleIdx = i
+		}
+		if threadIdx < 0 && it.Archetype == embroiderThreadArch && i != itemIdx {
+			threadIdx = i
+		}
+	}
+	if needleIdx < 0 {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You need a needle to %s.", verb)}}
+	}
+	if threadIdx < 0 {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You need a length of thread to %s.", verb)}}
+	}
+
+	// Weekly limit. The window opens at the first embroidery step and lasts 7 real days.
+	quota := embroiderQuota(level)
+	now := time.Now()
+	windowOpen := !player.EmbroiderWindowStart.IsZero() && now.Sub(player.EmbroiderWindowStart) < embroiderWindow
+	used := 0
+	if windowOpen {
+		used = player.EmbroiderUses
+	}
+	if used >= quota {
+		left := embroiderWindow - now.Sub(player.EmbroiderWindowStart)
+		hours := int(left.Hours())
+		return &CommandResult{Messages: []string{fmt.Sprintf(
+			"You have already used all %d of your embroidery steps this week. They renew in %d days and %d hours.",
+			quota, hours/24, hours%24)}}
+	}
+	// Replacing existing text needs a YES. Everything above has already passed, so the player is
+	// never asked a question they would then be refused; nothing is spent until they confirm.
+	if !confirmed {
+		var existing string
+		var a1, a2, a3 int
+		switch {
+		case itemIdx >= 0:
+			it := player.Inventory[itemIdx]
+			a1, a2, a3 = it.Adj1, it.Adj2, it.Adj3
+			existing = it.Tail
+			if describe {
+				existing = it.ExamineText
+			}
+		case wornIdx >= 0:
+			it := player.Worn[wornIdx]
+			a1, a2, a3 = it.Adj1, it.Adj2, it.Adj3
+			existing = it.Tail
+			if describe {
+				existing = it.ExamineText
+			}
+		default:
+			it := player.Wielded
+			a1, a2, a3 = it.Adj1, it.Adj2, it.Adj3
+			existing = it.Tail
+			if describe {
+				existing = it.ExamineText
+			}
+		}
+		if existing != "" {
+			what := "embroidery"
+			if describe {
+				what = "description"
+			}
+			player.PendingEmbroider = &embroiderPending{
+				Args:     append([]string(nil), args...),
+				RawInput: rawInput,
+				Describe: describe,
+				Expires:  now.Add(embroiderConfirmWindow),
+			}
+			return &CommandResult{Messages: []string{
+				fmt.Sprintf("Do you really want to replace the existing %s on %s?", what, e.formatItemName(targetDef, a1, a2, a3, "")),
+				fmt.Sprintf("It currently reads: \"%s\"", existing),
+				"Type YES to continue or NO to leave it as it is.",
+			}}
+		}
+	}
+
+	// Apply to the item first; the thread is removed last because that can shift inventory indexes.
+	var displayAdj1, displayAdj2, displayAdj3 int
+	var displayTail string
+	if itemIdx >= 0 {
+		if describe {
+			player.Inventory[itemIdx].ExamineText = text
+		} else {
+			player.Inventory[itemIdx].Tail = text
+		}
+		displayAdj1, displayAdj2, displayAdj3 = player.Inventory[itemIdx].Adj1, player.Inventory[itemIdx].Adj2, player.Inventory[itemIdx].Adj3
+		displayTail = player.Inventory[itemIdx].Tail
+	} else if wornIdx >= 0 {
+		if describe {
+			player.Worn[wornIdx].ExamineText = text
+		} else {
+			player.Worn[wornIdx].Tail = text
+		}
+		displayAdj1, displayAdj2, displayAdj3 = player.Worn[wornIdx].Adj1, player.Worn[wornIdx].Adj2, player.Worn[wornIdx].Adj3
+		displayTail = player.Worn[wornIdx].Tail
+	} else {
+		if describe {
+			player.Wielded.ExamineText = text
+		} else {
+			player.Wielded.Tail = text
+		}
+		displayAdj1, displayAdj2, displayAdj3 = player.Wielded.Adj1, player.Wielded.Adj2, player.Wielded.Adj3
+		displayTail = player.Wielded.Tail
+	}
+
+	player.Inventory = append(player.Inventory[:threadIdx], player.Inventory[threadIdx+1:]...)
+
+	if windowOpen {
+		player.EmbroiderUses++
+	} else {
+		player.EmbroiderWindowStart = now
+		player.EmbroiderUses = 1
+	}
+
+	rt := applyRoundTime(player, rtSec)
+	player.RoundTimeExpiry = time.Now().Add(time.Duration(rt) * time.Second)
+	player.RoundTime = rt
+	e.SavePlayer(ctx, player)
+
+	itemName := e.formatItemName(targetDef, displayAdj1, displayAdj2, displayAdj3, displayTail)
+	var doneMsg, roomMsg, gmTag string
+	if describe {
+		doneMsg = fmt.Sprintf("You spend a long while working fine detail into %s.", itemName)
+		roomMsg = fmt.Sprintf("%s spends a long while working fine detail into an item.", player.DisplayNameCap())
+		gmTag = "EMBELLISH"
+	} else {
+		doneMsg = fmt.Sprintf("You patiently stitch the design onto the item. It is now %s.", itemName)
+		roomMsg = fmt.Sprintf("%s patiently embroiders a design onto an item.", player.DisplayNameCap())
+		gmTag = "EMBROIDER"
+	}
+	return &CommandResult{
+		Messages: []string{
+			doneMsg,
+			"You use up a length of thread.",
+			fmt.Sprintf("You have %d embroidery step(s) left this week.", quota-player.EmbroiderUses),
+			fmt.Sprintf("[Round: %d sec]", rt),
+		},
+		RoomBroadcast: []string{roomMsg},
+		// No GM approves these any more, so tell GMs what was written.
+		GMBroadcast: []string{fmt.Sprintf("[%s] %s: %s | %q", gmTag, player.DisplayNameCap(), itemName, text)},
+		PlayerState: player,
+	}
+}
+
 // parseInClause splits "X in Y" into (X, Y).
 func parseInClause(s string) (string, string) {
 	idx := strings.Index(s, " in ")
@@ -4398,6 +4690,9 @@ func (e *GameEngine) doAdviceCrafting(player *Player) *CommandResult {
 	}
 	if hasForge || hasLoom {
 		msgs = append(msgs, "- If you've trained as a Jeweler, this workshop doubles as a bench for ENCRUST, INLAY, INSET, and ENGRAVE")
+	}
+	if hasLoom {
+		msgs = append(msgs, fmt.Sprintf("- Weavers with Dyeing/Weaving level %d or higher can EMBROIDER <item> WITH <text> or EMBELLISH <item> AS <description> here; bring a needle and thread", embroiderMinSkill))
 	}
 	return &CommandResult{Messages: msgs}
 }

@@ -67,6 +67,8 @@ type RoomItem struct {
 	WrittenText string       `bson:"writtenText,omitempty" json:"writtenText,omitempty"`
 	State     string         `bson:"state,omitempty" json:"state,omitempty"` // OPEN, CLOSED, LOCKED, etc.
 	Extend    string         `bson:"extend,omitempty" json:"extend,omitempty"` // extended description
+	// ExamineText mirrors engine.InventoryItem.ExamineText (EMBELLISH), so it survives DROP and GET.
+	ExamineText string       `bson:"examineText,omitempty" json:"examineText,omitempty"`
 	PutIn     int            `bson:"putIn,omitempty" json:"putIn,omitempty"` // if PUT, which ref it's inside
 	IsPut     bool           `bson:"isPut,omitempty" json:"isPut,omitempty"`
 	// SigilSpellID/SigilOwner track a sigil trap (Imprison Rune 227, Thunder/Inferno/Ice

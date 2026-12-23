@@ -135,6 +135,9 @@ type InventoryItem struct {
 	// into the item's name, only shown when someone reads it. See updates.html
 	// changelog #69: "Players can now WRITE on items scripted as WRITEABLE."
 	WrittenText string `bson:"writtenText,omitempty" json:"writtenText,omitempty"`
+	// ExamineText is this one item's own EXAMINE description, set by EMBELLISH
+	// (crafting.go). Unlike ItemDef.ExamineDesc it is not shared by the archetype.
+	ExamineText string `bson:"examineText,omitempty" json:"examineText,omitempty"`
 	WornSlot    string `bson:"wornSlot,omitempty" json:"wornSlot,omitempty"`
 	// NoSell is the owner's NOSELL mark (nosell.go): merchants refuse the item and
 	// SELL ALL leaves it behind. Kept on InventoryItem only, so it follows the item
@@ -513,6 +516,11 @@ type Player struct {
 	CraftingVal3  int    `bson:"-" json:"-"`
 	CraftingVal4  int    `bson:"-" json:"-"`
 	CraftingVal5  int    `bson:"-" json:"-"`
+	// Weekly EMBROIDER/EMBELLISH quota: steps used, and when the 7-day window opened.
+	EmbroiderUses        int       `bson:"embroiderUses,omitempty" json:"embroiderUses,omitempty"`
+	EmbroiderWindowStart time.Time `bson:"embroiderWindowStart,omitempty" json:"embroiderWindowStart,omitempty"`
+	// PendingEmbroider is an unanswered replace-warning question (not saved).
+	PendingEmbroider *embroiderPending `bson:"-" json:"-"`
 
 	// Teaching: skill or spell being taught to others (transient)
 	Teaching      int `bson:"-" json:"-"` // skill number being taught (0 = not teaching a skill)

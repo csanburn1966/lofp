@@ -208,6 +208,8 @@ func (e *GameEngine) processGMCommand(ctx context.Context, player *Player, verb 
 		return &CommandResult{Messages: []string{"Script compilation is not available in this version."}}
 	case "@EDITEM", "@EDN":
 		return e.gmEdItem(ctx, player, args, rawInput)
+	case "@RESETEMBROIDERY":
+		return e.gmResetEmbroidery(ctx, player, args)
 	case "@GET":
 		return e.gmGet(ctx, player, args)
 	case "@LOOK":
@@ -3564,6 +3566,7 @@ var allGMVerbs = []string{
 	"@ASSIST?", "@OLDCOMP", "@EDITEM", "@EDN", "@GET", "@LOOK",
 	"@QUEUE", "@UNQUEUE",
 	"@MASTERY", "@SPECIALIZE", "@WEATHER", "@SEASON", "@REBOOT", "@CYBERWARE", "@CYBER",
+	"@RESETEMBROIDERY",
 }
 
 // resolveGMVerb resolves a GM command abbreviation to its canonical form.
@@ -3624,9 +3627,13 @@ func (e *GameEngine) formatFullItemDebug(item *InventoryItem, location string) s
 		tail = fmt.Sprintf("\n  Tail=%q", item.Tail)
 	}
 
+	examineText := ""
+	if item.ExamineText != "" {
+		examineText = fmt.Sprintf("\n  ExamineText=%q", item.ExamineText)
+	}
 	examineDesc := ""
 	if def != nil && def.ExamineDesc != "" {
-		examineDesc = fmt.Sprintf("\n  ExamineDesc=%q", def.ExamineDesc)
+		examineDesc = fmt.Sprintf("\n  ExamineDesc (archetype, shared)=%q", def.ExamineDesc)
 	}
 	hardness := ""
 	if def != nil && isWeaponItemType(def.Type) {
@@ -3654,11 +3661,11 @@ func (e *GameEngine) formatFullItemDebug(item *InventoryItem, location string) s
 	}
 	return fmt.Sprintf("%s: %s (arch=%d)\n"+
 		"  Adj1=%s | Adj2=%s | Adj3=%s\n"+
-		"  Val1=%d Val2=%d Val3=%d Val4=%d Val5=%d Sharpness=%d%s%s%s%s%s%s",
+		"  Val1=%d Val2=%d Val3=%d Val4=%d Val5=%d Sharpness=%d%s%s%s%s%s%s%s",
 		location, baseName, item.Archetype,
 		adj1, adj2, adj3,
 		item.Val1, item.Val2, item.Val3, item.Val4, item.Val5, item.Sharpness,
-		state, tail, examineDesc, hardness, bits, craftedValue)
+		state, tail, examineText, examineDesc, hardness, bits, craftedValue)
 }
 
 // gmEdItem implements @editem / @edn.
@@ -3694,7 +3701,7 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 
 	// --- usage guard ---
 	const usage = "Usage: @editem [player] <item> <field> <value>\n" +
-		"  Fields: adj1 adj2 adj3  val1-val5  sharpness  hardnessmod  craftedvalue  seek  state  tail  examinedesc  archetype  itembit0-itembit19  flag+FLAG / flag-FLAG\n" +
+		"  Fields: adj1 adj2 adj3  val1-val5  sharpness  hardnessmod  craftedvalue  seek  state  tail  examinetext  examinedesc  archetype  itembit0-itembit19  flag+FLAG / flag-FLAG\n" +
 		"  Example: @editem robe val1 1\n" +
 		"  Example: @editem Moryan robe adj2 47\n" +
 		"  Example: @editem sword hardnessmod 20  (Weapon Clash break-resistance bonus)\n" +
@@ -3704,6 +3711,8 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 		"  Example: @editem gloves tail -  (clears the tail)\n" +
 		"  Example: @editem steel rapier tail polished to a high sheen  (adjectives narrow the match; if several still match, the last one in inventory is edited)\n" +
 		"  Example: @editem 4 ancient scroll val3 119  (an ordinal — 4, fourth, 4th — picks the Nth match in INVENTORY order)\n" +
+		"  Example: @editem bracelet examinetext Each wing sparkles brightly blue.  (sets this ONE item's EXAMINE text)\n" +
+		"  Example: @editem bracelet examinetext -  (clears it)\n" +
 		"  Example: @editem bracelet examinedesc Each wing sparkles brightly blue.  (sets the archetype's EXAMINE text)\n" +
 		"  Example: @editem bracelet examinedesc -  (clears it)\n" +
 		"  Example: @editem Moryan ring itembit0 1  (grants War Room access on a Crimson Band ring)"
@@ -3743,7 +3752,7 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 	// extracted from rawInput to preserve original case.
 	// @editem gloves tail lined with palest pink silk → item="gloves", value="lined with palest pink silk"
 	// @editem gloves tail -                           → item="gloves", value="" (clears tail)
-	multiWordFields := map[string]bool{"tail": true, "examinedesc": true}
+	multiWordFields := map[string]bool{"tail": true, "examinedesc": true, "examinetext": true}
 	for i := 1; i < len(remaining); i++ {
 		kw := strings.ToLower(remaining[i])
 		if multiWordFields[kw] {
@@ -3928,6 +3937,17 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 		}
 		changeDesc = fmt.Sprintf("Set %s: TAIL %q → %q", ref.label, old, item.Tail)
 
+	// ---- examinetext (string, multi-word, "-" clears) — this one item's own
+	// EXAMINE text (set by EMBELLISH). Unlike examinedesc, the archetype is untouched. ----
+	case field == "examinetext":
+		old := item.ExamineText
+		if valueStr == "-" {
+			item.ExamineText = ""
+		} else {
+			item.ExamineText = valueStr
+		}
+		changeDesc = fmt.Sprintf("Set %s: EXAMINETEXT %q → %q", ref.label, old, item.ExamineText)
+
 	// ---- examinedesc (string, multi-word, "-" clears) — modifies the archetype
 	// definition, since ExamineDesc lives on ItemDef and is shared by every
 	// instance of that archetype (same as flag+/flag- below). ----
@@ -4007,7 +4027,7 @@ func (e *GameEngine) gmEdItem(ctx context.Context, gmPlayer *Player, args []stri
 		changeDesc = fmt.Sprintf("Set %s: ITEMBIT%d %d → %d", ref.label, idx, old, v)
 
 	default:
-		validFields := "adj1 adj2 adj3  val1 val2 val3 val4 val5  state  tail  examinedesc  archetype  itembit0-itembit19  flag+FLAG flag-FLAG"
+		validFields := "adj1 adj2 adj3  val1 val2 val3 val4 val5  state  tail  examinetext  examinedesc  archetype  itembit0-itembit19  flag+FLAG flag-FLAG"
 		return &CommandResult{Messages: []string{
 			fmt.Sprintf("Unknown field '%s'. Valid fields: %s", field, validFields),
 		}}
@@ -4094,4 +4114,22 @@ func (e *GameEngine) isOnline(p *Player) bool {
 		}
 	}
 	return false
+}
+
+// gmResetEmbroidery implements @resetembroidery <player>: clears the weekly
+// EMBROIDER/EMBELLISH usage so the player's quota window starts fresh.
+func (e *GameEngine) gmResetEmbroidery(ctx context.Context, gmPlayer *Player, args []string) *CommandResult {
+	if len(args) < 1 {
+		return &CommandResult{Messages: []string{"Usage: @resetembroidery <player>"}}
+	}
+	target, err := e.resolvePlayerArg(ctx, []string{args[0]})
+	if err != nil || target == nil {
+		return &CommandResult{Messages: []string{fmt.Sprintf("Can't find a player called %q.", args[0])}}
+	}
+	old := target.EmbroiderUses
+	target.EmbroiderUses = 0
+	target.EmbroiderWindowStart = time.Time{}
+	e.SavePlayer(ctx, target)
+	return &CommandResult{Messages: []string{fmt.Sprintf(
+		"Reset embroidery quota for %s (was %d use(s) this window).", target.FirstName, old)}}
 }

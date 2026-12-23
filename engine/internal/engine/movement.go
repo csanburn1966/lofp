@@ -657,7 +657,7 @@ func (e *GameEngine) doGo(ctx context.Context, player *Player, args []string) *C
 		tempRI := gameworld.RoomItem{Ref: -1, Archetype: ii.Archetype,
 			Adj1: ii.Adj1, Adj2: ii.Adj2, Adj3: ii.Adj3,
 			Val1: ii.Val1, Val2: ii.Val2, Val3: ii.Val3, Val4: ii.Val4, Val5: ii.Val5, CraftedValue: ii.CraftedValue,
-			ItemBits: ii.ItemBits, State: ii.State, Extend: ii.Tail}
+			ItemBits: ii.ItemBits, State: ii.State, Extend: ii.Tail, ExamineText: ii.ExamineText}
 		return e.runGoItemScripts(ctx, player, room, &tempRI, itemDef, originalRoom)
 	}
 

@@ -522,6 +522,8 @@ func (e *GameEngine) examineCarriedItem(player *Player, room *gameworld.Room, ii
 	var msgs []string
 	if sm := e.examineScroll(player, ii); sm != "" {
 		msgs = []string{fmt.Sprintf("You look at your %s.", name), sm}
+	} else if ii.ExamineText != "" {
+		msgs = descriptionToMessages(ii.ExamineText)
 	} else if itemDef.ExamineDesc != "" {
 		msgs = descriptionToMessages(itemDef.ExamineDesc)
 	} else {
@@ -1343,9 +1345,12 @@ func (e *GameEngine) getAdjName(adjID int) string {
 func (e *GameEngine) examineRoomItem(player *Player, room *gameworld.Room, def *gameworld.ItemDef, ri *gameworld.RoomItem) *CommandResult {
 	result := &CommandResult{}
 
-	// Room-scoped EXAMINE description
+	// The item's own description (EMBELLISH) comes first, so a player can set a
+	// piece down for everyone to admire; then the room-scoped EXAMINE description.
 	refStr := fmt.Sprintf("%d", ri.Ref)
-	if desc, ok := room.ItemDescriptions["EXAMINE:"+refStr]; ok {
+	if ri.ExamineText != "" {
+		result.Messages = append(result.Messages, descriptionToMessages(ri.ExamineText)...)
+	} else if desc, ok := room.ItemDescriptions["EXAMINE:"+refStr]; ok {
 		result.Messages = append(result.Messages, descriptionToMessages(desc)...)
 	} else if isPortal(def.Type) {
 		result.Messages = append(result.Messages, "You can't clearly see where it leads.")
