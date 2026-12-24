@@ -50,6 +50,7 @@ type boothDoc struct {
 	Wares      []boothWare `bson:"wares"`
 	Till       int         `bson:"till"` // copper
 	Sales      []string    `bson:"sales,omitempty"`
+	Notes      []boothNote `bson:"notes,omitempty"` // booth_notes.go
 	LastTended time.Time   `bson:"lastTended"`
 }
 
@@ -108,6 +109,7 @@ func copyBooth(b *boothDoc) *boothDoc {
 	c := *b
 	c.Wares = append([]boothWare{}, b.Wares...)
 	c.Sales = append([]string{}, b.Sales...)
+	c.Notes = append([]boothNote{}, b.Notes...)
 	return &c
 }
 
@@ -175,6 +177,9 @@ func (e *GameEngine) boothRoomText(room *gameworld.Room) (name, desc string) {
 		desc += " Nothing is out for sale just now."
 	} else {
 		desc += fmt.Sprintf(" %s out for sale.", capitalize(plural(len(b.Wares), "piece is", "pieces are")))
+	}
+	if len(b.Notes) > 0 {
+		desc += fmt.Sprintf(" %s tucked under the edge of the counter.", capitalize(plural(len(b.Notes), "folded note is", "folded notes are")))
 	}
 	return b.title(), desc
 }
@@ -412,6 +417,9 @@ var boothHelp = []string{
 	"  BROWSE                        - See what's for sale (or which booths are open)",
 	"  BROWSE <item or number>       - Take a closer look",
 	"  BUY <item or number>          - Buy it",
+	"  BOOTH NOTE <text>             - Leave the owner a note, such as a custom order",
+	"  BOOTH NOTES                   - Read your notes here, and any answers",
+	"  BOOTH DISCARD <number>        - Take back one of your notes",
 	"Running your own (one booth each):",
 	"  BOOTH CLAIM                   - Claim the empty booth you're standing in",
 	"  BOOTH NAME <name>             - Put a name on your sign",
@@ -420,6 +428,9 @@ var boothHelp = []string{
 	"  BOOTH PRICE <item> <price>    - Change a price",
 	"  BOOTH REMOVE <item>           - Take something back",
 	"  BOOTH COLLECT                 - Empty the till",
+	"  BOOTH NOTES                   - Read the notes people have left you",
+	"  BOOTH ANSWER <number> <text>  - Answer one",
+	"  BOOTH DISCARD <number>        - Throw one away (or ALL)",
 	"  BOOTH STATUS                  - See your sales, till and goods, from anywhere",
 	"  BOOTH PACK                    - Give up the spot. Your goods are kept for your next booth",
 }
@@ -434,6 +445,10 @@ func (e *GameEngine) doBooth(ctx context.Context, player *Player, args []string,
 	raw := ""
 	if f := strings.SplitN(strings.Join(strings.Fields(rawInput), " "), " ", 3); len(f) == 3 {
 		raw = sanitizeItemText(f[2])
+	}
+	switch sub {
+	case "NOTE", "NOTES", "ANSWER", "DISCARD":
+		return e.doBoothNotes(ctx, player, sub, raw)
 	}
 
 	e.boothMu.Lock()
@@ -655,6 +670,9 @@ func (e *GameEngine) boothStatus(b *boothDoc) *CommandResult {
 	msgs = append(msgs, fmt.Sprintf("In the till: %s", formatPrice(b.Till)))
 	for _, s := range b.Sales {
 		msgs = append(msgs, "  "+s)
+	}
+	if len(b.Notes) > 0 {
+		msgs = append(msgs, fmt.Sprintf("Notes: %d (%d not answered yet)", len(b.Notes), b.unanswered()))
 	}
 	msgs = append(msgs, fmt.Sprintf("For sale: %d of %d", len(b.Wares), boothMaxWares))
 	for i := range b.Wares {
