@@ -143,7 +143,7 @@ func (t *telnetConn) SendResult(result *engine.CommandResult) error {
 	// We render Messages directly and apply MXP/ANSI coloring inline,
 	// rather than rendering from the individual fields (which would duplicate).
 	for _, msg := range result.Messages {
-		colored := t.colorizeMessage(msg)
+		colored := t.colorizeMessage(t.mxpText(msg))
 		buf.WriteString(colored + "\r\n")
 	}
 	if result.Error != "" {
@@ -152,6 +152,20 @@ func (t *telnetConn) SendResult(result *engine.CommandResult) error {
 
 	_, err := t.write([]byte(buf.String()))
 	return err
+}
+
+// mxpEscaper turns game text into MXP text: in MXP's default open mode a client acts on
+// tags such as <b>, <color> and <font>, so player-written text could restyle what others
+// see. As entities, MXP clients show the characters themselves.
+var mxpEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+
+// mxpText escapes a game message for an MXP client, before colorizeMessage adds the
+// engine's own markup. Clients without MXP get the text unchanged.
+func (t *telnetConn) mxpText(msg string) string {
+	if !t.mxpEnabled {
+		return msg
+	}
+	return mxpEscaper.Replace(msg)
 }
 
 // colorizeMessage applies ANSI colors and MXP markup to a message line.
@@ -199,6 +213,7 @@ func (t *telnetConn) SendBroadcast(messages []string) error {
 
 	var buf strings.Builder
 	for _, msg := range messages {
+		msg = t.mxpText(msg)
 		if strings.HasPrefix(msg, "**") {
 			buf.WriteString(ansiBoldWhite + msg + ansiReset + "\r\n")
 		} else if isGMChannelLine(msg) {
