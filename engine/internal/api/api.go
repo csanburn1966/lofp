@@ -1057,13 +1057,9 @@ func (s *Server) handleGameWS(w http.ResponseWriter, r *http.Request) {
 // dispatchCommandResult handles all broadcast routing after a command is processed.
 // Shared by both WebSocket and Telnet command loops.
 func (s *Server) dispatchCommandResult(session *Session, result *engine.CommandResult) {
-	// Sanitize all outgoing messages (strip HTML tags for defense in depth)
-	sanitizeMessages(result.Messages)
-	sanitizeMessages(result.RoomBroadcast)
-	sanitizeMessages(result.OldRoomMsg)
-	sanitizeMessages(result.TargetMsg)
-	sanitizeMessages(result.GlobalBroadcast)
-	sanitizeMessages(result.GMBroadcast)
+	// Messages go out as plain text, so "<" and ">" are left alone. The web client shows
+	// them through React, which never treats them as HTML, and telnet and SSH show them
+	// as they are. A client that builds HTML from them must escape them itself.
 
 	// Broadcast to others in the room (excluding emote target if they get a special message).
 	// A concealed actor (Hidden, Invisible spell, Phantom Form, or a GM with @hide/@invis
@@ -1436,14 +1432,6 @@ func (s *Server) deliverRemoteEvent(event *hub.Event) {
 			}
 			s.engine.ApplyRoomChange(change)
 		}
-	}
-}
-
-// sanitizeMessages strips HTML tags from messages (defense in depth against XSS).
-func sanitizeMessages(msgs []string) {
-	for i, msg := range msgs {
-		msgs[i] = strings.ReplaceAll(msg, "<", "&lt;")
-		msgs[i] = strings.ReplaceAll(msgs[i], ">", "&gt;")
 	}
 }
 
