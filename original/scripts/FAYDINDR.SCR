@@ -599,6 +599,36 @@ IFSAY Nyraine
   ECHO PLAYER %c
   ECHO PLAYER To the south, Larch Street leads toward the city's protective walls and a charming garden park, where delicate woodland plants flourish under the watchful care of elder members of the Amber Eye's pack. Here, carefully laid cobblestones wind among transplanted forest growth, offering a peaceful refuge from the surrounding wilderness. Beyond the southern walls, jagged coastal rocks rise above the crashing surf, and the salt-laden mist of the nearby ocean occasionally drifts across the streets. Elsewhere, sturdy iron gates, newly restored buildings, and well-maintained thoroughfares bear witness to a people determined to reclaim their home. The ancient forests beyond the northern walls stand in striking contrast to the freshly constructed city, their towering boughs sheltering a settlement that has clearly endured considerable hardship. Though the scars of destruction remain visible along the western approaches, Nyraine is a city of renewal, where industry, natural beauty, and the resilience of its inhabitants have transformed a place once scarred by ruin into a flourishing coastal refuge.
 ENDIF
+; [csanburn, v15.27.0, 2026-12-27] Library entry: Soulcatcher Blackscythe's journal of Malthesia's Keep (new content).
+IFSAY Skull_House
+  ECHO PLAYER A Lorekeeper brings you a journal bound in black leather, titled "From the Journal of Soulcatcher Blackscythe"...
+  ECHO PLAYER %c
+  ECHO PLAYER Malthesia's Keep -- The Skull House
+  ECHO PLAYER %c
+  ECHO PLAYER There is something faintly tedious about a necromancer who furnishes every room with bones. Still, I will concede that Malthesia's residence possesses a certain consistency. Black floors, crimson carpets, a ruby chandelier bathing everything in red, and a staircase constructed entirely from skulls. One wonders what became of the rest of the previous visitors.
+  ECHO PLAYER %c
+  ECHO PLAYER I explored the house with my spectral lord attending me. Below the landing, a den contained a rotting armchair facing an unfinished painting. The canvas seemed to beckon. I have learned to regard invitations from household furnishings with considerable suspicion. Across the entrance hall stood a dining chamber, its polished bone table set with a single chair. Ashes filled the fireplace. My searches disclosed nothing useful, though the solitary place at the table suggested that even Malthesia's acquaintances exercised some judgment.
+  ECHO PLAYER %c
+  ECHO PLAYER Upstairs, the west passage bore evidence of a violent struggle: scorched surfaces, dried blood, and a message written upon the wall. I did not decipher it. Beyond lay the house's most disturbing exhibit.
+  ECHO PLAYER %c
+  ECHO PLAYER Upon a pedestal stood a figure assembled from several peoples -- a wolfling's head, drakin claws, a human torso, and aelfen limbs. Discarded skeletons lay against the eastern wall. As I entered, the figure turned its head toward me. A single tear crossed its cheek before it resumed its pose.
+  ECHO PLAYER %c
+  ECHO PLAYER I remained there longer than I intended.
+  ECHO PLAYER %c
+  ECHO PLAYER Whatever held that creature together had preserved its capacity to suffer. I could discover little more by examining it, and I left it standing upon its pedestal. Its expression has proved rather harder to leave behind.
+  ECHO PLAYER %c
+  ECHO PLAYER The eastern passage displayed humanoid skulls as hunting trophies. It led to a bedroom where a metal cage hung above a once luxurious four-poster bed. Two skeletons occupied the cage. One remained still. The other snarled and reached for me through the bars. There was little prospect of conversation.
+  ECHO PLAYER %c
+  ECHO PLAYER North of the landing, a ruined doorway admitted me to what had apparently been an office. Some tremendous fire had shattered its furnishings and blackened the walls. A painting alone remained whole: an image of an utterly black void. I examined it and touched its surface. Nothing answered. Its survival amid that destruction remains unexplained.
+  ECHO PLAYER %c
+  ECHO PLAYER Throughout my exploration, the house continued producing unwelcome company. Spectral lords rose through the floors, rakshashas appeared in smoke and light, and inseviax brought their swarming insects into the corridors. My servant held them back while I destroyed them with bolts of necromantic power. Greatswords and coins accumulated beneath the chandelier; shattered inseviax left heaps of dead insects upon the carpet.
+  ECHO PLAYER %c
+  ECHO PLAYER Eventually, I allowed the fighting to continue too long as some of my reinforcing spells on my Spectral Lord wore off. Several attackers wore my spectral lord down faster than Reconstruction could restore it. When it fell, the severed bond struck through my mind and left me briefly stunned. I recovered sufficiently to descend the skull staircase and withdraw.
+  ECHO PLAYER %c
+  ECHO PLAYER The gate offered a final discharge of flame as I departed. Outside, heavy snow was covering the courtyard.
+  ECHO PLAYER %c
+  ECHO PLAYER I returned to Fayd with a cut arm and several unanswered questions. Before another visit, I shall want a more reinforced guard -- and a better understanding of what watches from that pedestal.
+ENDIF
 IFSAY index
   ECHO PLAYER A Lorekeeper informs you that the following subjects can be found at this time...
   ECHO PLAYER ...SIRYX
@@ -614,6 +644,7 @@ IFSAY index
   ECHO PLAYER ...SHARTAN
   ECHO PLAYER ...DEEP REALMS
   ECHO PLAYER ...NYRAINE
+  ECHO PLAYER ...SKULL HOUSE
 ENDIF
 ;
 NUMBER 39
