@@ -463,16 +463,27 @@ func randomPoisonPotionLevel(treasureLevel int) int {
 	return min(lo+rand.Intn(hi-lo+1), maxAfflictionLevel)
 }
 
+// treasureContainerNouns are the containers a monster can drop. Trunks (item 96)
+// are in the original captures, e.g. council.txt: "You find a rusty dagger and a trunk."
+var treasureContainerNouns = map[string]bool{
+	"chest": true, "strongbox": true, "coffer": true,
+	"lockbox": true, "casket": true, "trunk": true,
+}
+
 // randomChestDrop creates a locked chest (possibly trapped) with coin contents.
 func (e *GameEngine) randomChestDrop(treasureLevel int) *gameworld.RoomItem {
-	// Find a chest/strongbox/coffer item archetype
-	chestArch := 0
+	// Collect every portable treasure container, then pick one evenly. (Taking the
+	// first match while ranging over the map is not an even pick: strongboxes came
+	// up ten times as often as the SOFTMETAL chest.)
+	var candidates []int
 	for num, def := range e.items {
-		noun := e.nouns[def.NameID]
-		if (noun == "chest" || noun == "strongbox" || noun == "coffer" || noun == "lockbox" || noun == "casket") && def.Weight < 1000 {
-			chestArch = num
-			break
+		if def.Weight < 1000 && treasureContainerNouns[e.nouns[def.NameID]] {
+			candidates = append(candidates, num)
 		}
+	}
+	chestArch := 0
+	if len(candidates) > 0 {
+		chestArch = candidates[rand.Intn(len(candidates))]
 	}
 	// Also try any LOCKABLE container
 	if chestArch == 0 {
