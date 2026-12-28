@@ -1,5 +1,37 @@
 # Changelog
 
+## v15.28.0 — 2026-12-28
+
+Players can open their own shops: claim a booth on Vendors’ Row, south of the Farmers Market, stock it and sell even while you’re offline, and take custom orders through notes left at the counter. Crafters sign their work with a maker’s mark, smiths and miners have a Guild storeroom off the Foundry, and a keen blade now sells for more than a dull one. Most of this release comes from our GM Witchlet.
+
+### New: Market booths
+- Vendors’ Row, south of the Farmers Market’s South End, has booths players can run. BOOTH CLAIM takes an empty one, BOOTH NAME and BOOTH DESCRIBE set its sign and look, and BOOTH STOCK <item> FOR <price> puts something out, priced in gold, silver or copper
+- Shoppers use BROWSE to see what a booth sells, BROWSE <number> for a closer look, and BUY to buy it. The money waits in the till until the owner uses BOOTH COLLECT, so a booth sells while its owner is offline
+- BOOTH STATUS shows your till, recent sales and goods from anywhere. BOOTH PRICE and BOOTH REMOVE change or take back a piece, and BOOTH PACK gives up the spot. Your goods and money are kept for the next booth you claim
+- Each player runs one booth of up to 20 pieces. A booth left untended for 30 days can be claimed by someone else, and its owner keeps the goods and money. HELP BOOTH lists every command
+- Customers can leave the owner a note, such as a custom order, with BOOTH NOTE <text>. The owner reads them with BOOTH NOTES and replies with BOOTH ANSWER <number> <text>, and the customer reads the answer with BOOTH NOTES at that booth. Only the two of them can read a note
+- Gamemasters: BOOTH EVICT closes the booth you stand in. Its owner keeps the goods and money
+
+### New: Maker’s marks
+- Finished weapons, armor, jewelry, weaving and woodwork record who made them. EXAMINE and BROWSE show it, for example “Stamped into the metal: a tiny witch’s hat, the mark of Witchlet.”
+- MAKERSMARK <design> chooses the design that goes with your name on new work, and MAKERSMARK CLEAR goes back to just your name. Pieces made before this release have no mark
+- Gamemasters: @editem <item> maker and @editem <item> makersmark change or clear an item’s mark
+
+### New: The Foundry Storeroom
+- The Foundry has a door north to the Crafters Guild’s storeroom. Miners with Mining 3 can sell ore and metal to its ore bin, metal cage and elemental vault, and smiths and jewelers with Weaponsmithing 3 or Jeweler 3 can open them and take what they need
+- What the Guild has paid for can’t be sold again, but what you make from it can
+
+### New: The Library
+- The Library’s people and places room holds a new journal: ask a Lorekeeper about SKULL HOUSE to read Soulcatcher Blackscythe’s account of Malthesia’s Keep
+
+### Changed: Crafting prices
+- A forged weapon, shield or piece of armor sells for 5% more for each point of edge, so a +18 steel shuriken sells for 114 copper instead of 60. Pieces with no edge sell for what they did before
+- Goods made from Guild materials sell for a fair price. Jewelry and weapons from Guild metal are priced like those from metal you mined yourself, and cloth and leather goods by the lower of the shop price and the skill they take. Before, a ring from Guild gold sold for 13 copper
+
+### Fixed
+- Help and usage lines show < and >, such as BUY <item>, instead of `&lt;item&gt;`
+- Mudlet and other MXP clients show the < and > characters in game text, and text written by other players can no longer restyle what they see
+
 ## v15.27.0 — 2026-12-23
 
 Weavers can sign their work: at Dyeing/Weaving 15 and up, EMBROIDER adds a design to the name of a cloth or leather item, and EMBELLISH gives it a description of its own. Guild masters can INITIATE new members themselves, sheep can be sheared where they live, and crafted goods sell for what their materials cost and a little more. Most of this release comes from our GM Witchlet.
