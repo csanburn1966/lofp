@@ -2609,19 +2609,18 @@ func (e *GameEngine) castHealSpell(ctx context.Context, player *Player, spell *S
 		return e.castReconstruction(player, spell, args)
 	}
 
-	// Resolve target: self by default, or named player in room
-	target := player
+	// Resolve target: self by default, a named player, or a named summoned creature.
+	// A name that matches nobody must not fall back to healing the caster.
+	target, mInst, mDef, _, notFound := e.resolveBuffTarget(player, args)
+	if notFound {
+		return &CommandResult{Messages: []string{fmt.Sprintf("You don't see '%s' here.", strings.Join(args, " "))}, TargetNotFound: true}
+	}
+	if mInst != nil {
+		return e.castHealSpellOnMonster(player, spell, mInst, mDef)
+	}
 	targetName := "yourself"
-
-	if len(args) > 0 {
-		t := strings.ToLower(strings.Join(args, " "))
-		if t != "me" && t != "myself" && t != "self" {
-			found := e.findPlayerInRoom(player, t)
-			if found != nil {
-				target = found
-				targetName = found.FirstName
-			}
-		}
+	if target != player {
+		targetName = target.FirstName
 	}
 
 	amount := rand.Intn(spell.HealMax-spell.HealMin+1) + spell.HealMin
@@ -2745,6 +2744,61 @@ func (e *GameEngine) castHealSpell(ctx context.Context, player *Player, spell *S
 		TargetName:    target.FirstName,
 		TargetMsg:     targetMsgs,
 	}
+}
+
+// castHealSpellOnMonster handles Body Restoration I/II/III (316/317/318) cast on a
+// summoned/controlled creature. IMMUNITY 7 (life affecting, GMSCRIPT.DOC) covers body
+// restoration: level 0 creatures, such as animated skeletons and zombies, have no life
+// force to restore, and other levels scale the healing in halves. The undead (RACE 22)
+// are never healed by it; that's Reconstruction's job. The other heal spells
+// (Invigoration, Regeneration) act on fatigue and regeneration that creatures don't have.
+// inst is a snapshot copy, so the heal is written to the live instance by ID.
+func (e *GameEngine) castHealSpellOnMonster(player *Player, spell *SpellDef, inst *MonsterInstance, def *gameworld.MonsterDef) *CommandResult {
+	switch spell.ID {
+	case 316, 317, 318:
+	default:
+		return &CommandResult{Messages: []string{fmt.Sprintf("%s has no effect on creatures.", spell.Name)}, TargetNotFound: true}
+	}
+
+	name := strings.ToLower(FormatMonsterName(def, e.monAdjs))
+	roomMsg := fmt.Sprintf("%s gestures and casts %s on the %s.", player.DisplayName(), spell.Name, name)
+	amount := rand.Intn(spell.HealMax-spell.HealMin+1) + spell.HealMin
+	if level, ok := def.Immunities[7]; ok {
+		amount = amount * level / 2
+	}
+	if def.Race == 22 || amount <= 0 {
+		return &CommandResult{
+			Messages:      []string{fmt.Sprintf("You gesture and cast %s on the %s, but it has no life force to restore.", spell.Name, name)},
+			RoomBroadcast: []string{roomMsg},
+			SpellNoEffect: true,
+		}
+	}
+
+	healed, hp, maxHP := 0, 0, 0
+	e.monsterMgr.mu.Lock()
+	if idx := e.monsterMgr.indexOfID(inst.ID); idx >= 0 && e.monsterMgr.instances[idx].Alive {
+		cur := &e.monsterMgr.instances[idx]
+		old := cur.CurrentHP
+		cur.CurrentHP = min(old+amount, max(old, cur.MaxHP))
+		healed, hp, maxHP = cur.CurrentHP-old, cur.CurrentHP, cur.MaxHP
+	}
+	e.monsterMgr.mu.Unlock()
+
+	if healed <= 0 {
+		return &CommandResult{
+			Messages:      []string{fmt.Sprintf("You gesture and cast %s on the %s, but it is already at full health.", spell.Name, name)},
+			RoomBroadcast: []string{roomMsg},
+			SpellNoEffect: true,
+		}
+	}
+	e.notifySummonerOfBuff(player, inst, fmt.Sprintf("%s casts %s on your %s.", player.FirstName, spell.Name, name))
+	msgs := []string{fmt.Sprintf("You gesture and cast %s on the %s, healing %d body points. [BP: %d/%d]", spell.Name, name, healed, hp, maxHP)}
+	// Same 1-in-100 blessing as healing a player (castHealSpell).
+	if rand.Intn(100) == 0 {
+		player.Alignment++
+		msgs = append(msgs, "You sense the pleasure of the gods as you call upon the forces of life.")
+	}
+	return &CommandResult{Messages: msgs, RoomBroadcast: []string{roomMsg}}
 }
 
 // castBodyRestorationOnUndead handles Body Restoration I/II/III (316/317/318) when the
