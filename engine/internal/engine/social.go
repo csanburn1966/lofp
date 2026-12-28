@@ -119,6 +119,11 @@ func (e *GameEngine) runVerbScriptsForTarget(ctx context.Context, player *Player
 			sc0 := e.RunItemScripts(player, room, verb, &riCopy, itemDef)
 			sc1 := e.RunPreverbScripts(player, room, verb, &riCopy, itemDef)
 			sc2 := e.RunVerbScripts(player, room, verb, &riCopy, itemDef)
+			// Store what the scripts changed (ITEMVALs, INTNUMs, items): nothing else saves
+			// the player before logout.
+			if sc0.NeedsSave || sc1.NeedsSave || sc2.NeedsSave {
+				e.SavePlayer(ctx, player)
+			}
 			// PLREVENT/CONTPLREVENT-deferred actions must be scheduled, or everything
 			// after the delay is lost.
 			for _, segs := range [][]ScriptSegment{sc0.DeferredSegments, sc1.DeferredSegments, sc2.DeferredSegments} {
@@ -208,6 +213,11 @@ func (e *GameEngine) runVerbScriptsForTarget(ctx context.Context, player *Player
 			sc0 := e.RunItemScripts(player, room, verb, &tempRI, itemDef)
 			sc1 := e.RunPreverbScripts(player, room, verb, &tempRI, itemDef)
 			sc2 := e.RunVerbScripts(player, room, verb, &tempRI, itemDef)
+			// Store what the scripts changed (ITEMVALs, INTNUMs, items): nothing else saves
+			// the player before logout.
+			if sc0.NeedsSave || sc1.NeedsSave || sc2.NeedsSave {
+				e.SavePlayer(ctx, player)
+			}
 			// PLREVENT/CONTPLREVENT-deferred actions must be scheduled, or everything
 			// after the delay is lost.
 			for _, segs := range [][]ScriptSegment{sc0.DeferredSegments, sc1.DeferredSegments, sc2.DeferredSegments} {
