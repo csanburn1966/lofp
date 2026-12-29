@@ -1,5 +1,23 @@
 # Changelog
 
+## v15.28.1 — 2026-12-29
+
+A release of fixes. Healing and curing spells now work on the creature you name instead of falling back to you, monsters can carry trunks as they did in the original game, and the object remembers that you have read its rules.
+
+### Fixed: Healing and curing spells
+- Body Restoration I, II and III heal the summoned creature you cast them on. Before, they healed you instead. Skeletons, zombies and other undead creatures have no life force to restore, so use Reconstruction on those
+- Cure Poison and Cure Disease work on any creature in the room, summoned or wild, as well as on players
+- If you mistype the name of a target for these spells, or for Invigoration or Regeneration, you are told it isn’t there and keep your mana and prepared spell. Before, the spell was cast on you
+- Invigoration and Regeneration have no effect on creatures. Casting them on one now says so and costs nothing
+- The owner of a summoned creature is told when someone else heals or cures it
+
+### Fixed: Treasure
+- Monsters can drop trunks, as they did in the original game
+- Treasure containers are now picked evenly. Before, most were strongboxes and caskets, so expect to see more chests and coffers
+
+### Fixed: The object
+- The object shows its rules only until you have read them through. Before, they came back after you left the room or logged out
+
 ## v15.28.0 — 2026-12-28
 
 Players can open their own shops: claim a booth on Vendors’ Row, south of the Farmers Market, stock it and sell even while you’re offline, and take custom orders through notes left at the counter. Crafters sign their work with a maker’s mark, smiths and miners have a Guild storeroom off the Foundry, and a keen blade now sells for more than a dull one. Most of this release comes from our GM Witchlet.

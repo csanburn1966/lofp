@@ -9,6 +9,36 @@ export default function VersionNotes({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6 text-sm">
           <section>
+            <h2 className="text-amber-400 text-lg font-bold mb-1">v15.28.1 &mdash; December 29, 2026</h2>
+            <p className="text-gray-400 mb-3">A release of fixes. Healing and curing spells now work on the creature you name instead of falling back to you, monsters can carry trunks as they did in the original game, and the object remembers that you have read its rules.</p>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed: Healing and curing spells</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Body Restoration I, II and III heal the summoned creature you cast them on. Before, they healed you instead. Skeletons, zombies and other undead creatures have no life force to restore, so use Reconstruction on those</li>
+                  <li>Cure Poison and Cure Disease work on any creature in the room, summoned or wild, as well as on players</li>
+                  <li>If you mistype the name of a target for these spells, or for Invigoration or Regeneration, you are told it isn&rsquo;t there and keep your mana and prepared spell. Before, the spell was cast on you</li>
+                  <li>Invigoration and Regeneration have no effect on creatures. Casting them on one now says so and costs nothing</li>
+                  <li>The owner of a summoned creature is told when someone else heals or cures it</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed: Treasure</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>Monsters can drop trunks, as they did in the original game</li>
+                  <li>Treasure containers are now picked evenly. Before, most were strongboxes and caskets, so expect to see more chests and coffers</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-green-400 font-bold mb-1">Fixed: The object</h3>
+                <ul className="text-gray-300 space-y-1 ml-4 list-disc">
+                  <li>The object shows its rules only until you have read them through. Before, they came back after you left the room or logged out</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+          <section>
             <h2 className="text-amber-400 text-lg font-bold mb-1">v15.28.0 &mdash; December 28, 2026</h2>
             <p className="text-gray-400 mb-3">Players can open their own shops: claim a booth on Vendors&rsquo; Row, south of the Farmers Market, stock it and sell even while you&rsquo;re offline, and take custom orders through notes left at the counter. Crafters sign their work with a maker&rsquo;s mark, smiths and miners have a Guild storeroom off the Foundry, and a keen blade now sells for more than a dull one. Most of this release comes from our GM Witchlet.</p>
 
