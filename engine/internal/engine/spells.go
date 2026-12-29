@@ -1396,9 +1396,9 @@ func (e *GameEngine) doCastSpell(ctx context.Context, player *Player, args []str
 		case 216, 217, 218: // Slumber I/II/III
 			result = e.castSlumberSpell(player, spell, args, castRoll, castChance)
 		case 303: // Cure Poison
-			result = e.castCureSpell(player, spell, args, "poisoned", func(p *Player) bool { return p.Poisoned }, func(p *Player) { p.Poisoned = false; p.PoisonLevel = 0 })
+			result = e.castCureSpell(player, spell, args, poisonAffliction)
 		case 319: // Cure Disease
-			result = e.castCureSpell(player, spell, args, "diseased", func(p *Player) bool { return p.Diseased }, func(p *Player) { p.Diseased = false; p.DiseaseLevel = 0 })
+			result = e.castCureSpell(player, spell, args, diseaseAffliction)
 		case 122: // Summon Familiar
 			result = e.castSummonFamiliar(player)
 		case 504: // Call Animal
@@ -2916,43 +2916,75 @@ func (e *GameEngine) castReconstructionOnMonster(player *Player, spell *SpellDef
 	}
 }
 
-func (e *GameEngine) castCureSpell(player *Player, spell *SpellDef, args []string, condition string, check func(*Player) bool, clear func(*Player)) *CommandResult {
-	target := player
-	targetName := "yourself"
-	if len(args) > 0 {
-		t := strings.ToLower(strings.Join(args, " "))
-		if t != "me" && t != "myself" && t != "self" {
-			found := e.findPlayerInRoom(player, t)
-			if found != nil {
-				target = found
-				targetName = found.FirstName
-			}
+// castCureSpell handles Cure Poison (303) and Cure Disease (319) on the caster, a
+// player, or any creature in the room, wild ones included. A name that matches
+// nobody must not fall back to curing the caster.
+func (e *GameEngine) castCureSpell(player *Player, spell *SpellDef, args []string, a *affliction) *CommandResult {
+	target, mInst, mDef, _, notFound := e.resolveBuffTarget(player, args)
+	if notFound {
+		// Not a player or a pet: try the wild creatures.
+		mInst, mDef = e.findMonsterInRoom(player, strings.Join(args, " "))
+		if mInst == nil {
+			return &CommandResult{Messages: []string{fmt.Sprintf("You don't see '%s' here.", strings.Join(args, " "))}, TargetNotFound: true}
 		}
 	}
+	if mInst != nil {
+		return e.castCureSpellOnMonster(player, spell, mInst, mDef, a)
+	}
 
-	if !check(target) {
+	on, lvl := a.player(target)
+	if !*on {
 		if target == player {
-			return &CommandResult{Messages: []string{fmt.Sprintf("You gesture and cast %s, but you are not %s.", spell.Name, condition)}, SpellNoEffect: true}
+			return &CommandResult{Messages: []string{fmt.Sprintf("You gesture and cast %s, but you are not %s.", spell.Name, a.adj)}, SpellNoEffect: true}
 		}
 		return &CommandResult{
-			Messages: []string{fmt.Sprintf("You gesture and cast %s on %s, but %s is not %s.", spell.Name, targetName, targetName, condition)},
+			Messages:      []string{fmt.Sprintf("You gesture and cast %s on %s, but %s is not %s.", spell.Name, target.FirstName, target.FirstName, a.adj)},
 			SpellNoEffect: true,
 		}
 	}
-	clear(target)
+	*on, *lvl = false, 0
 	if target == player {
 		return &CommandResult{
-			Messages:      []string{fmt.Sprintf("You gesture and cast %s. You feel the %s leave your body!", spell.Name, condition)},
+			Messages:      []string{fmt.Sprintf("You gesture and cast %s. %s", spell.Name, a.endMsg())},
 			RoomBroadcast: []string{fmt.Sprintf("%s gestures and casts %s on themselves.", player.DisplayName(), spell.Name)},
 			PlayerState:   target,
 		}
 	}
 	return &CommandResult{
-		Messages:      []string{fmt.Sprintf("You gesture and cast %s on %s.", spell.Name, targetName)},
-		RoomBroadcast: []string{fmt.Sprintf("%s gestures and casts %s on %s.", player.DisplayName(), spell.Name, targetName)},
+		Messages:      []string{fmt.Sprintf("You gesture and cast %s on %s.", spell.Name, target.FirstName)},
+		RoomBroadcast: []string{fmt.Sprintf("%s gestures and casts %s on %s.", player.DisplayName(), spell.Name, target.FirstName)},
 		TargetName:    target.FirstName,
-		TargetMsg:     []string{fmt.Sprintf("%s casts %s on you. You feel the %s leave your body!", player.FirstName, spell.Name, condition)},
+		TargetMsg:     []string{fmt.Sprintf("%s casts %s on you. %s", player.FirstName, spell.Name, a.endMsg())},
 		PlayerState:   target,
+	}
+}
+
+// castCureSpellOnMonster clears the affliction from a creature. inst is a snapshot,
+// so the live instance is looked up again under the lock.
+func (e *GameEngine) castCureSpellOnMonster(player *Player, spell *SpellDef, inst *MonsterInstance, def *gameworld.MonsterDef, a *affliction) *CommandResult {
+	name := strings.ToLower(FormatMonsterName(def, e.monAdjs))
+	roomMsg := fmt.Sprintf("%s gestures and casts %s on the %s.", player.DisplayName(), spell.Name, name)
+	cured := false
+	e.monsterMgr.mu.Lock()
+	if idx := e.monsterMgr.indexOfID(inst.ID); idx >= 0 && e.monsterMgr.instances[idx].Alive {
+		on, lvl, caster := a.monster(&e.monsterMgr.instances[idx])
+		cured = *on
+		*on, *lvl, *caster = false, 0, ""
+	}
+	e.monsterMgr.mu.Unlock()
+
+	if !cured {
+		return &CommandResult{
+			Messages:      []string{fmt.Sprintf("You gesture and cast %s on the %s, but it is not %s.", spell.Name, name, a.adj)},
+			RoomBroadcast: []string{roomMsg},
+			SpellNoEffect: true,
+		}
+	}
+	ends := fmt.Sprintf("The %s leaves the %s.", a.noun, name)
+	e.notifySummonerOfBuff(player, inst, fmt.Sprintf("%s casts %s on your %s. %s", player.FirstName, spell.Name, name, ends))
+	return &CommandResult{
+		Messages:      []string{fmt.Sprintf("You gesture and cast %s on the %s. %s", spell.Name, name, ends)},
+		RoomBroadcast: []string{roomMsg + " " + ends},
 	}
 }
 
